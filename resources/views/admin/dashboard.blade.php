@@ -44,7 +44,7 @@
         </div>
     </section>
 
-    <section class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <a href="{{ route('admin.orders.index') }}" class="group rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-brand-teal/50 hover:shadow-xl dark:border-slate-800">
             <div class="flex items-start justify-between gap-4">
                 <div>
@@ -57,6 +57,20 @@
                 </span>
             </div>
             <p class="mt-5 text-sm font-bold text-brand-muted transition group-hover:text-brand-teal">Open orders →</p>
+        </a>
+
+        <a href="{{ route('admin.orders.index') }}" class="group rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-brand-teal/50 hover:shadow-xl dark:border-slate-800">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-sm font-bold text-brand-muted">Income this month</p>
+                    <p class="mt-3 text-3xl font-extrabold tracking-tight text-brand-navy dark:text-white">{{ number_format((float) $stats['monthly_income'], 0) }}</p>
+                    <p class="mt-1 text-sm font-semibold text-brand-teal">{{ $stats['currency'] }} · {{ $stats['monthly_income_label'] }} · non-refunded</p>
+                </div>
+                <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200">
+                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6.5c0-2-2.2-3.5-5-3.5s-5 1.5-5 3.5 2 3.2 5 3.8 5 1.8 5 3.8-2.2 3.5-5 3.5-5-1.5-5-3.5"/></svg>
+                </span>
+            </div>
+            <p class="mt-5 text-sm font-bold text-brand-muted transition group-hover:text-brand-teal">View orders →</p>
         </a>
 
         <a href="{{ route('admin.orders.index') }}" class="group rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-brand-teal/50 hover:shadow-xl dark:border-slate-800">

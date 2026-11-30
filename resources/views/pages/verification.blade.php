@@ -128,7 +128,10 @@ window.verificationLoginUrl = @js(route('login'));
             button.type = 'button';
             button.className = 'verification-country flex items-center gap-4 rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-xl ' + (state.country === country.code ? 'border-brand-teal ring-2 ring-brand-teal/30' : 'border-slate-200');
             button.dataset.country = country.code;
-            button.innerHTML = '<img src="' + esc(country.flag) + '" alt="' + esc(country.name) + ' flag" class="h-8 w-12 rounded object-cover" loading="lazy"><span class="min-w-0"><span class="block truncate text-base font-extrabold text-brand-navy">' + esc(country.name) + '</span><span class="block text-xs font-bold uppercase text-brand-muted">' + esc(country.code) + ' · ' + country.options.length + ' option' + (country.options.length === 1 ? '' : 's') + '</span></span>';
+            const flag = country.flag
+                ? '<img src="' + esc(country.flag) + '" alt="' + esc(country.name) + ' flag" class="h-8 w-12 rounded object-cover" loading="lazy">'
+                : '<span class="flex h-8 w-12 items-center justify-center rounded bg-brand-teal-soft text-[10px] font-extrabold text-brand-navy">' + esc(country.name.split(/\\s+/).map(function (part) { return part[0] || ''; }).join('').slice(0, 2).toUpperCase() || country.code) + '</span>';
+            button.innerHTML = flag + '<span class="min-w-0"><span class="block truncate text-base font-extrabold text-brand-navy">' + esc(country.name) + '</span><span class="block text-xs font-bold uppercase text-brand-muted">' + esc(country.code) + ' · ' + country.options.length + ' option' + (country.options.length === 1 ? '' : 's') + '</span></span>';
             button.addEventListener('click', function () { chooseCountry(country.code); });
             countriesEl.appendChild(button);
         });

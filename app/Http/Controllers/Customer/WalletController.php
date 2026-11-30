@@ -28,6 +28,19 @@ class WalletController extends Controller
         ]);
     }
 
+    public function balance(Request $request, WalletService $wallets)
+    {
+        $wallet = $wallets->walletFor($request->user());
+        $amount = number_format((float) $wallet->balance, 0);
+        $currency = $wallet->currency ?: 'XAF';
+
+        return response()->json([
+            'balance' => $wallet->balance,
+            'currency' => $currency,
+            'formatted' => $amount.' '.$currency,
+        ])->header('Cache-Control', 'no-store');
+    }
+
     public function deposit(Request $request, FapshiGateway $fapshi)
     {
         $data = $request->validate([

@@ -51,6 +51,7 @@ class ServiceManagementController extends Controller
             'suppliers' => $suppliers,
             'supplier' => $supplier,
             'serviceLimit' => (int) $settings->get('jap.service_limit', 0),
+            'cataloguePerGroup' => max(1, (int) $settings->get('jap.catalogue_per_group', 2)),
             'state' => $state,
             'smmBrands' => ServiceCatalogue::brands(),
             'displayLimits' => is_array($displayLimits) ? $displayLimits : [],
@@ -61,6 +62,7 @@ class ServiceManagementController extends Controller
     {
         $data = $request->validate([
             'service_limit' => ['nullable', 'integer', 'min:0', 'max:5000'],
+            'catalogue_per_group' => ['nullable', 'integer', 'min:1', 'max:20'],
             'action' => ['nullable', 'in:activate,deactivate'],
             'selected_ids' => ['nullable', 'array', 'max:500'],
             'selected_ids.*' => ['integer', 'exists:products,id'],
@@ -70,6 +72,10 @@ class ServiceManagementController extends Controller
 
         if ($request->has('service_limit')) {
             $settings->set('jap.service_limit', (int) ($data['service_limit'] ?? 0), 'integer', 'supplier');
+        }
+
+        if ($request->has('catalogue_per_group')) {
+            $settings->set('jap.catalogue_per_group', max(1, (int) ($data['catalogue_per_group'] ?? 2)), 'integer', 'supplier');
         }
 
         if ($request->has('display_limits')) {

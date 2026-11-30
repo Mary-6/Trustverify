@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\SupplierLog;
+use App\Services\Suppliers\HeroSmsCatalogImporter;
 use App\Services\Suppliers\JustAnotherPanelCatalogImporter;
 use App\Services\Suppliers\SupplierManager;
 use App\Services\Suppliers\TextVerifiedCatalogImporter;
@@ -87,20 +88,16 @@ class SupplierOperationsService
 
     private function syncJustAnotherPanel(): array
     {
-        $result = app(JustAnotherPanelCatalogImporter::class)->import([
+        return app(JustAnotherPanelCatalogImporter::class)->syncCurated([
             'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp'],
             'types' => 'Default',
             'markup' => (float) $this->settings->get('pricing.global_markup_percent', 10),
             'usd_xaf_rate' => 597.85,
             'status' => 'active',
-            'limit' => (int) $this->settings->get('jap.service_limit', 0),
+            'per_group' => max(1, (int) $this->settings->get('jap.catalogue_per_group', 2)),
+            'approved_ids' => (array) $this->settings->get('jap.approved_service_ids', []),
+            'rejected_ids' => (array) $this->settings->get('jap.rejected_service_ids', []),
         ]);
-
-        if (($result['catalog_count'] ?? 0) === 0) {
-            return ['error' => 'catalog_unavailable', 'catalog_count' => 0];
-        }
-
-        return $result;
     }
 
     private function syncTextVerified(): array
@@ -114,18 +111,11 @@ class SupplierOperationsService
 
     private function syncHeroSms(): array
     {
-        $catalog = $this->suppliers->adapter('herosms')->catalog();
-
-        if ($catalog === []) {
-            return ['error' => 'catalog_unavailable', 'catalog_count' => 0];
-        }
-
-        return [
-            'catalog_count' => count($catalog),
-            'imported' => 0,
-            'matched' => 0,
-            'error' => 'hero_import_mapping_not_configured',
-        ];
+        return app(HeroSmsCatalogImporter::class)->sync([
+            'markup' => (float) $this->settings->get('pricing.global_markup_percent', 10),
+            'usd_xaf_rate' => 597.85,
+            'status' => 'active',
+        ]);
     }
 
     private function result(string $provider, string $status, string $message, ?float $balance = null, ?string $currency = null, ?int $catalogCount = null): array

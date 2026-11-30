@@ -23,6 +23,12 @@ class DashboardController extends Controller
         return view('admin.dashboard', [
             'stats' => [
                 'revenue' => Order::whereNotIn('status', [Order::STATUS_CANCELLED])->where('currency', $currency)->sum('total_price'),
+                'monthly_income' => Order::where('currency', $currency)
+                    ->whereNotIn('status', [Order::STATUS_CANCELLED, Order::STATUS_REFUNDED])
+                    ->whereNotNull('paid_at')
+                    ->where('paid_at', '>=', now()->startOfMonth())
+                    ->sum('total_price'),
+                'monthly_income_label' => now()->format('F Y'),
                 'currency' => $currency,
                 'orders' => Order::count(),
                 'pending_orders' => Order::where('status', Order::STATUS_PENDING)->count(),

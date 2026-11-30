@@ -10,6 +10,7 @@
             <h1 class="mt-2 text-3xl font-extrabold text-brand-navy">Service management</h1>
             <p class="mt-2 text-sm text-brand-muted">Control which services customers can see. Disabled services are kept but hidden, and supplier sync will not reactivate them.</p>
         </div>
+        <a href="{{ route('admin.service-management.jap-catalogue.index') }}" class="rounded-xl bg-brand-teal px-4 py-2 text-sm font-extrabold text-brand-navy hover:bg-brand-gold">JAP catalogue selector</a>
         <a href="{{ route('admin.dashboard') }}" class="text-sm font-bold text-brand-teal hover:text-brand-navy">← Suppliers</a>
     </div>
 
@@ -17,10 +18,10 @@
         <aside class="space-y-6">
             <form method="POST" action="{{ route('admin.service-management.update') }}" class="rounded-2xl border border-slate-200 bg-white p-5">
                 @csrf @method('PATCH')
-                <h2 class="font-extrabold text-brand-navy">JustAnotherPanel import limit</h2>
-                <p class="mt-1 text-xs text-brand-muted">0 means no limit. This only affects JAP sync/import.</p>
-                <input type="number" name="service_limit" min="0" max="5000" value="{{ old('service_limit', $serviceLimit) }}" class="mt-3 w-full rounded-xl border-slate-300 px-4 py-3">
-                <button class="mt-3 w-full rounded-xl bg-brand-navy px-4 py-3 text-sm font-extrabold text-white hover:bg-brand-teal">Save JAP limit</button>
+                <h2 class="font-extrabold text-brand-navy">JAP curated import</h2>
+                <p class="mt-1 text-xs text-brand-muted">Services kept per platform category during JAP sync. Use the catalogue selector to approve/reject individual services.</p>
+                <input type="number" name="catalogue_per_group" min="1" max="20" value="{{ old('catalogue_per_group', $cataloguePerGroup) }}" class="mt-3 w-full rounded-xl border-slate-300 px-4 py-3">
+                <button class="mt-3 w-full rounded-xl bg-brand-navy px-4 py-3 text-sm font-extrabold text-white hover:bg-brand-teal">Save JAP curation</button>
             </form>
 
             <details class="rounded-2xl border border-slate-200 bg-white">

@@ -74,3 +74,50 @@ document.addEventListener('click', (event) => {
 });
 
 syncThemeIcons();
+
+function refreshCustomerWalletBalances() {
+    document.querySelectorAll('[data-wallet-balance-url]').forEach((root) => {
+        const value = root.querySelector('[data-wallet-balance-value]');
+        const url = root.getAttribute('data-wallet-balance-url');
+
+        if (!value || !url) {
+            return;
+        }
+
+        fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+            .then((response) => response.ok ? response.json() : null)
+            .then((data) => {
+                if (data && data.formatted) {
+                    value.textContent = data.formatted;
+                }
+            })
+            .catch(() => {});
+    });
+}
+
+document.addEventListener('click', (event) => {
+    document.querySelectorAll('details.customer-account-dropdown[open]').forEach((dropdown) => {
+        if (!dropdown.contains(event.target)) {
+            dropdown.removeAttribute('open');
+        }
+    });
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') {
+        return;
+    }
+
+    document.querySelectorAll('details.customer-account-dropdown[open]').forEach((dropdown) => {
+        dropdown.removeAttribute('open');
+    });
+});
+
+window.addEventListener('focus', refreshCustomerWalletBalances);
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        refreshCustomerWalletBalances();
+    }
+});
+setInterval(refreshCustomerWalletBalances, 20000);
+refreshCustomerWalletBalances();

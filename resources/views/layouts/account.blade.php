@@ -28,12 +28,6 @@
     }
 })();
 </script>
-    @auth
-        @unless(auth()->user()->isAdmin())
-            @php($accountWallet = app(\App\Services\WalletService::class)->walletFor(auth()->user()))
-        @endunless
-    @endauth
-
     <div class="min-h-screen">
         <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
@@ -82,6 +76,8 @@
                                 </div>
                             </div>
                         </details>
+                        @include('components.customer-account-menu')
+                        @include('components.theme-toggle')
                         @if(auth()->user()->isAdmin())
                             <details class="relative">
                                 <summary class="cursor-pointer list-none rounded-lg bg-brand-navy px-3 py-2 text-sm font-bold text-white">Admin</summary>
@@ -99,35 +95,8 @@
                                     <a href="{{ route('admin.settings.index') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Settings</a>
                                 </div>
                             </details>
-                        @else
-                            <div class="hidden items-center gap-2 rounded-xl bg-brand-bg px-3 py-2 text-sm sm:flex">
-                                <span class="text-xs font-bold uppercase text-brand-muted">Balance</span>
-                                <span class="font-extrabold text-brand-navy">{{ number_format((float) $accountWallet->balance, 0) }} {{ $accountWallet->currency }}</span>
-                            </div>
-                            <a href="{{ route('dashboard.wallet.index') }}#add-funds" class="rounded-lg bg-brand-teal px-3 py-2 text-sm font-extrabold text-brand-navy hover:bg-brand-gold">Deposit</a>
                         @endif
 
-                        <details class="relative">
-                            <summary class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full bg-brand-navy text-sm font-extrabold text-white">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</summary>
-                            <div class="absolute right-0 mt-2 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-                                <p class="truncate px-3 py-2 text-sm font-bold text-brand-navy">{{ auth()->user()->name }}</p>
-                                <a href="{{ request()->fullUrlWithQuery(['lang' => 'en']) }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">English</a>
-                                <a href="{{ request()->fullUrlWithQuery(['lang' => 'fr']) }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Français</a>
-                                <a href="{{ route('home') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Website</a>
-                                <a href="{{ route('profile') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Profile</a>
-                                <button type="button" data-theme-toggle class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">
-                                    <span>Dark mode</span>
-                                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-brand-navy text-white">
-                                        <svg data-theme-icon="moon" class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" /></svg>
-                                        <svg data-theme-icon="sun" class="hidden h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" /></svg>
-                                    </span>
-                                </button>
-                                <form method="POST" action="{{ route('logout') }}">
-                                    @csrf
-                                    <button class="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-slate-100">Logout</button>
-                                </form>
-                            </div>
-                        </details>
                     @endauth
                 </div>
             </div>

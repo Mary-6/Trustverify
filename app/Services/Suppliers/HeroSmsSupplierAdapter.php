@@ -40,10 +40,14 @@ class HeroSmsSupplierAdapter implements SupplierAdapter
         $product = $order->product;
         $config = $this->productConfig($product);
         $service = $config['service'] ?? $config['service_name'] ?? $product?->supplier_product_id ?? $order->payload['service'] ?? null;
-        $country = $config['country_id'] ?? $config['country'] ?? null;
+        $country = $config['country_id'] ?? $config['country'] ?? $this->orderCountry($order);
 
         if (! $service || ! $country) {
             return SupplierResult::failed('HeroSMS service and country mapping are required for this product.', true);
+        }
+
+        if ($this->isAllCountryProduct($product) && ! in_array((string) $country, $this->allowedCountries($product), true)) {
+            return SupplierResult::failed('HeroSMS country is not available for this product.', true);
         }
 
         $payload = array_filter([
@@ -158,6 +162,77 @@ class HeroSmsSupplierAdapter implements SupplierAdapter
         return $this->normalizeOffers($response->json() ?? []);
     }
 
+    public function serviceCatalog(): array
+    {
+        $payload = $this->handlerGet('getServicesList');
+        $data = $payload['data'] ?? $payload['services'] ?? $payload;
+        $services = [];
+
+        foreach ((array) $data as $service) {
+            if (! is_array($service) || ! isset($service['code'])) {
+                continue;
+            }
+
+            $services[(string) $service['code']] = (string) ($service['name'] ?? $service['code']);
+        }
+
+        return $services;
+    }
+
+    public function countryCatalog(): array
+    {
+        $payload = $this->handlerGet('getCountries');
+        $data = $payload['data'] ?? $payload['countries'] ?? $payload;
+        $countries = [];
+
+        foreach ((array) $data as $country) {
+            if (! is_array($country) || ! isset($country['id'])) {
+                continue;
+            }
+
+            $name = $country['eng'] ?? $country['name'] ?? null;
+            if (! $name) {
+                continue;
+            }
+
+            $countries[(string) $country['id']] = [
+                'id' => (int) $country['id'],
+                'name' => (string) $name,
+                'visible' => array_key_exists('visible', $country) ? (bool) $country['visible'] : true,
+            ];
+        }
+
+        return $countries;
+    }
+
+    private function handlerGet(string $action): array
+    {
+        $response = Http::timeout($this->timeout())
+            ->withHeaders([
+                'Accept' => 'application/json',
+                'User-Agent' => 'TrustVerifySMS/1.0 (+https://trustverifysms.com)',
+            ])
+            ->get($this->handlerUrl(), [
+                'action' => $action,
+                'api_key' => (string) $this->apiKey(),
+            ]);
+
+        if (! $response->successful()) {
+            return [];
+        }
+
+        $payload = $response->json();
+
+        return is_array($payload) ? $payload : [];
+    }
+
+    private function handlerUrl(): string
+    {
+        $value = $this->setting('handler_url') ?: config('herosms.handler_url');
+
+        return rtrim((string) $value, '/');
+    }
+
     private function normalizeOffers(array $payload): array
     {
         $data = $payload['data'] ?? $payload;
@@ -228,7 +303,7 @@ class HeroSmsSupplierAdapter implements SupplierAdapter
             'action' => $action,
             'endpoint' => $endpoint,
             'request_payload' => $payload + $query,
-            'response_payload' => $response->json() ?? ['raw' => substr($response->body(), 0, 4000)],
+            'response_payload' => $this->responsePayload($response, $endpoint),
             'http_status' => $response->status(),
             'status' => $response->successful() ? 'success' : 'failed',
             'error_message' => $response->successful() ? null : substr($response->body(), 0, 1000),
@@ -236,6 +311,23 @@ class HeroSmsSupplierAdapter implements SupplierAdapter
         ]);
 
         return $response;
+    }
+
+    private function responsePayload($response, string $endpoint): array
+    {
+        $json = $response->json();
+
+        if (is_array($json) && str_contains($endpoint, 'offers')) {
+            $data = $json['data'] ?? null;
+
+            return [
+                'truncated' => true,
+                'data_count' => is_array($data) ? count($data) : null,
+                'keys' => array_slice(array_keys($json), 0, 20),
+            ];
+        }
+
+        return is_array($json) ? $json : ['raw' => substr($response->body(), 0, 4000)];
     }
 
     private function setting(string $key, mixed $default = null): mixed
@@ -279,6 +371,37 @@ class HeroSmsSupplierAdapter implements SupplierAdapter
         }
 
         return $this->baseUrl().'/'.ltrim($endpoint, '/');
+    }
+
+    private function orderCountry(Order $order): ?string
+    {
+        $payload = $order->payload ?? [];
+        $country = $payload['verification']['country'] ?? $payload['country'] ?? $payload['country_code'] ?? null;
+
+        return $country === null || $country === '' ? null : (string) $country;
+    }
+
+    private function isAllCountryProduct(?Product $product): bool
+    {
+        $meta = $product?->meta ?? [];
+
+        return ($meta['country_scope'] ?? null) === 'all' || (isset($meta['countries']) && is_array($meta['countries']));
+    }
+
+    private function allowedCountries(?Product $product): array
+    {
+        $meta = $product?->meta ?? [];
+        $countries = $meta['countries'] ?? $meta['country_codes'] ?? [];
+
+        if ($countries === [] ) {
+            return [];
+        }
+
+        if (array_is_list($countries)) {
+            return array_values(array_unique(array_map('strval', $countries)));
+        }
+
+        return array_values(array_unique(array_map('strval', array_keys($countries))));
     }
 
     private function productConfig(?Product $product): array

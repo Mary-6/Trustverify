@@ -490,7 +490,7 @@ class MarketplaceTest extends TestCase
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
 
-        Product::create([
+        $activeProduct = Product::create([
             'name' => 'Active Admin Product',
             'type' => 'smm_service',
             'price' => 10,
@@ -510,9 +510,56 @@ class MarketplaceTest extends TestCase
             'is_active' => false,
         ]);
 
-        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+        $customer = User::factory()->create();
+        Order::create([
+            'order_number' => 'TVS-ADMIN-MONTH',
+            'user_id' => $customer->id,
+            'product_id' => $activeProduct->id,
+            'type' => 'smm_service',
+            'product_name' => 'Active Admin Product',
+            'quantity' => 1,
+            'unit_price' => 1234,
+            'total_price' => 1234,
+            'currency' => 'XAF',
+            'status' => Order::STATUS_COMPLETED,
+            'idempotency_key' => 'admin-dashboard-month',
+            'payload' => [],
+            'paid_at' => now(),
+            'completed_at' => now(),
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Income this month')->assertSee('1,234');
         $this->actingAs($admin)->get(route('admin.products.index'))->assertOk();
         $this->actingAs($admin)->get(route('admin.products.index', ['status' => 'active']))->assertOk();
         $this->actingAs($admin)->get(route('admin.products.index', ['status' => 'archived']))->assertOk();
+    }
+
+    public function test_customer_header_shows_persistent_wallet_balance_and_menu(): void
+    {
+        $user = User::factory()->create(['name' => 'Bih Mary']);
+        app(WalletService::class)->credit($user, 1000, WalletTransaction::TYPE_DEPOSIT, ['idempotency_key' => 'header-deposit']);
+
+        $this->actingAs($user)->get(route('home'))
+            ->assertOk()
+            ->assertSee('1,000 XAF')
+            ->assertSee('data-wallet-balance-url', false)
+            ->assertSee('Verification History')
+            ->assertSee('Settings')
+            ->assertSee('Logout')
+            ->assertDontSee('>Account</a>', false);
+
+        $this->actingAs($user)->get(route('dashboard.wallet.index'))
+            ->assertOk()
+            ->assertSee('data-wallet-balance-value', false);
+
+        $this->actingAs($user)->get(route('dashboard.wallet.balance'))
+            ->assertOk()
+            ->assertJsonPath('formatted', '1,000 XAF');
+
+        app(WalletService::class)->credit($user, 500, WalletTransaction::TYPE_DEPOSIT, ['idempotency_key' => 'header-deposit-2']);
+
+        $this->actingAs($user)->get(route('dashboard.wallet.balance'))
+            ->assertOk()
+            ->assertJsonPath('formatted', '1,500 XAF');
     }
 }

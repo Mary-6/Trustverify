@@ -21,9 +21,9 @@ class VerificationCatalogue
 
         foreach ($products as $product) {
             $app = self::appFor($product);
-            $countryCode = self::countryCode($product);
+            $countryEntries = $app ? self::countryEntries($product) : [];
 
-            if (! $app || $countryCode === '') {
+            if (! $app || $countryEntries === []) {
                 continue;
             }
 
@@ -36,17 +36,24 @@ class VerificationCatalogue
 
             $slug = $app['slug'];
             $apps[$slug]['app'] = $app;
-            $apps[$slug]['countries'][$countryCode] ??= self::country($countryCode);
-            $apps[$slug]['countries'][$countryCode]['options'][] = [
-                'id' => $product->id,
-                'name' => $product->name,
-                'summary' => $product->summary,
-                'price' => (float) $product->price,
-                'currency' => $product->currency,
-                'price_decimals' => $product->priceDecimals(),
-                'available' => $product->isAvailable() && $providerReady,
-                'provider_ready' => $providerReady,
-            ];
+
+            foreach ($countryEntries as $countryCode => $country) {
+                if ($countryCode === '') {
+                    continue;
+                }
+
+                $apps[$slug]['countries'][$countryCode] ??= $country;
+                $apps[$slug]['countries'][$countryCode]['options'][] = [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'summary' => $product->summary,
+                    'price' => (float) $product->price,
+                    'currency' => $product->currency,
+                    'price_decimals' => $product->priceDecimals(),
+                    'available' => $product->isAvailable() && $providerReady,
+                    'provider_ready' => $providerReady,
+                ];
+            }
         }
 
         $catalog = [];
@@ -84,9 +91,15 @@ class VerificationCatalogue
     {
         $selectedApp = self::appFor($product);
 
-        return $selectedApp !== null
-            && $selectedApp['slug'] === $app
-            && self::countryCode($product) === strtoupper($country);
+        if ($selectedApp === null || $selectedApp['slug'] !== $app) {
+            return false;
+        }
+
+        if (self::isAllCountryProduct($product)) {
+            return in_array((string) $country, self::allCountryCodes($product), true);
+        }
+
+        return self::countryCode($product) === strtoupper($country);
     }
 
     private static function appFor(Product $product): ?array
@@ -115,6 +128,56 @@ class VerificationCatalogue
         }
 
         return null;
+    }
+
+    private static function countryEntries(Product $product): array
+    {
+        if (self::isAllCountryProduct($product)) {
+            $entries = [];
+
+            foreach ((array) ($product->meta['countries'] ?? []) as $code => $name) {
+                $code = (string) $code;
+                if ($code === '') {
+                    continue;
+                }
+
+                $entries[$code] = self::countryFromName($code, (string) $name);
+            }
+
+            return $entries;
+        }
+
+        $code = self::countryCode($product);
+
+        return $code === '' ? [] : [$code => self::country($code)];
+    }
+
+    private static function countryFromName(string $code, string $name): array
+    {
+        return [
+            'code' => $code,
+            'name' => $name !== '' ? $name : $code,
+            'flag' => preg_match('/^[A-Z]{2}$/', $code) === 1 ? 'https://flagcdn.com/w80/'.strtolower($code).'.png' : null,
+            'options' => [],
+        ];
+    }
+
+    private static function isAllCountryProduct(Product $product): bool
+    {
+        $meta = $product->meta ?? [];
+
+        return ($meta['country_scope'] ?? null) === 'all' || (isset($meta['countries']) && is_array($meta['countries']));
+    }
+
+    private static function allCountryCodes(Product $product): array
+    {
+        $countries = (array) ($product->meta['countries'] ?? $product->meta['country_codes'] ?? []);
+
+        if ($countries !== [] && array_is_list($countries)) {
+            return array_values(array_unique(array_map('strval', $countries)));
+        }
+
+        return array_values(array_unique(array_map('strval', array_keys($countries))));
     }
 
     private static function countryCode(Product $product): string

@@ -206,7 +206,7 @@ class OrderService
 
         return $product->type === 'virtual_number'
             && ! empty($service)
-            && ! empty($meta['country_id'] ?? $meta['country'] ?? null);
+            && (! empty($meta['country_id'] ?? $meta['country'] ?? null) || ($meta['country_scope'] ?? null) === 'all');
     }
 
     private function orderNumber(): string

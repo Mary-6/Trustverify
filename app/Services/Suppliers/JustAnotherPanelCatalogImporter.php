@@ -5,6 +5,7 @@ namespace App\Services\Suppliers;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\CountryFilter;
+use App\Support\ServiceCatalogue;
 use Illuminate\Support\Str;
 
 class JustAnotherPanelCatalogImporter
@@ -21,8 +22,11 @@ class JustAnotherPanelCatalogImporter
         $status = in_array($statusOption, ['active', 'draft', 'inactive', 'archived'], true) ? $statusOption : 'draft';
         $limit = max(0, (int) ($options['limit'] ?? 0));
         $dryRun = (bool) ($options['dry_run'] ?? false);
+        $allowedServiceIds = array_key_exists('service_ids', $options)
+            ? array_values(array_unique(array_filter(array_map('strval', (array) $options['service_ids']))))
+            : null;
 
-        $catalog = $this->adapter->catalog();
+        $catalog = is_array($options['catalog'] ?? null) ? $options['catalog'] : $this->adapter->catalog();
         $matched = 0;
         $imported = 0;
         $matchedByBrand = [];
@@ -41,6 +45,10 @@ class JustAnotherPanelCatalogImporter
             }
 
             if ($types !== [] && ! in_array($type, $types, true)) {
+                continue;
+            }
+
+            if ($allowedServiceIds !== null && ! in_array((string) $serviceId, $allowedServiceIds, true)) {
                 continue;
             }
 
@@ -224,6 +232,372 @@ class JustAnotherPanelCatalogImporter
             'archived' => $dryRun ? 0 : $toArchive->count(),
             'dry_run' => $dryRun,
         ];
+    }
+
+    public function candidates(array $options = [], ?array $catalog = null): array
+    {
+        $brands = $this->requestedBrands((array) ($options['brands'] ?? []));
+        $types = array_values(array_filter(array_map('trim', explode(',', (string) ($options['types'] ?? 'Default')))));
+        $markup = (float) ($options['markup'] ?? 10);
+        $usdXafRate = (float) ($options['usd_xaf_rate'] ?? 597.85);
+        $catalog = $catalog ?? $this->adapter->catalog();
+
+        if ($catalog === []) {
+            return [];
+        }
+
+        $existing = Product::where('supplier_adapter', 'justanotherpanel')
+            ->whereNotNull('supplier_product_id')
+            ->get(['id', 'supplier_product_id', 'name', 'status', 'is_active', 'meta'])
+            ->keyBy(fn (Product $product) => (string) $product->supplier_product_id);
+
+        $rows = [];
+        foreach ($catalog as $service) {
+            $serviceId = $service['service'] ?? null;
+            $supplierName = trim((string) ($service['name'] ?? ''));
+            $rate = (float) ($service['rate'] ?? 0);
+            $type = (string) ($service['type'] ?? 'Default');
+
+            if (! $serviceId || $supplierName === '' || $rate <= 0) {
+                continue;
+            }
+            if ($types !== [] && ! in_array($type, $types, true)) {
+                continue;
+            }
+
+            $brandKey = $this->brandFor($supplierName, $brands);
+            if (! $brandKey) {
+                continue;
+            }
+            if (CountryFilter::isCountrySpecific($supplierName.' '.(string) ($service['category'] ?? ''))) {
+                continue;
+            }
+
+            $displayName = $this->cleanName($supplierName);
+            if ($displayName === '') {
+                $displayName = 'JustAnotherPanel Service '.$serviceId;
+            }
+
+            $group = ServiceCatalogue::groupForServiceName($brandKey, $displayName.' '.(string) ($service['category'] ?? ''));
+            $product = $existing->get((string) $serviceId);
+            $meta = $product?->meta ?? [];
+            $min = max(1, (int) ($service['min'] ?? 1));
+            $max = (int) ($service['max'] ?? 0);
+
+            $rows[] = [
+                'service_id' => (string) $serviceId,
+                'brand' => $brandKey,
+                'brand_label' => $brands[$brandKey]['label'] ?? $brandKey,
+                'brand_sort' => (int) ($brands[$brandKey]['sort_order'] ?? 999),
+                'group' => $group,
+                'group_label' => $group ? (ServiceCatalogue::groups($brandKey)[$group]['label'] ?? $group) : 'Uncategorized',
+                'name' => Str::limit($displayName, 120, ''),
+                'supplier_name' => $supplierName,
+                'category' => (string) ($service['category'] ?? ''),
+                'type' => $type,
+                'rate_usd' => $rate,
+                'cost_xaf' => $this->convertRate($rate, 1, $usdXafRate),
+                'price_xaf' => $this->convertRate($rate, 1 + ($markup / 100), $usdXafRate),
+                'min' => $min,
+                'max' => $max > 0 ? $max : null,
+                'start_time' => $service['start_time'] ?? $service['startTime'] ?? null,
+                'delivery_minutes' => $this->deliveryMinutes($service['start_time'] ?? $service['startTime'] ?? null),
+                'dripfeed' => (bool) ($service['dripfeed'] ?? false),
+                'refill' => (bool) ($service['refill'] ?? false),
+                'cancel' => (bool) ($service['cancel'] ?? false),
+                'score' => $this->candidateScore($service),
+                'product_id' => $product?->id,
+                'product_status' => $product?->status,
+                'product_active' => $product?->is_active,
+                'admin_disabled' => (bool) ($meta['admin_disabled'] ?? false),
+            ];
+        }
+
+        usort($rows, fn (array $a, array $b) => $a['brand_sort'] <=> $b['brand_sort']
+            ?: $a['brand'] <=> $b['brand']
+            ?: strcasecmp($a['group_label'], $b['group_label'])
+            ?: $b['score'] <=> $a['score']
+            ?: $a['rate_usd'] <=> $b['rate_usd']
+            ?: (int) $a['service_id'] <=> (int) $b['service_id']);
+
+        return $rows;
+    }
+
+    public function selectServiceIds(array $candidates, int $perGroup = 2, array $approved = [], array $rejected = []): array
+    {
+        $approved = array_values(array_unique(array_filter(array_map('strval', $approved))));
+        $rejected = array_values(array_unique(array_filter(array_map('strval', $rejected))));
+        $byGroup = [];
+        $approvedRows = [];
+
+        foreach ($candidates as $row) {
+            $id = (string) $row['service_id'];
+            if (in_array($id, $rejected, true)) {
+                continue;
+            }
+            if (in_array($id, $approved, true)) {
+                $approvedRows[$id] = $row;
+                continue;
+            }
+            if (($row['group'] ?? null) === null) {
+                continue;
+            }
+
+            $byGroup[$row['brand'].'|'.$row['group']][] = $row;
+        }
+
+        $selected = [];
+        foreach ($byGroup as $rows) {
+            foreach ($this->selectRowsForGroup($rows, $perGroup) as $id) {
+                $selected[$id] = true;
+            }
+        }
+        foreach (array_keys($approvedRows) as $id) {
+            $selected[$id] = true;
+        }
+
+        return array_map('strval', array_keys($selected));
+    }
+
+    public function syncCurated(array $options = []): array
+    {
+        $dryRun = (bool) ($options['dry_run'] ?? false);
+        $perGroup = max(1, (int) ($options['per_group'] ?? 2));
+        $approved = (array) ($options['approved_ids'] ?? []);
+        $rejected = (array) ($options['rejected_ids'] ?? []);
+        $catalog = is_array($options['catalog'] ?? null) ? $options['catalog'] : $this->adapter->catalog();
+
+        if ($catalog === []) {
+            return ['error' => 'catalog_unavailable', 'catalog_count' => 0, 'selected' => 0, 'archived' => 0, 'dry_run' => $dryRun, 'per_group' => $perGroup];
+        }
+
+        $candidates = $this->candidates($options, $catalog);
+        if ($candidates === []) {
+            return ['error' => 'no_matching_services', 'catalog_count' => count($catalog), 'selected' => 0, 'archived' => 0, 'dry_run' => $dryRun, 'per_group' => $perGroup];
+        }
+
+        $selected = $this->selectServiceIds($candidates, $perGroup, $approved, $rejected);
+        if ($selected === []) {
+            return ['error' => 'no_services_selected', 'catalog_count' => count($candidates), 'selected' => 0, 'archived' => 0, 'dry_run' => $dryRun, 'per_group' => $perGroup];
+        }
+
+        $importOptions = $options;
+        $importOptions['catalog'] = $catalog;
+        $importOptions['service_ids'] = $selected;
+        $importOptions['limit'] = 0;
+        $result = $this->import($importOptions);
+
+        $archived = 0;
+        if (! $dryRun && ($options['archive_unselected'] ?? true)) {
+            $archived = $this->archiveUnselectedProducts($selected);
+        }
+
+        return $result + [
+            'catalog_count' => count($catalog),
+            'candidates' => count($candidates),
+            'selected' => count($selected),
+            'archived' => $archived,
+            'per_group' => $perGroup,
+        ];
+    }
+
+    public function curateExistingProducts(array $options = []): array
+    {
+        $perGroup = max(1, (int) ($options['per_group'] ?? 2));
+        $dryRun = (bool) ($options['dry_run'] ?? false);
+        $products = Product::with('category')
+            ->where('supplier_adapter', 'justanotherpanel')
+            ->where('type', 'smm_service')
+            ->whereNotNull('supplier_product_id')
+            ->get();
+
+        $rows = [];
+        foreach ($products as $product) {
+            if ($product->isCountrySpecificSmm()) {
+                continue;
+            }
+
+            $brand = ServiceCatalogue::brandForProduct($product);
+            $group = ServiceCatalogue::groupForProduct($product);
+            if (! $brand || ! $group || ! ServiceCatalogue::isPresentable($product)) {
+                continue;
+            }
+
+            $meta = $product->meta ?? [];
+            $service = [
+                'name' => (string) $product->name,
+                'category' => (string) ($meta['supplier_category'] ?? ''),
+                'rate' => (float) ($meta['supplier_rate_usd'] ?? 0),
+                'min' => (int) ($product->min_order ?? 1),
+                'max' => (int) ($product->max_order ?? 0),
+                'start_time' => $meta['start_time'] ?? null,
+                'dripfeed' => (bool) ($meta['dripfeed'] ?? false),
+                'refill' => (bool) ($meta['refill'] ?? false),
+                'cancel' => (bool) ($meta['cancel'] ?? false),
+            ];
+
+            $rows[] = [
+                'service_id' => (string) $product->supplier_product_id,
+                'brand' => $brand,
+                'group' => $group,
+                'rate_usd' => $service['rate'],
+                'score' => $this->candidateScore($service),
+                'product_id' => $product->id,
+            ];
+        }
+
+        if ($rows === []) {
+            return ['catalog_count' => $products->count(), 'matched' => 0, 'selected' => 0, 'archived' => 0, 'dry_run' => $dryRun, 'per_group' => $perGroup];
+        }
+
+        $selected = $this->selectServiceIds($rows, $perGroup, [], []);
+        $archived = 0;
+        if (! $dryRun && $selected !== []) {
+            $archived = Product::where('supplier_adapter', 'justanotherpanel')
+                ->whereNotNull('supplier_product_id')
+                ->whereNotIn('supplier_product_id', $selected)
+                ->where(fn ($query) => $query->where('is_active', true)->orWhere('status', '!=', 'archived'))
+                ->update(['is_active' => false, 'status' => 'archived']);
+        }
+
+        $activated = 0;
+        if (! $dryRun && ($options['activate_selected'] ?? false) && $selected !== []) {
+            $activated = Product::where('supplier_adapter', 'justanotherpanel')
+                ->whereIn('supplier_product_id', $selected)
+                ->where(fn ($query) => $query->where('is_active', false)->orWhere('status', '!=', 'active'))
+                ->get()
+                ->filter(fn (Product $product) => ! (bool) (($product->meta ?? [])['admin_disabled'] ?? false) && ServiceCatalogue::isPresentable($product))
+                ->each(fn (Product $product) => $product->update(['is_active' => true, 'status' => 'active']))
+                ->count();
+        }
+
+        return [
+            'catalog_count' => $products->count(),
+            'matched' => count($rows),
+            'selected' => count($selected),
+            'selected_ids' => $selected,
+            'archived' => $archived,
+            'activated' => $activated,
+            'dry_run' => $dryRun,
+            'per_group' => $perGroup,
+        ];
+    }
+
+    private function selectRowsForGroup(array $rows, int $perGroup): array
+    {
+        $rows = array_values($rows);
+        if ($rows === []) {
+            return [];
+        }
+
+        usort($rows, fn (array $a, array $b) => $b['score'] <=> $a['score'] ?: $a['rate_usd'] <=> $b['rate_usd'] ?: (int) $a['service_id'] <=> (int) $b['service_id']);
+
+        $chosen = [];
+        $add = function (array $row) use (&$chosen, $perGroup): void {
+            if (count($chosen) < $perGroup && ! isset($chosen[(string) $row['service_id']])) {
+                $chosen[(string) $row['service_id']] = $row;
+            }
+        };
+
+        $add($rows[0]);
+
+        $rest = array_slice($rows, 1);
+        if ($rest !== [] && $perGroup > 1) {
+            usort($rest, fn (array $a, array $b) => $a['rate_usd'] <=> $b['rate_usd'] ?: $b['score'] <=> $a['score'] ?: (int) $a['service_id'] <=> (int) $b['service_id']);
+            $add($rest[0]);
+        }
+
+        foreach ($rows as $row) {
+            $add($row);
+        }
+
+        return array_map('strval', array_keys($chosen));
+    }
+
+    private function candidateScore(array $service): int
+    {
+        $text = Str::lower((string) ($service['name'] ?? '').' '.(string) ($service['category'] ?? ''));
+        $score = 0;
+
+        if (preg_match('/\b(hq|high quality|premium|real|genuine|organic)\b/', $text)) {
+            $score += 6;
+        }
+        if (preg_match('/\b(no drop|zero drop|non drop|stable)\b/', $text)) {
+            $score += 3;
+        }
+        if (($service['refill'] ?? false) === true || preg_match('/refill:\s*(yes|lifetime|[0-9]+\s*d)/', $text)) {
+            $score += 2;
+        }
+        if (($service['cancel'] ?? false) === true) {
+            $score += 1;
+        }
+        if (preg_match('/\b(random|cheap|budget|economy|low cost)\b/', $text)) {
+            $score -= 4;
+        }
+        if (preg_match('/\b(drop|drip|slow)\b/', $text) && ! preg_match('/\b(no drop|zero drop|non drop)\b/', $text)) {
+            $score -= 3;
+        }
+        if (($service['refill'] ?? null) === false || preg_match('/\b(refill:\s*no|no refill|non refill|without refill)\b/', $text)) {
+            $score -= 2;
+        }
+
+        $minutes = $this->deliveryMinutes($service['start_time'] ?? null);
+        if ($minutes !== null) {
+            if ($minutes <= 30) {
+                $score += 3;
+            } elseif ($minutes <= 120) {
+                $score += 2;
+            } elseif ($minutes <= 1440) {
+                $score += 1;
+            } elseif ($minutes > 10080) {
+                $score -= 1;
+            }
+        }
+
+        $min = (int) ($service['min'] ?? 1);
+        $max = (int) ($service['max'] ?? 0);
+        if ($min > 0 && $min <= 1000) {
+            $score += 1;
+        }
+        if ($max === 0 || $max >= 10000) {
+            $score += 1;
+        }
+
+        return $score;
+    }
+
+    private function deliveryMinutes(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $text = Str::lower(trim((string) $value));
+        if (is_numeric($text)) {
+            return (int) $text;
+        }
+        if (preg_match('/(\d+(?:\.\d+)?)\s*h/', $text, $matches)) {
+            return (int) round(((float) $matches[1]) * 60);
+        }
+        if (preg_match('/(\d+(?:\.\d+)?)\s*m/', $text, $matches)) {
+            return (int) round((float) $matches[1]);
+        }
+
+        return null;
+    }
+
+    private function archiveUnselectedProducts(array $selectedIds): int
+    {
+        $selected = array_values(array_unique(array_filter(array_map('strval', $selectedIds))));
+        if ($selected === []) {
+            return 0;
+        }
+
+        return Product::where('supplier_adapter', 'justanotherpanel')
+            ->whereNotNull('supplier_product_id')
+            ->whereNotIn('supplier_product_id', $selected)
+            ->where(fn ($query) => $query->where('is_active', true)->orWhere('status', '!=', 'archived'))
+            ->update(['is_active' => false, 'status' => 'archived']);
     }
 
     private function brands(): array

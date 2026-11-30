@@ -56,7 +56,16 @@ class ServiceCatalogue
             return null;
         }
 
-        $name = Str::lower((string) $product->name);
+        return self::groupForServiceName($brand, (string) $product->name);
+    }
+
+    public static function groupForServiceName(string $brand, string $name): ?string
+    {
+        if (! isset(self::brands()[$brand])) {
+            return null;
+        }
+
+        $name = Str::lower($name);
         if (self::mentionsForeignBrand($name, $brand)) {
             return null;
         }

@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\SupplierLogController;
 use App\Http\Controllers\Admin\SupplierController as AdminSupplierController;
 use App\Http\Controllers\Admin\SupplierSettingController as AdminSupplierSettingController;
+use App\Http\Controllers\Admin\JapCatalogueController as AdminJapCatalogueController;
 use App\Http\Controllers\Admin\ServiceManagementController as AdminServiceManagementController;
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\CatalogueController;
@@ -61,6 +62,7 @@ Route::middleware(['auth'])->prefix('account')->name('dashboard.')->group(functi
     Route::get('/verification/orders/{order}/status', [VerificationController::class, 'status'])->name('verification.orders.status')->middleware('throttle:30,1');
     Route::post('/verification/orders/{order}/cancel', [VerificationController::class, 'cancel'])->name('verification.orders.cancel');
     Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
+    Route::get('/wallet/balance', [WalletController::class, 'balance'])->name('wallet.balance')->middleware('throttle:60,1');
     Route::post('/wallet/deposit', [WalletController::class, 'deposit'])->name('wallet.deposit');
     Route::get('/api-keys', [ApiKeyController::class, 'index'])->name('api-keys.index');
     Route::post('/api-keys', [ApiKeyController::class, 'store'])->name('api-keys.store');
@@ -82,6 +84,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('/suppliers/{provider}/settings', [AdminSupplierSettingController::class, 'update'])->name('suppliers.settings.update');
     Route::get('/service-management', [AdminServiceManagementController::class, 'index'])->name('service-management.index');
     Route::patch('/service-management', [AdminServiceManagementController::class, 'update'])->name('service-management.update');
+    Route::get('/service-management/jap-catalogue', [AdminJapCatalogueController::class, 'index'])->name('service-management.jap-catalogue.index');
+    Route::post('/service-management/jap-catalogue/actions', [AdminJapCatalogueController::class, 'actions'])->name('service-management.jap-catalogue.actions');
     Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
     Route::patch('/orders/{order}', [AdminOrderController::class, 'update'])->name('orders.update');

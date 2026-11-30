@@ -80,13 +80,12 @@
                         </div>
                     </div>
                     <a href="{{ route('contact') }}" class="rounded-lg px-3 py-2 transition hover:bg-brand-teal-soft hover:text-brand-navy {{ request()->routeIs('contact') ? 'bg-brand-teal-soft text-brand-navy' : '' }}">Contact</a>
-                    @auth
-                        <a href="{{ route('dashboard.overview') }}" class="rounded-lg bg-brand-navy px-4 py-2 text-sm font-bold text-white hover:bg-brand-navy-light">Account</a>
-                    @else
+                    @guest
                         <a href="{{ route('login') }}" class="rounded-lg bg-brand-navy px-4 py-2 text-sm font-bold text-white hover:bg-brand-navy-light {{ request()->routeIs('login') ? 'ring-2 ring-brand-gold' : '' }}">Login</a>
-                    @endauth
+                    @endguest
                 </nav>
                 <div class="flex items-center gap-3">
+                    @include('components.customer-account-menu')
                     @include('components.theme-toggle')
                     @auth
                         @if(auth()->user()->isAdmin())
@@ -103,12 +102,10 @@
                             <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">SMM Services</a>
                             <a href="{{ route('services.index', ['service' => 'virtual_number']) }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Verification Services</a>
                             <a href="{{ route('contact') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Contact</a>
-                            @auth
-                                <a href="{{ route('dashboard.overview') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Account</a>
-                            @else
+                            @guest
                                 <a href="{{ route('login') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Login</a>
                                 <a href="{{ route('register') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Create account</a>
-                            @endauth
+                            @endguest
                         </div>
                     </details>
                 </div>
