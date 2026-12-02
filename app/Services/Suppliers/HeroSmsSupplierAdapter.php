@@ -31,6 +31,47 @@ class HeroSmsSupplierAdapter implements SupplierAdapter
             && $this->settingEnabled('herosms');
     }
 
+    public function accountBalance(): ?array
+    {
+        if (! $this->isConfigured()) {
+            return null;
+        }
+
+        $response = Http::timeout($this->timeout())
+            ->withHeaders([
+                'Accept' => 'application/json',
+                'User-Agent' => 'TrustVerifySMS/1.0 (+https://trustverifysms.com)',
+            ])
+            ->get($this->handlerUrl(), [
+                'action' => 'getBalance',
+                'api_key' => (string) $this->apiKey(),
+            ]);
+
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $payload = $response->json();
+        if (is_array($payload)) {
+            $balance = $payload['balance'] ?? $payload['amount'] ?? $payload['ACCESS_BALANCE'] ?? null;
+            if (is_numeric($balance)) {
+                return [
+                    'balance' => (float) $balance,
+                    'currency' => strtoupper((string) ($payload['currency'] ?? 'USD')),
+                ];
+            }
+        }
+
+        $body = trim($response->body());
+        if (preg_match('/ACCESS_BALANCE\s*:\s*([0-9]+(?:\.[0-9]+)?)/i', $body, $matches) || is_numeric($body)) {
+            $amount = $matches[1] ?? $body;
+
+            return ['balance' => (float) $amount, 'currency' => 'USD'];
+        }
+
+        return null;
+    }
+
     public function placeOrder(Order $order): SupplierResult
     {
         if ((int) $order->quantity !== 1) {

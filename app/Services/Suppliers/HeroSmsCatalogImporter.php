@@ -164,7 +164,7 @@ class HeroSmsCatalogImporter
                     'summary' => $summary,
                     'description' => $description,
                     'terms' => $terms,
-                    'price' => $existing?->price ?? $price,
+                    'price' => $adminDisabled ? ($existing?->price ?? $price) : $price,
                     'currency' => 'XAF',
                     'supplier_cost' => $supplierCost,
                     'supplier' => 'herosms',

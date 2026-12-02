@@ -105,6 +105,20 @@ class HeroSmsCatalogImporterTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_herosms_account_balance_parses_handler_response(): void
+    {
+        $this->configureHeroSms();
+
+        Http::fake(fn ($request) => str_contains($request->url(), 'handler_api.php')
+            ? Http::response('ACCESS_BALANCE:12.34')
+            : Http::response([], 404));
+
+        $balance = app(HeroSmsSupplierAdapter::class)->accountBalance();
+
+        $this->assertSame(12.34, $balance['balance']);
+        $this->assertSame('USD', $balance['currency']);
+    }
+
     private function configureHeroSms(): void
     {
         config()->set('herosms.enabled', true);

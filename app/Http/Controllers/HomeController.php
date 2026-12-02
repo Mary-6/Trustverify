@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Product;
 use App\Support\ServiceCatalogue;
 use App\Support\VirtualNumberCoverage;
 
@@ -22,26 +23,32 @@ class HomeController extends Controller
             'x-twitter' => 'Followers, likes, views, reposts and replies for X accounts and content.',
         ];
 
-        $brandStats = $rowsByBrand
-            ->filter(fn ($rows) => $rows->isNotEmpty())
-            ->map(function ($rows, $slug) use ($descriptions) {
+        $brandStats = collect(ServiceCatalogue::brands())
+            ->map(function ($brand, $slug) use ($descriptions) {
+                $summaries = collect(array_filter(
+                    ServiceCatalogue::summaries($slug),
+                    fn ($summary) => (bool) ($summary['available'] ?? false)
+                ));
+
+                if ($summaries->isEmpty()) {
+                    return null;
+                }
+
                 $groups = ServiceCatalogue::groups($slug);
-                $serviceExamples = $rows
-                    ->pluck('group')
-                    ->unique()
-                    ->map(fn ($group) => $groups[$group]['label'] ?? str_replace('_', ' ', (string) $group))
-                    ->take(4)
-                    ->implode(', ');
 
                 return [
                     'slug' => $slug,
                     'name' => ServiceCatalogue::brands()[$slug]['label'],
                     'logo' => ServiceCatalogue::brands()[$slug]['logo'] ?? $slug,
                     'description' => $descriptions[$slug] ?? '',
-                    'products_count' => $rows->count(),
-                    'service_examples' => $serviceExamples,
+                    'products_count' => $summaries->sum('count'),
+                    'service_examples' => $summaries->keys()
+                        ->map(fn ($group) => $groups[$group]['label'] ?? str_replace('_', ' ', (string) $group))
+                        ->take(4)
+                        ->implode(', '),
                 ];
             })
+            ->filter()
             ->values();
 
         $featuredProducts = $rowsByBrand
@@ -59,10 +66,17 @@ class HomeController extends Controller
             ->take(8)
             ->values();
 
+        $stats = [
+            'smm' => $brandStats->sum('products_count'),
+            'platforms' => $brandStats->count(),
+            'verification' => Product::active()->where('type', 'virtual_number')->count(),
+        ];
+
         return view('pages.home', [
             'featuredProducts' => $featuredProducts,
             'virtualCountries' => VirtualNumberCoverage::featured(),
             'brandStats' => $brandStats,
+            'stats' => $stats,
         ]);
     }
 }

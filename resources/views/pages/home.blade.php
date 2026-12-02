@@ -17,9 +17,9 @@
                 <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/5 px-6 py-3 text-sm font-extrabold text-white backdrop-blur hover:bg-white/10">Explore services</a>
             </div>
             <div class="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">10,000+</p><p class="text-sm text-slate-300">SMM Products</p></div>
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">15+</p><p class="text-sm text-slate-300">Platforms Covered</p></div>
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">500+</p><p class="text-sm text-slate-300">Verification Services</p></div>
+                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['smm']) }}</p><p class="text-sm text-slate-300">Active SMM services</p></div>
+                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['platforms']) }}</p><p class="text-sm text-slate-300">Platforms covered</p></div>
+                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['verification']) }}</p><p class="text-sm text-slate-300">Active verification products</p></div>
             </div>
         </div>
     </div>
