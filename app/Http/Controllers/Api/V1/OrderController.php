@@ -40,12 +40,10 @@ class OrderController extends Controller
             'total_price' => (float) $order->total_price,
             'currency' => $order->currency,
             'status' => $order->status,
-            'supplier_reference' => $order->supplier_reference,
             'created_at' => $order->created_at?->toISOString(),
         ];
 
         if ($detail) {
-            $data['supplier_status'] = $order->supplier_status;
             $data['paid_at'] = $order->paid_at?->toISOString();
             $data['submitted_at'] = $order->submitted_at?->toISOString();
             $data['completed_at'] = $order->completed_at?->toISOString();

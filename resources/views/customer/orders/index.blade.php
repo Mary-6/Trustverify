@@ -71,9 +71,6 @@
                         <div><p class="text-xs font-bold uppercase text-brand-muted">Quantity</p><p class="font-extrabold text-brand-navy">{{ number_format((float) $order->quantity) }}</p></div>
                         <div><p class="text-xs font-bold uppercase text-brand-muted">Total</p><p class="font-extrabold text-brand-navy">{{ number_format((float) $order->total_price, 0) }} {{ $order->currency }}</p></div>
                     </div>
-                    @if($order->supplier_status)
-                        <p class="mt-3 text-xs font-semibold text-brand-muted">Supplier: {{ str_replace('_', ' ', $order->supplier_status) }}</p>
-                    @endif
                     <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-brand-muted">
                         <span>{{ $order->created_at->format('M j, Y H:i') }}</span>
                         <span class="font-extrabold text-brand-teal">View details →</span>

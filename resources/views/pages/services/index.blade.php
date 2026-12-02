@@ -56,8 +56,9 @@
                 <div data-smm-level="platforms">
                     <div class="flex flex-wrap gap-3">
                         @forelse($brandOptions as $brand)
-                            <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $brand['slug']]) }}" data-smm-brand="{{ $brand['slug'] }}" data-smm-brand-label="{{ $brand['label'] }}" data-smm-brand-logo="{{ $brand['logo'] }}" data-smm-brand-color="{{ ltrim($brand['color'] ?? '071C1A', '#') }}" title="{{ $brand['label'] }} · {{ number_format($brand['product_count']) }} services" aria-label="Choose {{ $brand['label'] }} services" class="group flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-teal/60 hover:shadow-md">
+                            <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $brand['slug']]) }}" data-smm-brand="{{ $brand['slug'] }}" data-smm-brand-label="{{ $brand['label'] }}" data-smm-brand-logo="{{ $brand['logo'] }}" data-smm-brand-color="{{ ltrim($brand['color'] ?? '071C1A', '#') }}" title="{{ $brand['label'] }} · {{ number_format($brand['product_count']) }} services" aria-label="Choose {{ $brand['label'] }} services" class="group flex h-[4.5rem] w-[4.75rem] flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white px-1.5 py-2 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-teal/60 hover:shadow-md">
                                 <img src="https://cdn.simpleicons.org/{{ $brand['logo'] }}/{{ ltrim($brand['color'] ?? '071C1A', '#') }}" alt="{{ $brand['label'] }} logo" class="h-8 w-8" loading="lazy">
+                                <span class="w-full truncate text-center text-[10px] font-bold leading-none text-brand-navy">{{ $brand['label'] }}</span>
                             </a>
                         @empty
                             <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-brand-muted">No SMM platforms are available yet.</div>
@@ -323,7 +324,7 @@
             <div class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
                 <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Coming soon</p>
                 <h2 class="mt-3 text-3xl font-extrabold text-brand-navy">{{ $selectedGroup['label'] }} on {{ $selectedBrand['label'] }}</h2>
-                <p class="mx-auto mt-3 max-w-2xl text-brand-muted">This service is not available yet at a verified price. We will only show it when supplier pricing is confirmed.</p>
+                <p class="mx-auto mt-3 max-w-2xl text-brand-muted">This service is not available yet at a verified price. We will only show it when pricing is confirmed.</p>
                 <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $selectedBrandSlug]) }}" class="mt-6 inline-flex rounded-xl bg-brand-navy px-5 py-3 text-sm font-bold text-white hover:bg-brand-navy-light">Back to {{ $selectedBrand['label'] }} services</a>
             </div>
         @elseif($selectedGroup)
@@ -366,8 +367,9 @@
                     <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="text-sm font-bold text-brand-teal hover:text-brand-gold">← Platforms</a>
                     <div class="flex flex-wrap gap-2" aria-label="SMM platforms">
                         @foreach($brandOptions as $platform)
-                            <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $platform['slug']]) }}" title="{{ $platform['label'] }}" aria-label="{{ $platform['label'] }}{{ $platform['slug'] === $selectedBrandSlug ? ' (selected)' : '' }}" class="flex h-11 w-11 items-center justify-center rounded-xl border bg-white p-1.5 transition {{ $platform['slug'] === $selectedBrandSlug ? 'border-brand-teal ring-2 ring-brand-teal/30' : 'border-slate-200 hover:border-brand-teal/60 hover:shadow-sm' }}">
+                            <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $platform['slug']]) }}" title="{{ $platform['label'] }}" aria-label="{{ $platform['label'] }}{{ $platform['slug'] === $selectedBrandSlug ? ' (selected)' : '' }}" class="flex h-[4.25rem] w-[4.75rem] flex-col items-center justify-center gap-1 rounded-xl border bg-white px-1 py-1.5 transition {{ $platform['slug'] === $selectedBrandSlug ? 'border-brand-teal ring-2 ring-brand-teal/30' : 'border-slate-200 hover:border-brand-teal/60 hover:shadow-sm' }}">
                                 <img src="https://cdn.simpleicons.org/{{ $platform['logo'] }}/{{ ltrim($platform['color'] ?? '071C1A', '#') }}" alt="" class="h-6 w-6" loading="lazy">
+                                <span class="w-full truncate text-center text-[10px] font-bold leading-none text-brand-navy">{{ $platform['label'] }}</span>
                             </a>
                         @endforeach
                     </div>

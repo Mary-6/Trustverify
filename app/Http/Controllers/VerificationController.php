@@ -53,9 +53,16 @@ class VerificationController extends Controller
             return back()->withErrors(['product' => 'This verification provider is unavailable right now. Please try another app or country.']);
         }
 
+        $purchase = VerificationCatalogue::purchaseQuote($product, strtoupper($data['country_code']));
+
         $wallet = app(WalletService::class)->walletFor($request->user());
-        if (Money::compare($wallet->balance, $product->price) < 0) {
+        if (Money::compare($wallet->balance, $purchase['price']) < 0) {
             return $this->depositRedirect();
+        }
+
+        $product->price = $purchase['price'];
+        if (($purchase['supplier_cost'] ?? null) !== null) {
+            $product->supplier_cost = $purchase['supplier_cost'];
         }
 
         try {
@@ -112,7 +119,6 @@ class VerificationController extends Controller
         return response()->json([
             'order_number' => $order->order_number,
             'status' => $order->status,
-            'supplier_status' => $order->supplier_status,
             'state' => $delivery['state'] ?? null,
             'number' => $delivery['number'] ?? null,
             'sms_code' => $delivery['sms_code'] ?? null,

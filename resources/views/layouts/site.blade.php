@@ -80,18 +80,11 @@
                         </div>
                     </div>
                     <a href="{{ route('contact') }}" class="rounded-lg px-3 py-2 transition hover:bg-brand-teal-soft hover:text-brand-navy {{ request()->routeIs('contact') ? 'bg-brand-teal-soft text-brand-navy' : '' }}">Contact</a>
-                    @guest
-                        <a href="{{ route('login') }}" class="rounded-lg bg-brand-navy px-4 py-2 text-sm font-bold text-white hover:bg-brand-navy-light {{ request()->routeIs('login') ? 'ring-2 ring-brand-gold' : '' }}">Login</a>
-                    @endguest
                 </nav>
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2">
                     @include('components.customer-account-menu')
+                    @include('components.guest-account-menu')
                     @include('components.theme-toggle')
-                    @auth
-                        @if(auth()->user()->isAdmin())
-                            <a href="{{ route('admin.dashboard') }}" class="hidden rounded-lg px-3 py-2 text-sm font-bold text-brand-navy hover:bg-brand-teal-soft sm:inline-flex">Admin</a>
-                        @endif
-                    @endauth
                     <details class="relative lg:hidden">
                         <summary class="cursor-pointer list-none rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-brand-navy">Menu</summary>
                         <div class="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
@@ -102,10 +95,6 @@
                             <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">SMM Services</a>
                             <a href="{{ route('services.index', ['service' => 'virtual_number']) }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Verification Services</a>
                             <a href="{{ route('contact') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Contact</a>
-                            @guest
-                                <a href="{{ route('login') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Login</a>
-                                <a href="{{ route('register') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Create account</a>
-                            @endguest
                         </div>
                     </details>
                 </div>
@@ -126,7 +115,7 @@
                 <div class="lg:col-span-2">
                     <img src="/images/logo-horizontal-light.svg" alt="TrustVerifySMS" class="h-10 w-auto">
                     <p class="mt-4 max-w-sm text-sm leading-6">A secure marketplace for verified SMM services and virtual numbers with wallet checkout and order tracking.</p>
-                    <p class="mt-4 max-w-sm text-sm leading-6 text-slate-400">Encrypted checkout, wallet transactions, supplier logs and role-based administration.</p>
+                    <p class="mt-4 max-w-sm text-sm leading-6 text-slate-400">Encrypted checkout, wallet transactions, order management and role-based administration.</p>
                 </div>
                 <div>
                     <h3 class="text-sm font-bold uppercase tracking-wider text-white">Services</h3>

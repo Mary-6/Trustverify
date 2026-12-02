@@ -42,19 +42,16 @@
                     <div><dt class="text-xs font-bold uppercase text-brand-muted">Type</dt><dd class="mt-1 font-semibold">{{ str_replace('_', ' ', $order->type) }}</dd></div>
                     <div><dt class="text-xs font-bold uppercase text-brand-muted">Quantity</dt><dd class="mt-1 font-semibold">{{ number_format((float) $order->quantity) }}</dd></div>
                     <div><dt class="text-xs font-bold uppercase text-brand-muted">Total</dt><dd class="mt-1 font-semibold">{{ number_format((float) $order->total_price, 0) }} {{ $order->currency }}</dd></div>
-                    <div><dt class="text-xs font-bold uppercase text-brand-muted">Supplier reference</dt><dd class="mt-1 font-semibold">{{ $order->supplier_reference ?: 'Pending' }}</dd></div>
-                    <div><dt class="text-xs font-bold uppercase text-brand-muted">Supplier status</dt><dd class="mt-1 font-semibold">{{ $order->supplier_status ?: 'Not reported' }}</dd></div>
                 </dl>
             </div>
 
             @if($order->type === 'smm_service' && $progress)
                 <div class="rounded-2xl border border-brand-teal/30 bg-brand-teal-soft p-6">
                     <h2 class="font-extrabold text-brand-navy">Delivery progress</h2>
-                    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div class="mt-4 grid gap-4 sm:grid-cols-3">
                         <div><p class="text-xs font-bold uppercase text-brand-muted">Start count</p><p class="mt-1 text-lg font-extrabold text-brand-navy">{{ isset($progress['start_count']) ? number_format((float) $progress['start_count']) : '—' }}</p></div>
                         <div><p class="text-xs font-bold uppercase text-brand-muted">Remaining</p><p class="mt-1 text-lg font-extrabold text-brand-navy">{{ isset($progress['remains']) ? number_format((float) $progress['remains']) : '—' }}</p></div>
                         <div><p class="text-xs font-bold uppercase text-brand-muted">Delivered</p><p class="mt-1 text-lg font-extrabold text-brand-navy">{{ isset($progress['delivered']) ? number_format((float) $progress['delivered']) : '—' }}</p></div>
-                        <div><p class="text-xs font-bold uppercase text-brand-muted">Supplier charge</p><p class="mt-1 text-lg font-extrabold text-brand-navy">{{ isset($progress['charge']) ? number_format((float) $progress['charge'], 2).' '.($progress['currency'] ?? '') : '—' }}</p></div>
                     </div>
                     @if(isset($progress['percent']))
                         <div class="mt-5">
@@ -79,17 +76,12 @@
                         <p class="mt-4 rounded-xl bg-white p-4 text-sm text-brand-muted">{{ $delivery['sms_content'] }}</p>
                     @endif
                 </div>
-            @elseif($order->delivery_data)
-                <div class="rounded-2xl border border-brand-teal/30 bg-brand-teal-soft p-6">
-                    <h2 class="font-extrabold text-brand-navy">Delivery data</h2>
-                    <pre class="mt-3 overflow-x-auto rounded-xl bg-white p-4 text-xs text-brand-text">{{ json_encode($order->delivery_data, JSON_PRETTY_PRINT) }}</pre>
-                </div>
             @endif
 
             @if(($delivery['refill_id'] ?? null) || ($delivery['refill_status'] ?? null))
                 <div class="rounded-2xl border border-brand-gold/30 bg-brand-gold/10 p-5 text-sm">
                     <p class="font-extrabold text-brand-navy">Refill</p>
-                    <p class="mt-1 text-brand-muted">{{ $delivery['refill_status'] ?? 'requested' }}@if($delivery['refill_id'] ?? null) · ID {{ $delivery['refill_id'] }}@endif</p>
+                    <p class="mt-1 text-brand-muted">{{ $delivery['refill_status'] ?? 'requested' }}</p>
                 </div>
             @endif
             @if(($delivery['cancel_status'] ?? null) || ($delivery['cancel_result'] ?? null))

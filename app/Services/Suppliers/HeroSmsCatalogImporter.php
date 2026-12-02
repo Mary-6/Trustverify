@@ -100,13 +100,20 @@ class HeroSmsCatalogImporter
             }
 
             $countryMap = [];
+            $countryPrices = [];
             $maxPrice = 0.0;
 
             foreach ($rows as $row) {
                 $countryId = (string) $row['country'];
                 $info = $countries[(int) $countryId] ?? $countries[$countryId] ?? null;
                 $countryMap[$countryId] = (string) ($info['name'] ?? ('Country '.$countryId));
-                $maxPrice = max($maxPrice, (float) $row['price']);
+                $usdPrice = (float) $row['price'];
+                $maxPrice = max($maxPrice, $usdPrice);
+                $countryPrices[$countryId] = [
+                    'cost_usd' => $usdPrice,
+                    'cost_xaf' => $this->roundXaf($this->convertRate($usdPrice, 1, $usdXafRate)),
+                    'price_xaf' => $this->roundXaf($this->convertRate($usdPrice, 1 + ($markup / 100), $usdXafRate)),
+                ];
             }
 
             if ($countryMap === [] || $maxPrice <= 0) {
@@ -168,6 +175,7 @@ class HeroSmsCatalogImporter
                         'service' => $serviceName,
                         'country_scope' => 'all',
                         'countries' => $countryMap,
+                        'country_prices' => $countryPrices,
                         'country_count' => $countryCount,
                         'pricing_unit' => 'per_unit',
                         'herosms' => [
@@ -214,6 +222,11 @@ class HeroSmsCatalogImporter
             'instagram' => ['label' => 'Instagram', 'service_name' => 'Instagram + Threads', 'codes' => ['ig']],
             'snapchat' => ['label' => 'Snapchat', 'service_name' => 'Snapchat', 'codes' => ['fu']],
         ];
+    }
+
+    private function roundXaf(string $value): string
+    {
+        return bcadd($value, '0.005', 2);
     }
 
     private function convertRate(float $rate, float $multiplier, float $usdXafRate): string

@@ -28,7 +28,7 @@
         <div class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
             <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-teal-soft text-brand-navy"><span class="text-lg font-extrabold">3</span></div>
             <h2 class="mt-5 text-xl font-extrabold text-brand-navy">What you see first</h2>
-            <p class="mt-3 text-sm leading-6 text-brand-muted">Minimum/maximum order, availability, supplier mode and delivery expectations are shown before you commit.</p>
+            <p class="mt-3 text-sm leading-6 text-brand-muted">Minimum/maximum order, availability, fulfilment mode and delivery expectations are shown before you commit.</p>
         </div>
     </div>
 

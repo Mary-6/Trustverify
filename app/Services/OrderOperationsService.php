@@ -95,7 +95,7 @@ class OrderOperationsService
         }
 
         if ($result->status !== 'success') {
-            return ['ok' => false, 'message' => $result->message ?: 'The supplier could not accept the refill request.'];
+            return ['ok' => false, 'message' => $result->message ?: 'The refill request could not be accepted.'];
         }
 
         $delivery = array_merge($order->delivery_data ?? [], [
@@ -105,11 +105,11 @@ class OrderOperationsService
         ]);
 
         $order->forceFill(['delivery_data' => $delivery])->save();
-        $this->orders->recordStatus($order, $order->status, 'Refill requested with supplier.');
+        $this->orders->recordStatus($order, $order->status, 'Refill requested.');
         $this->audit->log('order.refill_requested', $order, ['refill_id' => $result->reference], $actor);
-        $this->notify($order, 'Refill requested', 'Your refill request for '.$order->order_number.' was sent to the supplier.');
+        $this->notify($order, 'Refill requested', 'Your refill request for '.$order->order_number.' was submitted for review.');
 
-        return ['ok' => true, 'message' => 'Refill requested. We will update the order if the supplier confirms it.'];
+        return ['ok' => true, 'message' => 'Refill requested. We will update the order once it is confirmed.'];
     }
 
     public function requestCancel(Order $order, User $actor): array
@@ -133,7 +133,7 @@ class OrderOperationsService
         }
 
         if ($result->status !== 'success') {
-            return ['ok' => false, 'message' => $result->message ?: 'The supplier could not accept the cancellation request.'];
+            return ['ok' => false, 'message' => $result->message ?: 'The cancellation request could not be accepted.'];
         }
 
         $delivery = array_merge($order->delivery_data ?? [], [
@@ -143,11 +143,11 @@ class OrderOperationsService
         ]);
 
         $order->forceFill(['delivery_data' => $delivery])->save();
-        $this->orders->recordStatus($order, $order->status, 'Cancellation requested with supplier.');
+        $this->orders->recordStatus($order, $order->status, 'Cancellation requested.');
         $this->audit->log('order.cancel_requested', $order, ['result' => $result->data['cancel_result'] ?? null], $actor);
-        $this->notify($order, 'Cancellation requested', 'Your cancellation request for '.$order->order_number.' was sent to the supplier.');
+        $this->notify($order, 'Cancellation requested', 'Your cancellation request for '.$order->order_number.' was submitted for review.');
 
-        return ['ok' => true, 'message' => 'Cancellation requested. If the supplier confirms before delivery starts, the order will be cancelled and refunded automatically.'];
+        return ['ok' => true, 'message' => 'Cancellation requested. If confirmed before delivery starts, the order will be cancelled and refunded automatically.'];
     }
 
     private function adapterFor(Order $order): ?SupplierAdapter

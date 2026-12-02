@@ -111,7 +111,7 @@
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
                 </span>
                 <h3 class="mt-4 font-extrabold text-brand-navy">Order tracking</h3>
-                <p class="mt-2 text-sm leading-6 text-brand-muted">Follow status, supplier references, delivery details and history from your dashboard.</p>
+                <p class="mt-2 text-sm leading-6 text-brand-muted">Follow status, order references, delivery details and history from your dashboard.</p>
             </div>
             <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
                 <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-navy text-white">
@@ -344,7 +344,7 @@
                     <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">What if an SMM order is partial or delayed?</summary><p class="mt-2 text-sm text-brand-muted">Order status is visible in your dashboard. If delivery is partial or delayed, contact support with the order ID for review under the product terms.</p></details>
                     <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">How do verification services work?</summary><p class="mt-2 text-sm text-brand-muted">Choose a supported verification product, use the provided number on the platform, then check the order for the incoming code.</p></details>
                     <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">Which verification services are available?</summary><p class="mt-2 text-sm text-brand-muted">Verified US products are currently live for WhatsApp, Facebook, TikTok, Instagram and Snapchat SMS verification. Each product page shows price and availability.</p></details>
-                    <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">What if I do not receive an SMS code?</summary><p class="mt-2 text-sm text-brand-muted">Check the order status and expiry first. If no code arrives, open a support ticket with the order ID so we can review the supplier result.</p></details>
+                    <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">What if I do not receive an SMS code?</summary><p class="mt-2 text-sm text-brand-muted">Check the order status and expiry first. If no code arrives, open a support ticket with the order ID so we can review the delivery result.</p></details>
                 </div>
             </div>
         </div>

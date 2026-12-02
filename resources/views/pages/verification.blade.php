@@ -15,23 +15,17 @@
         <p class="mt-3 text-brand-muted">Choose an app, pick a supported country, get a real number and receive the verification SMS in your account. Only apps with active verification products are shown.</p>
     </div>
 
-    <div class="mt-8 grid gap-3 sm:grid-cols-4" id="verification-progress">
-        <div class="verification-step rounded-2xl border border-brand-teal bg-brand-teal-soft px-4 py-3 text-sm font-extrabold text-brand-navy" data-step="1">1 · Choose an app</div>
-        <div class="verification-step rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-brand-muted" data-step="2">2 · Choose a country</div>
-        <div class="verification-step rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-brand-muted" data-step="3">3 · Get your number</div>
-        <div class="verification-step rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-brand-muted" data-step="4">4 · Receive code</div>
-    </div>
-
     <div class="mt-8">
         <div id="verification-apps">
-            <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">STEP 1 – Choose an app</p>
+            <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Choose an app</p>
             @if(empty($apps))
                 <div class="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-brand-muted">No verification apps are available right now.</div>
             @else
                 <div class="mt-5 flex flex-wrap gap-3">
                     @foreach($apps as $app)
-                        <button type="button" class="verification-app group flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-teal/60 hover:shadow-md" data-app="{{ $app['slug'] }}" title="{{ $app['label'] }} · {{ $app['country_count'] }} {{ $app['country_count'] === 1 ? 'country' : 'countries' }} · {{ number_format($app['option_count']) }} options" aria-label="Choose {{ $app['label'] }} for verification">
+                        <button type="button" class="verification-app group flex h-[4.5rem] w-[4.75rem] flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white px-1.5 py-2 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-teal/60 hover:shadow-md" data-app="{{ $app['slug'] }}" title="{{ $app['label'] }} · {{ $app['country_count'] }} {{ $app['country_count'] === 1 ? 'country' : 'countries' }} · {{ number_format($app['option_count']) }} options" aria-label="Choose {{ $app['label'] }} for verification">
                             <img src="https://cdn.simpleicons.org/{{ $app['logo'] }}/{{ ltrim($app['color'] ?? '071C1A', '#') }}" alt="{{ $app['label'] }} logo" class="h-9 w-9" loading="lazy">
+                            <span class="w-full truncate text-center text-[10px] font-bold leading-none text-brand-navy">{{ $app['label'] }}</span>
                         </button>
                     @endforeach
                 </div>
@@ -42,27 +36,32 @@
             <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <button type="button" id="verification-back-app" class="text-sm font-bold text-brand-teal hover:text-brand-gold">← Choose another app</button>
-                    <p class="mt-2 text-sm font-bold uppercase tracking-wider text-brand-teal">STEP 2 – Choose a country</p>
+                    <p class="mt-2 text-sm font-bold uppercase tracking-wider text-brand-teal">Choose a country</p>
                     <h2 class="mt-1 text-2xl font-extrabold text-brand-navy">Select a country for <span id="verification-selected-app">this app</span></h2>
                 </div>
             </div>
-            <input type="text" id="verification-country-search" placeholder="Search countries..." class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-brand-teal focus:ring-brand-teal sm:max-w-md">
-            <div id="verification-countries" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+            <div class="relative mt-5 sm:max-w-xl" id="verification-country-dropdown">
+                <button type="button" id="verification-country-toggle" class="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-left text-sm shadow-sm transition focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/30" aria-haspopup="listbox" aria-expanded="false">
+                    <span id="verification-country-selected" class="min-w-0 text-sm font-bold text-brand-muted">Select a country</span>
+                    <svg class="h-5 w-5 shrink-0 text-brand-muted" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
+                </button>
+                <div id="verification-country-panel" class="absolute left-0 right-0 z-30 mt-2 hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl">
+                    <input type="text" id="verification-country-search" placeholder="Search countries or dial code..." class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-brand-teal focus:ring-brand-teal" autocomplete="off">
+                    <div id="verification-countries" class="mt-2 max-h-72 overflow-y-auto" role="listbox"></div>
+                </div>
+            </div>
         </div>
 
         <div id="verification-option-step" class="mt-8 hidden">
             <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <button type="button" id="verification-back-country" class="text-sm font-bold text-brand-teal hover:text-brand-gold">← Choose another country</button>
-                    <p class="mt-2 text-sm font-bold uppercase tracking-wider text-brand-teal">STEP 3 – Get your number</p>
+                    <p class="mt-2 text-sm font-bold uppercase tracking-wider text-brand-teal">Get your number</p>
                     <h2 class="mt-1 text-2xl font-extrabold text-brand-navy">Choose a number option</h2>
                     <p class="mt-1 text-sm text-brand-muted" id="verification-selected-country"></p>
                 </div>
             </div>
             <div id="verification-options" class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3"></div>
-            <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-brand-muted">
-                <span class="font-extrabold text-brand-navy">Step 4</span> happens after purchase: your number, SMS status and verification code appear in your account with automatic provider checks.
-            </div>
         </div>
     </div>
 </section>
@@ -89,6 +88,9 @@ window.verificationLoginUrl = @js(route('login'));
     const countriesEl = document.getElementById('verification-countries');
     const optionsEl = document.getElementById('verification-options');
     const searchEl = document.getElementById('verification-country-search');
+    const countryToggle = document.getElementById('verification-country-toggle');
+    const countryPanel = document.getElementById('verification-country-panel');
+    const countrySelected = document.getElementById('verification-country-selected');
 
     function esc(value) {
         return String(value ?? '').replace(/[&<>"']/g, function (char) {
@@ -100,38 +102,79 @@ window.verificationLoginUrl = @js(route('login'));
         return Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: decimals || 0, maximumFractionDigits: decimals || 0 }) + ' ' + (currency || 'XAF');
     }
 
-    function setProgress(step) {
-        document.querySelectorAll('.verification-step').forEach(function (el) {
-            const current = Number(el.dataset.step);
-            el.className = 'verification-step rounded-2xl border px-4 py-3 text-sm font-bold ' + (current === step ? 'border-brand-teal bg-brand-teal-soft text-brand-navy' : current < step ? 'border-brand-teal/40 bg-white text-brand-navy' : 'border-slate-200 bg-white text-brand-muted');
-        });
-    }
-
     function selectedApp() {
         return catalog.apps.find(function (app) { return app.slug === state.app; }) || null;
+    }
+
+    function flagHtml(country) {
+        if (country.flag_emoji) {
+            return '<span class="text-lg leading-none" aria-hidden="true">' + country.flag_emoji + '</span>';
+        }
+
+        const src = country.flag_url || country.flag;
+        return src ? '<img src="' + esc(src) + '" alt="" class="h-5 w-7 rounded object-cover" loading="lazy">' : '';
+    }
+
+    function countryMatches(country, query) {
+        const q = query.trim().toLowerCase();
+        if (!q) return true;
+
+        const dial = String(country.dial_code || '').toLowerCase();
+        const digits = dial.replace(/[^0-9+]/g, '');
+        const qDigits = q.replace(/[^0-9+]/g, '');
+
+        return country.name.toLowerCase().includes(q)
+            || String(country.code || '').toLowerCase() === q
+            || String(country.iso || '').toLowerCase() === q
+            || (dial !== '' && dial.includes(q))
+            || (qDigits !== '' && digits.includes(qDigits));
+    }
+
+    function renderCountrySelect() {
+        const app = selectedApp();
+        const country = app ? app.countries.find(function (item) { return item.code === state.country; }) : null;
+
+        if (!country) {
+            countrySelected.innerHTML = '<span class="text-sm font-bold text-brand-muted">Select a country</span>';
+            return;
+        }
+
+        countrySelected.innerHTML = '<span class="flex min-w-0 items-center gap-3"><span class="flex h-6 w-8 shrink-0 items-center justify-center text-lg leading-none">' + flagHtml(country) + '</span><span class="min-w-0"><span class="block truncate text-sm font-extrabold text-brand-navy">' + esc(country.name) + '</span>' + (country.dial_code ? '<span class="block text-xs font-bold text-brand-teal">' + esc(country.dial_code) + '</span>' : '') + '</span></span>';
+    }
+
+    function setCountryOpen(open) {
+        countryPanel.classList.toggle('hidden', !open);
+        countryToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+            renderCountries(searchEl.value);
+            window.setTimeout(function () { searchEl.focus(); }, 0);
+        }
     }
 
     function renderCountries(filter) {
         const app = selectedApp();
         countriesEl.innerHTML = '';
         if (!app) return;
+
         const query = (filter || '').trim().toLowerCase();
         const countries = app.countries.filter(function (country) {
-            return !query || country.name.toLowerCase().includes(query) || country.code.toLowerCase().includes(query);
+            return countryMatches(country, query);
         });
+
         if (!countries.length) {
-            countriesEl.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-brand-muted sm:col-span-2 lg:col-span-3 xl:col-span-4">No countries match your search.</div>';
+            countriesEl.innerHTML = '<div class="px-4 py-8 text-center text-sm text-brand-muted">No countries match your search.</div>';
             return;
         }
+
         countries.forEach(function (country) {
+            const selected = state.country === country.code;
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = 'verification-country flex items-center gap-4 rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-xl ' + (state.country === country.code ? 'border-brand-teal ring-2 ring-brand-teal/30' : 'border-slate-200');
+            button.className = 'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition ' + (selected ? 'bg-brand-teal-soft/70' : 'hover:bg-brand-teal-soft');
             button.dataset.country = country.code;
-            const flag = country.flag
-                ? '<img src="' + esc(country.flag) + '" alt="' + esc(country.name) + ' flag" class="h-8 w-12 rounded object-cover" loading="lazy">'
-                : '<span class="flex h-8 w-12 items-center justify-center rounded bg-brand-teal-soft text-[10px] font-extrabold text-brand-navy">' + esc(country.name.split(/\\s+/).map(function (part) { return part[0] || ''; }).join('').slice(0, 2).toUpperCase() || country.code) + '</span>';
-            button.innerHTML = flag + '<span class="min-w-0"><span class="block truncate text-base font-extrabold text-brand-navy">' + esc(country.name) + '</span><span class="block text-xs font-bold uppercase text-brand-muted">' + esc(country.code) + ' · ' + country.options.length + ' option' + (country.options.length === 1 ? '' : 's') + '</span></span>';
+            button.setAttribute('role', 'option');
+            button.setAttribute('aria-selected', selected ? 'true' : 'false');
+            button.innerHTML = '<span class="flex h-6 w-8 shrink-0 items-center justify-center text-lg leading-none">' + flagHtml(country) + '</span><span class="min-w-0 flex-1 truncate text-sm font-bold text-brand-navy">' + esc(country.name) + '</span>' + (country.dial_code ? '<span class="shrink-0 text-sm font-extrabold text-brand-teal">' + esc(country.dial_code) + '</span>' : '');
             button.addEventListener('click', function () { chooseCountry(country.code); });
             countriesEl.appendChild(button);
         });
@@ -139,10 +182,11 @@ window.verificationLoginUrl = @js(route('login'));
 
     function chooseCountry(code) {
         state.country = code;
+        renderCountrySelect();
         renderCountries(searchEl.value);
+        setCountryOpen(false);
         renderOptions();
         optionStep.classList.remove('hidden');
-        setProgress(3);
         optionStep.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
@@ -150,7 +194,7 @@ window.verificationLoginUrl = @js(route('login'));
         const app = selectedApp();
         const country = app ? app.countries.find(function (item) { return item.code === state.country; }) : null;
         optionsEl.innerHTML = '';
-        document.getElementById('verification-selected-country').textContent = country ? country.name + ' (' + country.code + ')' : '';
+        document.getElementById('verification-selected-country').textContent = country ? country.name + (country.dial_code ? ' · ' + country.dial_code : '') : '';
         if (!country) return;
 
         country.options.forEach(function (option) {
@@ -179,33 +223,52 @@ window.verificationLoginUrl = @js(route('login'));
             button.classList.add('ring-4', 'ring-brand-teal/30');
             document.getElementById('verification-selected-app').textContent = selectedApp()?.label || 'this app';
             searchEl.value = '';
+            renderCountrySelect();
             renderCountries('');
+            setCountryOpen(false);
             countryStep.classList.remove('hidden');
             optionStep.classList.add('hidden');
-            setProgress(2);
             countryStep.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     });
 
+    countryToggle.addEventListener('click', function () {
+        setCountryOpen(countryPanel.classList.contains('hidden'));
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!countryToggle.contains(event.target) && !countryPanel.contains(event.target)) {
+            setCountryOpen(false);
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            setCountryOpen(false);
+        }
+    });
+
     searchEl.addEventListener('input', function () { renderCountries(searchEl.value); });
+
     document.getElementById('verification-back-app').addEventListener('click', function () {
         state.app = null;
         state.country = null;
         document.querySelectorAll('.verification-app').forEach(function (el) { el.classList.remove('ring-4', 'ring-brand-teal/30'); });
+        setCountryOpen(false);
+        renderCountrySelect();
         countryStep.classList.add('hidden');
         optionStep.classList.add('hidden');
-        setProgress(1);
         appsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+
     document.getElementById('verification-back-country').addEventListener('click', function () {
         state.country = null;
+        renderCountrySelect();
         renderCountries(searchEl.value);
         optionStep.classList.add('hidden');
-        setProgress(2);
+        setCountryOpen(true);
         countryStep.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-
-    setProgress(1);
 })();
 </script>
 @endpush

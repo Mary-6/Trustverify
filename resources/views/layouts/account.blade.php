@@ -42,7 +42,7 @@
                     <a href="{{ route('dashboard.overview') }}" class="whitespace-nowrap rounded-lg px-3 py-2 {{ request()->routeIs('dashboard.overview') || request()->routeIs('dashboard.numbers.*') || request()->routeIs('profile') ? 'bg-brand-teal-soft text-brand-navy' : 'text-brand-muted hover:bg-slate-100 hover:text-brand-navy' }}">More</a>
                 </nav>
 
-                <div class="flex shrink-0 items-center gap-2">
+                <div class="flex shrink-0 items-center gap-1.5">
                     @auth
                         @php($accountNotifications = auth()->user()->notifications()->latest()->limit(6)->get())
                         @php($accountUnread = auth()->user()->unreadNotifications()->count())
@@ -79,7 +79,7 @@
                         @include('components.customer-account-menu')
                         @include('components.theme-toggle')
                         @if(auth()->user()->isAdmin())
-                            <details class="relative">
+                            <details class="relative hidden lg:block">
                                 <summary class="cursor-pointer list-none rounded-lg bg-brand-navy px-3 py-2 text-sm font-bold text-white">Admin</summary>
                                 <div class="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                                     <a href="{{ route('admin.dashboard') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-100">Admin overview</a>

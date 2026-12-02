@@ -42,13 +42,14 @@ class VerificationCatalogue
                     continue;
                 }
 
+                $purchase = self::purchaseQuote($product, $countryCode);
                 $apps[$slug]['countries'][$countryCode] ??= $country;
                 $apps[$slug]['countries'][$countryCode]['options'][] = [
                     'id' => $product->id,
                     'name' => $product->name,
                     'summary' => $product->summary,
-                    'price' => (float) $product->price,
-                    'currency' => $product->currency,
+                    'price' => (float) $purchase['price'],
+                    'currency' => $purchase['currency'] ?? $product->currency,
                     'price_decimals' => $product->priceDecimals(),
                     'available' => $product->isAvailable() && $providerReady,
                     'provider_ready' => $providerReady,
@@ -100,6 +101,30 @@ class VerificationCatalogue
         }
 
         return self::countryCode($product) === strtoupper($country);
+    }
+
+    public static function purchaseQuote(Product $product, string $country): array
+    {
+        $countryCode = strtoupper(trim($country));
+
+        if (self::isAllCountryProduct($product)) {
+            $prices = (array) ($product->meta['country_prices'] ?? []);
+            $entry = $prices[$countryCode] ?? null;
+
+            if (is_array($entry) && isset($entry['price_xaf'])) {
+                return [
+                    'price' => (string) $entry['price_xaf'],
+                    'supplier_cost' => isset($entry['cost_xaf']) ? (string) $entry['cost_xaf'] : $product->supplier_cost,
+                    'currency' => $product->currency,
+                ];
+            }
+        }
+
+        return [
+            'price' => $product->price,
+            'supplier_cost' => $product->supplier_cost,
+            'currency' => $product->currency,
+        ];
     }
 
     private static function appFor(Product $product): ?array
@@ -154,10 +179,16 @@ class VerificationCatalogue
 
     private static function countryFromName(string $code, string $name): array
     {
+        $info = CountryDialCodes::forName($name) ?? (preg_match('/^[A-Z]{2}$/i', $code) === 1 ? CountryDialCodes::forIso($code) : null);
+
         return [
             'code' => $code,
-            'name' => $name !== '' ? $name : $code,
-            'flag' => preg_match('/^[A-Z]{2}$/', $code) === 1 ? 'https://flagcdn.com/w80/'.strtolower($code).'.png' : null,
+            'name' => $name !== '' ? $name : ($info['iso'] ?? $code),
+            'iso' => $info['iso'] ?? null,
+            'dial_code' => $info['dial_code'] ?? null,
+            'flag' => $info['flag_url'] ?? null,
+            'flag_emoji' => $info['flag_emoji'] ?? null,
+            'flag_url' => $info['flag_url'] ?? null,
             'options' => [],
         ];
     }
@@ -190,11 +221,16 @@ class VerificationCatalogue
     private static function country(string $code): array
     {
         $country = Country::where('code', $code)->first();
+        $info = CountryDialCodes::forIso($code);
 
         return [
             'code' => $code,
-            'name' => $country?->name ?? $code,
+            'name' => $country?->name ?? $info['iso'] ?? $code,
+            'iso' => $info['iso'] ?? strtoupper($code),
+            'dial_code' => $country?->dial_code ?: ($info['dial_code'] ?? null),
             'flag' => 'https://flagcdn.com/w80/'.strtolower($code).'.png',
+            'flag_emoji' => $info['flag_emoji'] ?? null,
+            'flag_url' => $info['flag_url'] ?? null,
             'options' => [],
         ];
     }

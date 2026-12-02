@@ -24,10 +24,13 @@
 
         <div class="rounded-2xl border border-slate-200 bg-white p-6">
             <h2 class="font-extrabold text-brand-navy">Pricing</h2>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div><label class="text-sm font-bold text-brand-text">Global markup %</label><input name="global_markup_percent" type="number" step="0.01" min="0" value="{{ old('global_markup_percent', $settings['pricing']['global_markup_percent']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
                 <div><label class="text-sm font-bold text-brand-text">Global fixed markup</label><input name="global_markup_fixed" type="number" step="0.01" min="0" value="{{ old('global_markup_fixed', $settings['pricing']['global_markup_fixed']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
+                <div><label class="text-sm font-bold text-brand-text">TextVerified markup %</label><input name="textverified_markup_percent" type="number" step="0.01" min="0" value="{{ old('textverified_markup_percent', $settings['pricing']['textverified_markup_percent']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
+                <div><label class="text-sm font-bold text-brand-text">HeroSMS markup %</label><input name="herosms_markup_percent" type="number" step="0.01" min="0" value="{{ old('herosms_markup_percent', $settings['pricing']['herosms_markup_percent']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
             </div>
+            <p class="mt-2 text-xs text-brand-muted">TextVerified and HeroSMS use their own markup percentages; other suppliers use global markup.</p>
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-6">

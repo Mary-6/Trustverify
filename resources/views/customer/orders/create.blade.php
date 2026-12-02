@@ -102,7 +102,7 @@
 
                 <div>
                     <label class="text-sm font-bold text-brand-text" for="service">Service / details</label>
-                    <input id="service" name="service" value="{{ old('service') }}" placeholder="Optional service identifier or destination" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3">
+                    <input id="service" name="service" value="{{ old('service') }}" placeholder="Optional reference or destination" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3">
                     @error('service')<p class="mt-1 text-sm text-brand-error">{{ $message }}</p>@enderror
                 </div>
 

@@ -27,7 +27,7 @@
                 </details>
                 <details class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-extrabold text-brand-navy">Can I track my SMM order? <span class="text-brand-teal transition group-open:rotate-180">⌄</span></summary>
-                    <p class="mt-3 text-sm leading-6 text-brand-muted">Yes. Open My Orders in your account to see the order status, supplier status and delivery information.</p>
+                    <p class="mt-3 text-sm leading-6 text-brand-muted">Yes. Open My Orders in your account to see the order status and delivery information.</p>
                 </details>
             </div>
         </div>
@@ -44,7 +44,7 @@
                 </details>
                 <details class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-extrabold text-brand-navy">What if I do not receive a code? <span class="text-brand-teal transition group-open:rotate-180">⌄</span></summary>
-                    <p class="mt-3 text-sm leading-6 text-brand-muted">Open a support ticket with the order ID. Support will review the supplier status, expiry window and delivery before deciding the outcome.</p>
+                    <p class="mt-3 text-sm leading-6 text-brand-muted">Open a support ticket with the order ID. Support will review the order status, expiry window and delivery before deciding the outcome.</p>
                 </details>
             </div>
         </div>

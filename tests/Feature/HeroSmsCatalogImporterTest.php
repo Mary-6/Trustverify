@@ -51,6 +51,9 @@ class HeroSmsCatalogImporterTest extends TestCase
         $this->assertEqualsCanonicalizing(['6', '8'], $codes);
         $indonesia = collect($whatsappApp['countries'])->firstWhere('code', '6');
         $this->assertSame('Indonesia', $indonesia['name']);
+        $this->assertSame('ID', $indonesia['iso']);
+        $this->assertSame('+62', $indonesia['dial_code']);
+        $this->assertSame('🇮🇩', $indonesia['flag_emoji']);
         $this->assertSame($whatsapp->id, $indonesia['options'][0]['id']);
 
         $this->assertTrue(VerificationCatalogue::selectionMatches($whatsapp, 'whatsapp', '6'));

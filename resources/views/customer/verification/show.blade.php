@@ -33,7 +33,7 @@
                     <div><dt class="font-bold text-brand-muted">App</dt><dd class="mt-1 font-semibold text-brand-text">{{ $verification['app'] ?? '—' }}</dd></div>
                     <div><dt class="font-bold text-brand-muted">Country</dt><dd class="mt-1 font-semibold text-brand-text">{{ $verification['country'] ?? '—' }}</dd></div>
                     <div><dt class="font-bold text-brand-muted">Price</dt><dd class="mt-1 font-semibold text-brand-text">{{ number_format((float) $order->total_price, 0) }} {{ $order->currency }}</dd></div>
-                    <div><dt class="font-bold text-brand-muted">Provider status</dt><dd class="mt-1 font-semibold text-brand-text" id="verification-provider-status">{{ $order->supplier_status ?: 'Waiting for provider' }}</dd></div>
+                    <div><dt class="font-bold text-brand-muted">Status</dt><dd class="mt-1 font-semibold text-brand-text" id="verification-provider-status">{{ str_replace('_', ' ', $order->status) }}</dd></div>
                 </dl>
             </div>
 
@@ -86,7 +86,7 @@
     }
 
     function labelFor(data) {
-        const raw = String(data.state || data.supplier_status || data.status || '').toLowerCase();
+        const raw = String(data.state || data.status || '').toLowerCase();
         if (raw.includes('timedout') || raw.includes('timed_out') || raw.includes('expired')) return 'Expired';
         if (data.status === 'completed') return 'Completed';
         if (data.status === 'cancelled') return 'Cancelled';
@@ -97,7 +97,7 @@
 
     function render(data) {
         badge(data.status);
-        document.getElementById('verification-provider-status').textContent = data.supplier_status || 'Waiting for provider';
+        document.getElementById('verification-provider-status').textContent = data.status ? String(data.status).replace(/_/g, ' ') : 'Waiting';
         if (data.number) document.getElementById('verification-number').textContent = data.number;
         const code = data.sms_code || data.sms_content || '';
         const stateLabel = labelFor(data);

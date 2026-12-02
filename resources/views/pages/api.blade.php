@@ -32,7 +32,7 @@
                 </tbody>
             </table>
         </div>
-        <p class="mt-4 text-sm text-slate-300">Order creation and supplier-specific endpoints are exposed only after the corresponding supplier adapter is configured and tested.</p>
+        <p class="mt-4 text-sm text-slate-300">Order creation and additional endpoints are exposed only after the corresponding integrations are configured and tested.</p>
     </div>
 </section>
 @endsection

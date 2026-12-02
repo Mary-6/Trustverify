@@ -28,29 +28,29 @@ class SupplierFulfillmentService
         }
 
         if ($order->submitted_at && $order->status === Order::STATUS_PROCESSING) {
-            $this->orders->recordStatus($order, $order->status, 'Supplier submission was already attempted without a reference; manual review is required to avoid duplicate supplier orders.');
+            $this->orders->recordStatus($order, $order->status, 'Submission was already attempted without a reference; manual review is required to avoid duplicate orders.');
             return;
         }
 
         try {
             $adapter = $this->suppliers->adapterFor($product);
         } catch (Throwable $e) {
-            $this->orders->recordStatus($order, $order->status, 'Supplier adapter unavailable: '.$e->getMessage());
+            $this->orders->recordStatus($order, $order->status, 'Fulfillment is temporarily unavailable.');
             return;
         }
 
         if (! $adapter->supports($product)) {
-            $this->orders->recordStatus($order, $order->status, 'Awaiting manual fulfillment or supplier endpoint configuration.');
+            $this->orders->recordStatus($order, $order->status, 'Awaiting manual fulfillment or endpoint configuration.');
             return;
         }
 
         $order->forceFill(['status' => Order::STATUS_PROCESSING, 'submitted_at' => now()])->save();
-        $this->orders->recordStatus($order, Order::STATUS_PROCESSING, 'Submitted to '.$adapter->name().'.');
+        $this->orders->recordStatus($order, Order::STATUS_PROCESSING, 'Submitted for fulfillment.');
 
         try {
             $result = $adapter->placeOrder($order->fresh('product'));
         } catch (Throwable $e) {
-            $this->orders->recordStatus($order, Order::STATUS_PROCESSING, 'Supplier submission error: '.$e->getMessage());
+            $this->orders->recordStatus($order, Order::STATUS_PROCESSING, 'Submission error. The order is being reviewed.');
             return;
         }
 
@@ -63,7 +63,7 @@ class SupplierFulfillmentService
                     ? array_merge($order->delivery_data ?? [], $result->data['delivery'])
                     : $order->delivery_data,
             ])->save();
-            $this->orders->recordStatus($order, $order->status, $result->message ?: 'Supplier accepted the order.');
+            $this->orders->recordStatus($order, $order->status, 'Order accepted for fulfillment.');
             $this->notifyStatus($order, $order->status);
             return;
         }
@@ -71,11 +71,11 @@ class SupplierFulfillmentService
         if ($result->safeToRefund) {
             DB::transaction(function () use ($order, $result) {
                 $order->forceFill(['status' => Order::STATUS_REFUNDED, 'admin_notes' => trim(($order->admin_notes ? $order->admin_notes."\n" : '').'Supplier failed before fulfillment; wallet refunded: '.$result->message)])->save();
-                $this->orders->recordStatus($order, Order::STATUS_REFUNDED, $result->message);
+                $this->orders->recordStatus($order, Order::STATUS_REFUNDED, 'Fulfillment failed before delivery; wallet refunded.');
                 $this->wallets->credit($order->user, $order->total_price, WalletTransaction::TYPE_REFUND, [
                     'idempotency_key' => 'refund-'.$order->idempotency_key,
                     'reference' => $order->order_number,
-                    'metadata' => ['order_id' => $order->id, 'reason' => $result->message],
+                    'metadata' => ['order_id' => $order->id, 'reason' => 'Fulfillment failed before delivery'],
                 ]);
             });
             $this->audit->log('order.refunded', $order, ['reason' => $result->message]);
@@ -83,7 +83,7 @@ class SupplierFulfillmentService
             return;
         }
 
-        $this->orders->recordStatus($order, Order::STATUS_PROCESSING, $result->message ?: 'Supplier fulfillment is pending.');
+        $this->orders->recordStatus($order, Order::STATUS_PROCESSING, 'Fulfillment is pending.');
     }
 
     public function syncStatus(Order $order): void
@@ -138,7 +138,7 @@ class SupplierFulfillmentService
             && $order->supplier_reference;
 
         DB::transaction(function () use ($order, $status, $supplierStatus, $deliveryData, $remote, $refundCancelled) {
-            $note = 'Supplier status synced: '.($remote !== '' ? $remote : $status);
+            $note = 'Status updated: '.str_replace('_', ' ', $status);
 
             $order->forceFill([
                 'supplier_status' => $supplierStatus,
@@ -152,9 +152,9 @@ class SupplierFulfillmentService
                 $this->wallets->credit($order->user, $order->total_price, WalletTransaction::TYPE_REFUND, [
                     'idempotency_key' => 'refund-'.$order->idempotency_key,
                     'reference' => $order->order_number,
-                    'metadata' => ['order_id' => $order->id, 'reason' => 'Supplier cancelled the order'],
+                    'metadata' => ['order_id' => $order->id, 'reason' => 'Order cancelled before fulfillment'],
                 ]);
-                $note .= ' Wallet refunded after supplier cancellation.';
+                $note .= ' Wallet refunded after cancellation.';
             }
 
             $this->orders->recordStatus($order, $status, $note);

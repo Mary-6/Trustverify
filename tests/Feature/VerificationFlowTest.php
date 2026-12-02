@@ -40,7 +40,10 @@ class VerificationFlowTest extends TestCase
         foreach (['/verification', '/services?service=virtual_number'] as $url) {
             $this->get($url)
                 ->assertOk()
-                ->assertSee('STEP 1 – Choose an app')
+                ->assertSee('Choose an app')
+                ->assertSee('Select a country')
+                ->assertSee('Search countries or dial code', false)
+                ->assertDontSee('STEP 1')
                 ->assertSee('WhatsApp')
                 ->assertSee('United States')
                 ->assertSee('flagcdn.com', false)

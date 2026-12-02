@@ -18,7 +18,7 @@
         <div class="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
             <h2 class="text-2xl font-extrabold text-brand-navy">What support can help with</h2>
             <div class="mt-6 grid gap-4 sm:grid-cols-3">
-                <div class="rounded-2xl bg-brand-bg p-5"><h3 class="font-bold text-brand-navy">Orders</h3><p class="mt-2 text-sm text-brand-muted">Status, delivery timing, link/details issues and supplier delays.</p></div>
+                <div class="rounded-2xl bg-brand-bg p-5"><h3 class="font-bold text-brand-navy">Orders</h3><p class="mt-2 text-sm text-brand-muted">Status, delivery timing, link/details issues and delivery delays.</p></div>
                 <div class="rounded-2xl bg-brand-bg p-5"><h3 class="font-bold text-brand-navy">Wallet</h3><p class="mt-2 text-sm text-brand-muted">Deposit verification, payment references, balances and transaction history.</p></div>
                 <div class="rounded-2xl bg-brand-bg p-5"><h3 class="font-bold text-brand-navy">Virtual numbers</h3><p class="mt-2 text-sm text-brand-muted">SMS retrieval, expiry, service selection and activation questions.</p></div>
             </div>

@@ -103,7 +103,7 @@ class SupplierOperationsService
     private function syncTextVerified(): array
     {
         return app(TextVerifiedCatalogImporter::class)->sync([
-            'markup' => (float) $this->settings->get('pricing.global_markup_percent', 10),
+            'markup' => (float) $this->settings->get('pricing.textverified_markup_percent', 24),
             'usd_xaf_rate' => 597.85,
             'status' => 'active',
         ]);
@@ -112,7 +112,7 @@ class SupplierOperationsService
     private function syncHeroSms(): array
     {
         return app(HeroSmsCatalogImporter::class)->sync([
-            'markup' => (float) $this->settings->get('pricing.global_markup_percent', 10),
+            'markup' => (float) $this->settings->get('pricing.herosms_markup_percent', 24),
             'usd_xaf_rate' => 597.85,
             'status' => 'active',
         ]);
