@@ -4,6 +4,8 @@ use App\Jobs\SyncOrderStatus;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\SettingsService;
+use App\Services\Suppliers\HeroSmsCatalogImporter;
 use App\Services\Suppliers\JustAnotherPanelCatalogImporter;
 use App\Services\Suppliers\TextVerifiedCatalogImporter;
 use App\Support\ServiceCatalogue;
@@ -108,9 +110,13 @@ Artisan::command('orders:sync-supplier-status {--limit=200 : Maximum open orders
     $this->info('Queued supplier status sync for '.$ids->count().' orders.');
 })->purpose('Queue supplier status checks for open orders');
 
-Artisan::command('suppliers:sync-textverified-products {--markup=10 : Retail markup percent} {--usd-xaf-rate=597.85 : USD to XAF rate} {--status=active : Product status} {--dry-run : Report without writing}', function () {
+Artisan::command('suppliers:sync-textverified-products {--markup= : Retail markup percent (defaults to saved pricing setting)} {--usd-xaf-rate=597.85 : USD to XAF rate} {--status=active : Product status} {--dry-run : Report without writing}', function () {
+    $markup = $this->option('markup') !== null
+        ? (float) $this->option('markup')
+        : (float) app(SettingsService::class)->get('pricing.textverified_markup_percent', 24);
+
     $result = app(TextVerifiedCatalogImporter::class)->sync([
-        'markup' => (float) $this->option('markup'),
+        'markup' => $markup,
         'usd_xaf_rate' => (float) $this->option('usd-xaf-rate'),
         'status' => $this->option('status'),
         'dry_run' => (bool) $this->option('dry-run'),
@@ -127,6 +133,30 @@ Artisan::command('suppliers:sync-textverified-products {--markup=10 : Retail mar
         $this->warn('No products were written.');
     }
 })->purpose('Sync verified TextVerified US SMS verification products');
+
+Artisan::command('suppliers:sync-herosms {--markup= : Retail markup percent (defaults to saved pricing setting)} {--usd-xaf-rate=597.85 : USD to XAF rate} {--status=active : Product status} {--dry-run : Report without writing}', function () {
+    $markup = $this->option('markup') !== null
+        ? (float) $this->option('markup')
+        : (float) app(SettingsService::class)->get('pricing.herosms_markup_percent', 24);
+
+    $result = app(HeroSmsCatalogImporter::class)->sync([
+        'markup' => $markup,
+        'usd_xaf_rate' => (float) $this->option('usd-xaf-rate'),
+        'status' => $this->option('status'),
+        'dry_run' => (bool) $this->option('dry-run'),
+    ]);
+
+    if (isset($result['error'])) {
+        $this->warn('HeroSMS sync skipped: '.$result['error']);
+
+        return 1;
+    }
+
+    $this->info(($result['dry_run'] ? 'Dry run complete' : 'Sync complete').': '.$result['imported'].' HeroSMS products of '.$result['catalog_count'].' matched '.$result['matched'].'.');
+    if ($result['dry_run']) {
+        $this->warn('No products were written.');
+    }
+})->purpose('Sync HeroSMS all-country SMS verification products and per-country prices');
 
 Artisan::command('admin:create {--email= : Admin email address} {--name= : Admin display name} {--role=super_admin : Role to assign: admin or super_admin} {--password= : Password (prefer the hidden prompt)} {--force : Update the user if the email already exists}', function () {
     $email = strtolower(trim((string) $this->option('email')));
@@ -200,8 +230,9 @@ Artisan::command('site:bootstrap {--skip-migrate : Skip database migrations}', f
         $this->info('Active SMM products already exist ('.$activeSmm.'); skipping JustAnotherPanel import.');
     }
 
+    $textVerifiedMarkup = (float) app(SettingsService::class)->get('pricing.textverified_markup_percent', 24);
     $textVerified = app(TextVerifiedCatalogImporter::class)->sync([
-        'markup' => 10,
+        'markup' => $textVerifiedMarkup,
         'usd_xaf_rate' => 597.85,
         'status' => 'active',
     ]);
