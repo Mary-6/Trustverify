@@ -3,9 +3,12 @@
 namespace App\Services\Suppliers;
 
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\Product;
 use App\Support\CountryFilter;
+use App\Support\JapWhitelist;
 use App\Support\ServiceCatalogue;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class JustAnotherPanelCatalogImporter
@@ -371,6 +374,10 @@ class JustAnotherPanelCatalogImporter
             return ['error' => 'catalog_unavailable', 'catalog_count' => 0, 'selected' => 0, 'archived' => 0, 'dry_run' => $dryRun, 'per_group' => $perGroup];
         }
 
+        if ((bool) ($options['whitelist_only'] ?? false)) {
+            return $this->syncWhitelist($options, $catalog, $approved, $rejected);
+        }
+
         $candidates = $this->candidates($options, $catalog);
         if ($candidates === []) {
             return ['error' => 'no_matching_services', 'catalog_count' => count($catalog), 'selected' => 0, 'archived' => 0, 'dry_run' => $dryRun, 'per_group' => $perGroup];
@@ -584,6 +591,97 @@ class JustAnotherPanelCatalogImporter
         }
 
         return null;
+    }
+
+    private function syncWhitelist(array $options, array $catalog, array $approved, array $rejected): array
+    {
+        $dryRun = (bool) ($options['dry_run'] ?? false);
+        $selected = array_values(array_diff(JapWhitelist::normalize($approved), JapWhitelist::normalize($rejected)));
+
+        if ($selected === []) {
+            return ['error' => 'whitelist_empty', 'catalog_count' => count($catalog), 'selected' => 0, 'deleted' => 0, 'retained_with_orders' => 0, 'dry_run' => $dryRun];
+        }
+
+        $importOptions = $options;
+        $importOptions['catalog'] = $catalog;
+        $importOptions['service_ids'] = $selected;
+        $importOptions['limit'] = 0;
+        $result = $this->import($importOptions);
+        $prune = $this->pruneToWhitelist($selected, $dryRun);
+
+        return $result + [
+            'catalog_count' => count($catalog),
+            'selected' => count($selected),
+            'whitelist_only' => true,
+            'deleted' => $prune['deleted'],
+            'retained_with_orders' => $prune['retained_with_orders'],
+            'archived' => 0,
+        ];
+    }
+
+    /**
+     * Permanently delete JAP products outside the whitelist. Products referenced by orders are
+     * archived and flagged instead so historical orders keep their service information.
+     */
+    public function pruneToWhitelist(array $whitelist, bool $dryRun = false): array
+    {
+        $ids = JapWhitelist::normalize($whitelist);
+        if ($ids === []) {
+            return ['error' => 'whitelist_empty', 'candidates' => 0, 'deleted' => 0, 'retained_with_orders' => 0, 'dry_run' => $dryRun];
+        }
+
+        $productIds = $this->japProducts()
+            ->where(fn ($query) => $query->whereNull('supplier_product_id')->orWhereNotIn('supplier_product_id', $ids))
+            ->pluck('id');
+
+        return $this->removeProducts($productIds->all(), $dryRun);
+    }
+
+    public function removeServiceIds(array $serviceIds, bool $dryRun = false): array
+    {
+        $ids = JapWhitelist::normalize($serviceIds);
+        $productIds = $ids === [] ? [] : $this->japProducts()->whereIn('supplier_product_id', $ids)->pluck('id')->all();
+
+        return $this->removeProducts($productIds, $dryRun);
+    }
+
+    private function removeProducts(array $productIds, bool $dryRun): array
+    {
+        $productIds = array_values(array_unique(array_map('intval', $productIds)));
+        $referenced = $productIds === []
+            ? []
+            : Order::whereIn('product_id', $productIds)->distinct()->pluck('product_id')->map(fn ($id) => (int) $id)->all();
+        $deletable = array_values(array_diff($productIds, $referenced));
+
+        if (! $dryRun) {
+            DB::transaction(function () use ($deletable, $referenced) {
+                foreach (array_chunk($deletable, 500) as $chunk) {
+                    Product::whereIn('id', $chunk)->delete();
+                }
+
+                Product::whereIn('id', $referenced)->get()->each(function (Product $product) {
+                    $product->forceFill([
+                        'is_active' => false,
+                        'status' => 'archived',
+                        'meta' => array_merge($product->meta ?? [], ['removed_from_catalogue' => true, 'admin_disabled' => true]),
+                    ])->save();
+                });
+            });
+        }
+
+        return [
+            'candidates' => count($productIds),
+            'deleted' => count($deletable),
+            'retained_with_orders' => count($referenced),
+            'dry_run' => $dryRun,
+        ];
+    }
+
+    private function japProducts()
+    {
+        return Product::query()->where(fn ($query) => $query
+            ->where('supplier_adapter', 'justanotherpanel')
+            ->orWhere('supplier', 'justanotherpanel'));
     }
 
     private function archiveUnselectedProducts(array $selectedIds): int

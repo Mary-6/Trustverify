@@ -8,6 +8,7 @@ use App\Services\SettingsService;
 use App\Services\Suppliers\HeroSmsCatalogImporter;
 use App\Services\Suppliers\JustAnotherPanelCatalogImporter;
 use App\Services\Suppliers\TextVerifiedCatalogImporter;
+use App\Support\JapWhitelist;
 use App\Support\ServiceCatalogue;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -17,7 +18,8 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Artisan::command('suppliers:import-justanotherpanel {--brands=* : Brands to import (instagram,tiktok,facebook,youtube,telegram,x-twitter,snapchat,whatsapp)} {--types=Default : Comma-separated JustAnotherPanel service types} {--markup=10 : Retail markup percent over JustAnotherPanel rate} {--usd-xaf-rate=597.85 : USD to XAF rate} {--status=active : Product status} {--limit=0 : Max products to import (0 = all)} {--dry-run : Report without writing}', function () {
-    $result = app(JustAnotherPanelCatalogImporter::class)->import([
+    $whitelist = JapWhitelist::enabled() ? ['service_ids' => JapWhitelist::ids()] : [];
+    $result = app(JustAnotherPanelCatalogImporter::class)->import($whitelist + [
         'brands' => $this->option('brands'),
         'types' => $this->option('types'),
         'markup' => (float) $this->option('markup'),
@@ -61,6 +63,9 @@ Artisan::command('catalogue:sync-smm-caps {--dry-run : Report without writing}',
     $allowedIds = collect();
     foreach (ServiceCatalogue::brands() as $slug => $brand) {
         $allowedIds = $allowedIds->merge(ServiceCatalogue::catalogueRows($slug)->pluck('product.id'));
+    }
+    if (JapWhitelist::enabled()) {
+        $allowedIds = $allowedIds->merge(Product::where('supplier_adapter', 'justanotherpanel')->whereIn('supplier_product_id', JapWhitelist::ids())->pluck('id'));
     }
     $allowedIds = $allowedIds->unique()->values();
 
@@ -158,6 +163,86 @@ Artisan::command('suppliers:sync-herosms {--markup= : Retail markup percent (def
     }
 })->purpose('Sync HeroSMS all-country SMS verification products and per-country prices');
 
+Artisan::command('suppliers:jap-whitelist {--ids= : Comma-separated JAP service IDs to keep} {--file= : File with JAP service IDs (comma, space or newline separated)} {--from-approved : Use the admin-approved JAP service IDs} {--from-active : Use the currently active JAP products} {--expect= : Abort unless exactly this many IDs are selected} {--dry-run : Report without writing}', function () {
+    $settings = app(SettingsService::class);
+    $ids = [];
+    if ($this->option('ids')) {
+        $ids = JapWhitelist::normalize((string) $this->option('ids'));
+    } elseif ($this->option('file')) {
+        $path = (string) $this->option('file');
+        if (! is_readable($path)) {
+            $this->error('Cannot read '.$path.'.');
+
+            return 1;
+        }
+        $ids = JapWhitelist::normalize((string) file_get_contents($path));
+    } elseif ($this->option('from-approved')) {
+        $ids = JapWhitelist::ids();
+    } elseif ($this->option('from-active')) {
+        $ids = JapWhitelist::normalize(Product::active()->where('supplier_adapter', 'justanotherpanel')->whereNotNull('supplier_product_id')->pluck('supplier_product_id')->all());
+    } else {
+        $this->error('Provide --ids, --file, --from-approved or --from-active.');
+
+        return 1;
+    }
+
+    $this->info('Whitelist contains '.count($ids).' JAP service IDs.');
+    if ($ids === []) {
+        $this->error('Whitelist is empty; nothing was changed.');
+
+        return 1;
+    }
+    if ($this->option('expect') !== null && count($ids) !== (int) $this->option('expect')) {
+        $this->error('Expected '.(int) $this->option('expect').' IDs but found '.count($ids).'; nothing was changed.');
+
+        return 1;
+    }
+
+    $japProducts = Product::where(fn ($query) => $query->where('supplier_adapter', 'justanotherpanel')->orWhere('supplier', 'justanotherpanel'));
+    $existing = (clone $japProducts)->whereIn('supplier_product_id', $ids)->pluck('supplier_product_id')->map(fn ($id) => (string) $id)->unique();
+    $missing = array_values(array_diff($ids, $existing->all()));
+    $dryRun = (bool) $this->option('dry-run');
+    $importer = app(JustAnotherPanelCatalogImporter::class);
+
+    if (! $dryRun) {
+        $backupDir = storage_path('backups');
+        if (! is_dir($backupDir)) {
+            mkdir($backupDir, 0755, true);
+        }
+        $backup = $backupDir.'/jap-products-'.now()->format('Ymd-His').'.json';
+        file_put_contents($backup, (clone $japProducts)->get()->toJson(JSON_PRETTY_PRINT));
+        $this->line('Backup written: '.$backup);
+
+        $settings->set('jap.approved_service_ids', $ids, 'json', 'supplier');
+        $settings->set('jap.rejected_service_ids', array_values(array_diff(JapWhitelist::rejected(), $ids)), 'json', 'supplier');
+        $settings->set('jap.whitelist_only', true, 'boolean', 'supplier');
+
+        $activated = 0;
+        (clone $japProducts)->whereIn('supplier_product_id', $ids)->get()->each(function (Product $product) use (&$activated) {
+            $meta = $product->meta ?? [];
+            if (($meta['admin_disabled'] ?? false) || ($meta['removed_from_catalogue'] ?? false) || $product->isCountrySpecificSmm()) {
+                return;
+            }
+            if (! $product->is_active || $product->status !== 'active') {
+                $product->forceFill(['is_active' => true, 'status' => 'active'])->save();
+                $activated++;
+            }
+        });
+        $this->line('Activated '.$activated.' whitelisted products.');
+    }
+
+    $prune = $importer->pruneToWhitelist($ids, $dryRun);
+    $this->info(($dryRun ? 'Dry run: would delete ' : 'Deleted ').$prune['deleted'].' unselected JAP products; '.$prune['retained_with_orders'].' kept archived because orders reference them.');
+    $this->line('Whitelisted products present: '.$existing->count().'; missing locally (import with JAP sync): '.count($missing).($missing ? ' ['.implode(',', $missing).']' : '').'.');
+    if ($dryRun) {
+        $this->warn('No products or settings were changed.');
+    } else {
+        $this->info('JAP whitelist mode enabled. Future syncs import only these IDs.');
+    }
+
+    return 0;
+})->purpose('Keep only whitelisted JAP services, permanently delete the rest and restrict future syncs');
+
 Artisan::command('admin:create {--email= : Admin email address} {--name= : Admin display name} {--role=super_admin : Role to assign: admin or super_admin} {--password= : Password (prefer the hidden prompt)} {--force : Update the user if the email already exists}', function () {
     $email = strtolower(trim((string) $this->option('email')));
     $name = trim((string) $this->option('name')) ?: 'TrustVerifySMS Admin';
@@ -218,7 +303,7 @@ Artisan::command('site:bootstrap {--skip-migrate : Skip database migrations}', f
 
     if ($activeSmm === 0) {
         $this->info('No active SMM products found; importing JustAnotherPanel catalogue.');
-        $import = $jap->import([
+        $import = $jap->import((JapWhitelist::enabled() ? ['service_ids' => JapWhitelist::ids()] : []) + [
             'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp'],
             'types' => 'Default',
             'markup' => 10,

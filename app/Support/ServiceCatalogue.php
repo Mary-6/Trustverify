@@ -168,7 +168,15 @@ class ServiceCatalogue
 
     private static function curateRows(Collection $rows, string $brand, string $group): Collection
     {
-        $products = self::selectQualityPair($rows->map(fn ($row) => $row['product'])->values());
+        $all = $rows->map(fn ($row) => $row['product'])->values();
+        $products = self::selectQualityPair($all);
+        if (JapWhitelist::enabled()) {
+            $pairIds = $products->pluck('id')->all();
+            $products = $products->concat(
+                $all->reject(fn (Product $product) => in_array($product->id, $pairIds, true))
+                    ->sortBy(fn (Product $product) => (float) $product->price)
+            )->values();
+        }
         $limit = self::displayLimit($brand, $group);
 
         return $products

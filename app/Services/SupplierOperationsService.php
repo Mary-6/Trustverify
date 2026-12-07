@@ -97,6 +97,7 @@ class SupplierOperationsService
             'per_group' => max(1, (int) $this->settings->get('jap.catalogue_per_group', 2)),
             'approved_ids' => (array) $this->settings->get('jap.approved_service_ids', []),
             'rejected_ids' => (array) $this->settings->get('jap.rejected_service_ids', []),
+            'whitelist_only' => (bool) $this->settings->get('jap.whitelist_only', false),
         ]);
     }
 

@@ -8,7 +8,11 @@
         <div>
             <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">JustAnotherPanel</p>
             <h1 class="mt-2 text-3xl font-extrabold text-brand-navy">JAP catalogue selector</h1>
+            @if($whitelistOnly)
+            <p class="mt-2 text-sm text-brand-muted">Whitelist mode is on: JAP sync imports and updates only the {{ count($approvedIds) }} approved services. New JAP services are never imported unless you approve or import them here. Rejecting deletes the product (kept archived only if orders reference it).</p>
+            @else
             <p class="mt-2 text-sm text-brand-muted">Review supplier services, approve/reject what enters the curated sync, and import selected services. Curated sync keeps about {{ $perGroup }} service{{ $perGroup === 1 ? '' : 's' }} per platform category.</p>
+            @endif
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('admin.service-management.index') }}" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-brand-navy hover:bg-slate-50">Service management</a>
@@ -20,7 +24,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-4"><p class="text-xs font-bold uppercase text-brand-muted">Candidates</p><p class="mt-1 text-2xl font-extrabold text-brand-navy">{{ number_format($rows->total()) }}</p></div>
         <div class="rounded-2xl border border-slate-200 bg-white p-4"><p class="text-xs font-bold uppercase text-brand-muted">Approved</p><p class="mt-1 text-2xl font-extrabold text-brand-navy">{{ count($approvedIds) }}</p></div>
         <div class="rounded-2xl border border-slate-200 bg-white p-4"><p class="text-xs font-bold uppercase text-brand-muted">Rejected</p><p class="mt-1 text-2xl font-extrabold text-brand-navy">{{ count($rejectedIds) }}</p></div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-4"><p class="text-xs font-bold uppercase text-brand-muted">Per category</p><p class="mt-1 text-2xl font-extrabold text-brand-navy">{{ $perGroup }}</p></div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4"><p class="text-xs font-bold uppercase text-brand-muted">{{ $whitelistOnly ? 'Sync mode' : 'Per category' }}</p><p class="mt-1 text-2xl font-extrabold text-brand-navy">{{ $whitelistOnly ? 'Whitelist' : $perGroup }}</p></div>
     </div>
 
     <form method="GET" action="{{ route('admin.service-management.jap-catalogue.index') }}" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-6">

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Services\SettingsService;
 use App\Services\Suppliers\JustAnotherPanelCatalogImporter;
+use App\Support\JapWhitelist;
 use App\Support\ServiceCatalogue;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -72,6 +73,7 @@ class JapCatalogueController extends Controller
             'approvedIds' => $approved,
             'rejectedIds' => $rejected,
             'perGroup' => max(1, (int) $settings->get('jap.catalogue_per_group', 2)),
+            'whitelistOnly' => JapWhitelist::enabled(),
             'filters' => $request->only(['q', 'brand', 'group', 'decision', 'sort']),
         ]);
     }
@@ -110,6 +112,11 @@ class JapCatalogueController extends Controller
         }
 
         $this->rememberDecision($settings, $ids, 'rejected');
+        if (JapWhitelist::enabled()) {
+            $removed = $importer->removeServiceIds($ids);
+
+            return back()->with('status', 'Rejected '.count($ids).' JAP service'.(count($ids) === 1 ? '' : 's').'; deleted '.$removed['deleted'].' product'.($removed['deleted'] === 1 ? '' : 's').', kept '.$removed['retained_with_orders'].' archived for order history.');
+        }
         $archived = Product::where('supplier_adapter', 'justanotherpanel')
             ->whereIn('supplier_product_id', $ids)
             ->where(fn ($query) => $query->where('is_active', true)->orWhere('status', '!=', 'archived'))
