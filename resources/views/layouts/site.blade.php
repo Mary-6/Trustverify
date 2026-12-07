@@ -37,6 +37,9 @@
 })();
 </script>
     <div class="min-h-screen flex flex-col">
+        @if(auth()->check() && (request()->routeIs('services.*') || request()->routeIs('verification.index')))
+            @include('components.account-header')
+        @else
         <div class="bg-brand-navy text-xs font-semibold text-slate-300">
             <div class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
                 <span>Secure wallet checkout for SMM services and virtual numbers.</span>
@@ -100,6 +103,7 @@
                 </div>
             </div>
         </header>
+        @endif
 
         <main class="flex-1">
             @if(session('status'))

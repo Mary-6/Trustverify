@@ -188,6 +188,60 @@ class FapshiPaymentTest extends TestCase
         $this->assertSame(1, WalletTransaction::where('wallet_id', $wallet->id)->where('type', 'deposit')->count());
     }
 
+    private function pendingPayment(User $user, string $transId): Payment
+    {
+        return Payment::create([
+            'user_id' => $user->id,
+            'amount' => 1500,
+            'currency' => 'XAF',
+            'gateway' => 'fapshi',
+            'reference' => $transId,
+            'status' => Payment::STATUS_PENDING,
+            'idempotency_key' => 'deposit-'.$transId,
+            'payload' => ['external_id' => 'FAP-'.$transId],
+        ]);
+    }
+
+    public function test_returning_to_wallet_credits_successful_deposit_without_webhook_or_admin(): void
+    {
+        $this->configureFapshi();
+        $user = User::factory()->create();
+        $payment = $this->pendingPayment($user, 'TRXAUTO1');
+
+        Http::fake([
+            'https://fapshi.test/payment-status/TRXAUTO1' => Http::response(['transId' => 'TRXAUTO1', 'status' => 'SUCCESSFUL', 'amount' => 1500, 'externalId' => 'FAP-TRXAUTO1'], 200),
+        ]);
+
+        $this->actingAs($user)->get(route('dashboard.wallet.index'))->assertOk()->assertSee('1,500');
+        $this->actingAs($user)->get(route('dashboard.wallet.index'))->assertOk();
+
+        $this->assertSame(Payment::STATUS_SUCCESS, $payment->fresh()->status);
+        $this->assertSame('1500.00', (string) Wallet::where('user_id', $user->id)->value('balance'));
+        $this->assertSame(1, WalletTransaction::where('type', 'deposit')->count());
+    }
+
+    public function test_scheduled_sync_credits_successful_and_fails_expired_deposits(): void
+    {
+        $this->configureFapshi();
+        $user = User::factory()->create();
+        $paid = $this->pendingPayment($user, 'TRXPAID');
+        $expired = $this->pendingPayment($user, 'TRXEXP');
+        $waiting = $this->pendingPayment($user, 'TRXWAIT');
+
+        Http::fake([
+            'https://fapshi.test/payment-status/TRXPAID' => Http::response(['status' => 'SUCCESSFUL', 'amount' => 1500, 'externalId' => 'FAP-TRXPAID'], 200),
+            'https://fapshi.test/payment-status/TRXEXP' => Http::response(['status' => 'EXPIRED', 'amount' => 1500, 'externalId' => 'FAP-TRXEXP'], 200),
+            'https://fapshi.test/payment-status/TRXWAIT' => Http::response(['status' => 'PENDING', 'amount' => 1500, 'externalId' => 'FAP-TRXWAIT'], 200),
+        ]);
+
+        $this->artisan('payments:sync-fapshi')->assertExitCode(0);
+
+        $this->assertSame(Payment::STATUS_SUCCESS, $paid->fresh()->status);
+        $this->assertSame(Payment::STATUS_FAILED, $expired->fresh()->status);
+        $this->assertSame(Payment::STATUS_PENDING, $waiting->fresh()->status);
+        $this->assertSame('1500.00', (string) Wallet::where('user_id', $user->id)->value('balance'));
+    }
+
     public function test_fapshi_webhook_rejects_invalid_secret(): void
     {
         $this->configureFapshi();

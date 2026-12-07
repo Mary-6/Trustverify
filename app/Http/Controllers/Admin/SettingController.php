@@ -22,6 +22,7 @@ class SettingController extends Controller
                 'pricing' => [
                     'global_markup_percent' => $settings->get('pricing.global_markup_percent', 30),
                     'global_markup_fixed' => $settings->get('pricing.global_markup_fixed', 0),
+                    'jap_markup_percent' => $settings->get('pricing.jap_markup_percent', 24),
                     'textverified_markup_percent' => $settings->get('pricing.textverified_markup_percent', 24),
                     'herosms_markup_percent' => $settings->get('pricing.herosms_markup_percent', 24),
                 ],
@@ -51,6 +52,7 @@ class SettingController extends Controller
             'primary_currency' => ['nullable', 'string', 'size:3'],
             'global_markup_percent' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'global_markup_fixed' => ['nullable', 'numeric', 'min:0'],
+            'jap_markup_percent' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'textverified_markup_percent' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'herosms_markup_percent' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'payment_methods' => ['nullable', 'string', 'max:500'],
@@ -68,6 +70,7 @@ class SettingController extends Controller
         $settings->set('general.primary_currency', strtoupper($data['primary_currency'] ?? 'XAF'), 'string', 'general');
         $settings->set('pricing.global_markup_percent', $data['global_markup_percent'] ?? 30, 'integer', 'pricing');
         $settings->set('pricing.global_markup_fixed', $data['global_markup_fixed'] ?? 0, 'integer', 'pricing');
+        $settings->set('pricing.jap_markup_percent', $data['jap_markup_percent'] ?? $settings->get('pricing.jap_markup_percent', 24), 'string', 'pricing');
         $settings->set('pricing.textverified_markup_percent', $data['textverified_markup_percent'] ?? $settings->get('pricing.textverified_markup_percent', 24), 'string', 'pricing');
         $settings->set('pricing.herosms_markup_percent', $data['herosms_markup_percent'] ?? $settings->get('pricing.herosms_markup_percent', 24), 'string', 'pricing');
 

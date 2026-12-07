@@ -91,7 +91,7 @@ class SupplierOperationsService
         return app(JustAnotherPanelCatalogImporter::class)->syncCurated([
             'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp'],
             'types' => 'Default',
-            'markup' => (float) $this->settings->get('pricing.global_markup_percent', 10),
+            'markup' => (float) $this->settings->get('pricing.jap_markup_percent', 24),
             'usd_xaf_rate' => 597.85,
             'status' => 'active',
             'per_group' => max(1, (int) $this->settings->get('jap.catalogue_per_group', 2)),

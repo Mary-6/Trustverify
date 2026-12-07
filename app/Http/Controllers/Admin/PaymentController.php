@@ -4,11 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
-use App\Services\Payments\FapshiGateway;
-use App\Services\ReferralService;
-use App\Services\WalletService;
+use App\Services\Payments\FapshiPaymentConfirmer;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class PaymentController extends Controller
 {
@@ -23,47 +20,19 @@ class PaymentController extends Controller
         return view('admin.payments.index', compact('payments'));
     }
 
-    public function verify(Request $request, Payment $payment, WalletService $wallets, FapshiGateway $fapshi, ReferralService $referrals)
+    public function verify(Request $request, Payment $payment, FapshiPaymentConfirmer $confirmer)
     {
         abort_unless($payment->status === Payment::STATUS_PENDING, 422, 'Only pending payments can be verified.');
         abort_unless($payment->gateway === 'fapshi', 422, 'Manual payment verification is disabled. Only Fapshi payments can be synced.');
         abort_unless($payment->reference, 422, 'Fapshi payment has no transaction reference.');
 
-        $status = $fapshi->paymentStatus($payment->reference);
-        $fapshiStatus = strtoupper((string) ($status['status'] ?? ''));
-
-        if (in_array($fapshiStatus, ['FAILED', 'EXPIRED'], true)) {
-            $payment->forceFill(['status' => Payment::STATUS_FAILED])->save();
-
-            return back()->with('status', 'Fapshi payment marked as failed.');
-        }
-
-        abort_unless($fapshiStatus === 'SUCCESSFUL', 422, 'Fapshi payment is not successful yet.');
-        abort_unless((int) ($status['amount'] ?? 0) === (int) $payment->amount, 422, 'Fapshi payment amount mismatch.');
-
-        $paymentExternalId = (string) ($payment->payload['external_id'] ?? '');
-        $verifiedExternalId = (string) ($status['externalId'] ?? '');
-        abort_unless($paymentExternalId === '' || $verifiedExternalId === $paymentExternalId, 422, 'Fapshi payment reference mismatch.');
-
-        DB::transaction(function () use ($payment, $wallets, $referrals, $request, $status) {
-            $payment->forceFill([
-                'status' => Payment::STATUS_SUCCESS,
-                'verified_at' => now(),
-                'payload' => array_merge($payment->payload ?? [], ['verified_transaction' => $status]),
-            ])->save();
-
-            $wallets->credit($payment->user, $payment->amount, 'deposit', [
-                'idempotency_key' => 'payment-'.$payment->id,
-                'reference' => $payment->reference,
-                'gateway' => $payment->gateway,
-                'metadata' => ['payment_id' => $payment->id],
-                'created_by' => $request->user()->id,
-            ]);
-
-            $referrals->rewardFirstDeposit($payment->user);
-        });
-
-        return back()->with('status', 'Fapshi payment verified and wallet credited.');
+        return match ($confirmer->confirm($payment, null, $request->user()->id)) {
+            FapshiPaymentConfirmer::CREDITED, FapshiPaymentConfirmer::ALREADY_CREDITED => back()->with('status', 'Fapshi payment verified and wallet credited.'),
+            FapshiPaymentConfirmer::FAILED => back()->with('status', 'Fapshi payment marked as failed.'),
+            FapshiPaymentConfirmer::MISMATCH => abort(422, 'Fapshi payment amount or reference mismatch.'),
+            FapshiPaymentConfirmer::UNAVAILABLE => abort(503, 'Fapshi status check is unavailable. Try again shortly.'),
+            default => abort(422, 'Fapshi payment is not successful yet.'),
+        };
     }
 
     public function reject(Request $request, Payment $payment)

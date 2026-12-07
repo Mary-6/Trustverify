@@ -17,12 +17,14 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Artisan::command('suppliers:import-justanotherpanel {--brands=* : Brands to import (instagram,tiktok,facebook,youtube,telegram,x-twitter,snapchat,whatsapp)} {--types=Default : Comma-separated JustAnotherPanel service types} {--markup=10 : Retail markup percent over JustAnotherPanel rate} {--usd-xaf-rate=597.85 : USD to XAF rate} {--status=active : Product status} {--limit=0 : Max products to import (0 = all)} {--dry-run : Report without writing}', function () {
+Artisan::command('suppliers:import-justanotherpanel {--brands=* : Brands to import (instagram,tiktok,facebook,youtube,telegram,x-twitter,snapchat,whatsapp)} {--types=Default : Comma-separated JustAnotherPanel service types} {--markup= : Retail markup percent over JustAnotherPanel rate (defaults to the saved JAP markup)} {--usd-xaf-rate=597.85 : USD to XAF rate} {--status=active : Product status} {--limit=0 : Max products to import (0 = all)} {--dry-run : Report without writing}', function () {
     $whitelist = JapWhitelist::enabled() ? ['service_ids' => JapWhitelist::ids()] : [];
     $result = app(JustAnotherPanelCatalogImporter::class)->import($whitelist + [
         'brands' => $this->option('brands'),
         'types' => $this->option('types'),
-        'markup' => (float) $this->option('markup'),
+        'markup' => $this->option('markup') !== null && $this->option('markup') !== ''
+            ? (float) $this->option('markup')
+            : (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 24),
         'usd_xaf_rate' => (float) $this->option('usd-xaf-rate'),
         'status' => $this->option('status'),
         'limit' => (int) $this->option('limit'),
@@ -306,7 +308,7 @@ Artisan::command('site:bootstrap {--skip-migrate : Skip database migrations}', f
         $import = $jap->import((JapWhitelist::enabled() ? ['service_ids' => JapWhitelist::ids()] : []) + [
             'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp'],
             'types' => 'Default',
-            'markup' => 10,
+            'markup' => (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 24),
             'usd_xaf_rate' => 597.85,
             'status' => 'active',
         ]);
@@ -339,3 +341,18 @@ Artisan::command('site:bootstrap {--skip-migrate : Skip database migrations}', f
 
     return 0;
 })->purpose('Prepare the live site: migrate, import missing catalogue products and sync suppliers');
+
+Artisan::command('suppliers:jap-reprice {--markup= : Markup percent (defaults to the saved JAP markup)} {--dry-run : Report without writing}', function () {
+    $markup = $this->option('markup') !== null && $this->option('markup') !== ''
+        ? (float) $this->option('markup')
+        : (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 24);
+    $result = app(JustAnotherPanelCatalogImporter::class)->repriceExisting($markup, (bool) $this->option('dry-run'));
+
+    $this->info(($result['dry_run'] ? 'Dry run: would reprice ' : 'Repriced ').$result['repriced'].' active JAP services at '.$result['markup'].'% markup; skipped '.$result['skipped'].'.');
+})->purpose('Reprice active JAP services from stored supplier rates using the JAP markup');
+
+Artisan::command('payments:sync-fapshi {--days=7 : Check pending payments created within this many days} {--limit=100 : Max payments to check}', function () {
+    $results = app(\App\Services\Payments\FapshiPaymentConfirmer::class)->syncPending(null, (int) $this->option('days'), (int) $this->option('limit'));
+
+    $this->info('Fapshi sync: '.($results === [] ? 'no pending payments checked' : collect($results)->map(fn ($count, $result) => $result.'='.$count)->implode(', ')).'.');
+})->purpose('Confirm pending Fapshi deposits and credit wallets automatically');

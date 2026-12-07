@@ -580,6 +580,15 @@ class MarketplaceTest extends TestCase
             ->assertDontSee('aria-label="Notifications"', false)
             ->assertDontSee('logo-horizontal.svg', false);
 
+        $this->actingAs($user)->get(route('services.index'))
+            ->assertOk()
+            ->assertSee('data-account-mobile-menu', false)
+            ->assertSee('New Order')
+            ->assertSee('Transactions')
+            ->assertDontSee('>Blogs</a>', false);
+
+        $this->get(route('services.index'))->assertOk();
+
         $this->actingAs($user)->get(route('profile'))
             ->assertOk()
             ->assertSee('/images/logo-icon.svg', false)

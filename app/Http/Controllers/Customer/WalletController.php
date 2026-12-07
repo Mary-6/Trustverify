@@ -5,18 +5,25 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Services\Payments\FapshiGateway;
+use App\Services\Payments\FapshiPaymentConfirmer;
 use App\Services\WalletService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
 
 class WalletController extends Controller
 {
-    public function index(Request $request, WalletService $wallets)
+    public function index(Request $request, WalletService $wallets, FapshiPaymentConfirmer $confirmer)
     {
         $user = $request->user();
-        $wallet = $wallets->walletFor($user);
+        $credited = $confirmer->syncPending($user, 7, 5)[FapshiPaymentConfirmer::CREDITED] ?? 0;
+        $wallet = $wallets->walletFor($user)->refresh();
+
+        if ($credited > 0) {
+            session()->now('status', 'Your Fapshi deposit was confirmed and added to your balance.');
+        }
 
         return view('customer.wallet.index', [
             'wallet' => $wallet,
@@ -28,9 +35,13 @@ class WalletController extends Controller
         ]);
     }
 
-    public function balance(Request $request, WalletService $wallets)
+    public function balance(Request $request, WalletService $wallets, FapshiPaymentConfirmer $confirmer)
     {
-        $wallet = $wallets->walletFor($request->user());
+        if (Cache::add('fapshi-sync-user-'.$request->user()->id, true, now()->addSeconds(20))) {
+            $confirmer->syncPending($request->user(), 7, 5);
+        }
+
+        $wallet = $wallets->walletFor($request->user())->refresh();
         $amount = number_format((float) $wallet->balance, 0);
         $currency = $wallet->currency ?: 'XAF';
 

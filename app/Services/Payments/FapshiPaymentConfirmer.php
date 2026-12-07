@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Services\Payments;
+
+use App\Models\Payment;
+use App\Models\User;
+use App\Services\ReferralService;
+use App\Services\WalletService;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+class FapshiPaymentConfirmer
+{
+    public const CREDITED = 'credited';
+    public const ALREADY_CREDITED = 'already_credited';
+    public const FAILED = 'failed';
+    public const PENDING = 'pending';
+    public const MISMATCH = 'mismatch';
+    public const UNAVAILABLE = 'unavailable';
+
+    public function __construct(
+        private FapshiGateway $fapshi,
+        private WalletService $wallets,
+        private ReferralService $referrals,
+    ) {}
+
+    public function confirm(Payment $payment, ?array $verified = null, ?int $actorId = null): string
+    {
+        if ($payment->gateway !== 'fapshi' || ! $payment->reference) {
+            return self::UNAVAILABLE;
+        }
+
+        if ($payment->status === Payment::STATUS_SUCCESS) {
+            return self::ALREADY_CREDITED;
+        }
+
+        if ($payment->status !== Payment::STATUS_PENDING) {
+            return self::FAILED;
+        }
+
+        if ($verified === null) {
+            try {
+                $verified = $this->fapshi->paymentStatus($payment->reference);
+            } catch (Throwable) {
+                return self::UNAVAILABLE;
+            }
+        }
+
+        $status = strtoupper((string) ($verified['status'] ?? ''));
+
+        if (in_array($status, ['FAILED', 'EXPIRED'], true)) {
+            $payment->forceFill(['status' => Payment::STATUS_FAILED])->save();
+
+            return self::FAILED;
+        }
+
+        if ($status !== 'SUCCESSFUL') {
+            return self::PENDING;
+        }
+
+        $paymentExternalId = (string) ($payment->payload['external_id'] ?? '');
+        $verifiedExternalId = (string) ($verified['externalId'] ?? '');
+
+        if ((int) ($verified['amount'] ?? 0) !== (int) $payment->amount
+            || ($paymentExternalId !== '' && $verifiedExternalId !== $paymentExternalId)) {
+            return self::MISMATCH;
+        }
+
+        return DB::transaction(function () use ($payment, $verified, $actorId) {
+            $locked = Payment::whereKey($payment->id)->lockForUpdate()->first();
+
+            if (! $locked || $locked->status !== Payment::STATUS_PENDING) {
+                return self::ALREADY_CREDITED;
+            }
+
+            $locked->forceFill([
+                'status' => Payment::STATUS_SUCCESS,
+                'verified_at' => now(),
+                'payload' => array_merge($locked->payload ?? [], ['verified_transaction' => $verified]),
+            ])->save();
+
+            $this->wallets->credit($locked->user, $locked->amount, 'deposit', array_filter([
+                'idempotency_key' => 'payment-'.$locked->id,
+                'reference' => $locked->reference,
+                'gateway' => 'fapshi',
+                'metadata' => ['payment_id' => $locked->id, 'trans_id' => $locked->reference],
+                'created_by' => $actorId,
+            ], fn ($value) => $value !== null));
+
+            $this->referrals->rewardFirstDeposit($locked->user);
+            $payment->refresh();
+
+            return self::CREDITED;
+        });
+    }
+
+    public function syncPending(?User $user = null, int $days = 7, int $limit = 50): array
+    {
+        $results = [];
+
+        if (! $this->fapshi->isConfigured()) {
+            return $results;
+        }
+
+        Payment::where('gateway', 'fapshi')
+            ->where('status', Payment::STATUS_PENDING)
+            ->whereNotNull('reference')
+            ->where('created_at', '>=', now()->subDays($days))
+            ->when($user, fn ($query) => $query->where('user_id', $user->id))
+            ->oldest()
+            ->limit($limit)
+            ->get()
+            ->each(function (Payment $payment) use (&$results) {
+                $result = $this->confirm($payment);
+                $results[$result] = ($results[$result] ?? 0) + 1;
+            });
+
+        return $results;
+    }
+}

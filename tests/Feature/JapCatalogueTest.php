@@ -135,6 +135,32 @@ class JapCatalogueTest extends TestCase
         $this->assertCount(3, ServiceCatalogue::productsForGroup('instagram', 'followers'));
     }
 
+    public function test_services_page_lists_every_active_service_in_a_category(): void
+    {
+        $category = Category::create(['name' => 'Instagram', 'slug' => 'instagram', 'type' => 'smm_service', 'is_active' => true]);
+        foreach (['101' => 'Instagram Followers HQ No Drop', '102' => 'Instagram Followers Premium Stable', '103' => 'Instagram Followers Cheap Random'] as $id => $name) {
+            $this->product($id, $name)->update(['category_id' => $category->id, 'is_active' => true, 'status' => 'active']);
+        }
+
+        $this->assertCount(3, ServiceCatalogue::productsForGroup('instagram', 'followers'));
+        $this->assertSame(3, ServiceCatalogue::summaries('instagram')['followers']['count']);
+    }
+
+    public function test_jap_reprice_uses_saved_jap_markup_and_skips_admin_disabled(): void
+    {
+        app(SettingsService::class)->set('pricing.jap_markup_percent', '24', 'string', 'pricing');
+        $active = $this->product('201', 'Instagram Followers HQ');
+        $active->update(['meta' => ['admin_disabled' => false, 'supplier_rate_usd' => 1, 'usd_xaf_rate' => 600]]);
+        $disabled = $this->product('202', 'Instagram Likes HQ');
+        $disabled->update(['meta' => ['admin_disabled' => true, 'supplier_rate_usd' => 1, 'usd_xaf_rate' => 600]]);
+
+        $this->artisan('suppliers:jap-reprice')->assertExitCode(0);
+
+        $this->assertSame('744.00', (string) $active->fresh()->price);
+        $this->assertSame('600.00', (string) $active->fresh()->supplier_cost);
+        $this->assertSame('100.00', (string) $disabled->fresh()->price);
+    }
+
     private function orderFor(Product $product): Order
     {
         return Order::create([

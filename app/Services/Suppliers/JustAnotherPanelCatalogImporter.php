@@ -141,7 +141,7 @@ class JustAnotherPanelCatalogImporter
                     'summary' => Str::limit($displayName, 500, ''),
                     'description' => $this->description($service, $brand, $displayName),
                     'terms' => 'Delivery time, refill eligibility and cancellation rules depend on the selected service. Check the service details before ordering.',
-                    'price' => $existing?->price ?? $price,
+                    'price' => $preserveDisabled && $existing ? $existing->price : $price,
                     'currency' => 'XAF',
                     'supplier_cost' => $supplierCost,
                     'supplier' => 'justanotherpanel',
@@ -754,6 +754,40 @@ class JustAnotherPanelCatalogImporter
         $clean = preg_replace('/\s+/', ' ', $clean) ?? $clean;
 
         return trim($clean);
+    }
+
+    public function repriceExisting(float $markup, bool $dryRun = false): array
+    {
+        $multiplier = 1 + ($markup / 100);
+        $repriced = 0;
+        $skipped = 0;
+
+        Product::where('supplier_adapter', 'justanotherpanel')
+            ->where('is_active', true)
+            ->get()
+            ->each(function (Product $product) use ($markup, $multiplier, $dryRun, &$repriced, &$skipped) {
+                $meta = $product->meta ?? [];
+                $rate = (float) ($meta['supplier_rate_usd'] ?? 0);
+
+                if ($rate <= 0 || ($meta['admin_disabled'] ?? false)) {
+                    $skipped++;
+
+                    return;
+                }
+
+                $usdXafRate = (float) ($meta['usd_xaf_rate'] ?? 597.85);
+                $repriced++;
+
+                if (! $dryRun) {
+                    $product->forceFill([
+                        'price' => $this->convertRate($rate, $multiplier, $usdXafRate),
+                        'supplier_cost' => $this->convertRate($rate, 1, $usdXafRate),
+                        'meta' => array_merge($meta, ['markup_percent' => $markup]),
+                    ])->save();
+                }
+            });
+
+        return ['repriced' => $repriced, 'skipped' => $skipped, 'markup' => $markup, 'dry_run' => $dryRun];
     }
 
     private function convertRate(float $rateUsd, float $multiplier, float $usdXafRate): string

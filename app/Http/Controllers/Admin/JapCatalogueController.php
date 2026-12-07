@@ -18,7 +18,7 @@ class JapCatalogueController extends Controller
     {
         $approved = $this->decisionIds($settings, 'jap.approved_service_ids');
         $rejected = $this->decisionIds($settings, 'jap.rejected_service_ids');
-        $markup = (float) $settings->get('pricing.global_markup_percent', 10);
+        $markup = (float) $settings->get('pricing.jap_markup_percent', 24);
 
         $candidates = $importer->candidates([
             'brands' => array_keys(ServiceCatalogue::brands()),
@@ -88,7 +88,7 @@ class JapCatalogueController extends Controller
 
         $ids = array_values(array_unique(array_filter(array_map('strval', $data['service_ids']))));
         $action = (string) $data['action'];
-        $markup = (float) $settings->get('pricing.global_markup_percent', 10);
+        $markup = (float) $settings->get('pricing.jap_markup_percent', 24);
 
         if ($action === 'import') {
             $result = $importer->import([
