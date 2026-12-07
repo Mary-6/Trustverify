@@ -64,7 +64,7 @@
         </div>
 
         <div class="space-y-6">
-            <div class="rounded-2xl border border-slate-200 bg-white p-6">
+            <div id="transactions" class="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6">
                 <h2 class="font-extrabold text-brand-navy">Transactions</h2>
                 @if($transactions->isEmpty())
                     <p class="mt-3 text-sm text-brand-muted">No wallet transactions yet.</p>

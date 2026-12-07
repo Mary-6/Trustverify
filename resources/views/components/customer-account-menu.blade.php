@@ -11,7 +11,7 @@
         <span data-wallet-balance-value class="whitespace-nowrap">{{ $menuBalance }}</span>
     </a>
 
-    <details class="customer-account-dropdown relative">
+    <details class="customer-account-dropdown relative {{ $avatarClass ?? '' }}">
         <summary class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full bg-brand-navy text-sm font-extrabold text-white ring-2 ring-brand-teal/30 transition hover:bg-brand-navy-light" aria-label="Open account menu">{{ $menuInitial }}</summary>
         <div class="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
             <div class="border-b border-slate-100 px-3 py-2">

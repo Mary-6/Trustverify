@@ -562,4 +562,27 @@ class MarketplaceTest extends TestCase
             ->assertOk()
             ->assertJsonPath('formatted', '1,500 XAF');
     }
+
+    public function test_account_header_has_new_order_nav_without_notifications_or_header_logo(): void
+    {
+        $user = User::factory()->create(['name' => 'Bih Mary']);
+        app(WalletService::class)->credit($user, 2500, WalletTransaction::TYPE_DEPOSIT, ['idempotency_key' => 'account-header-deposit']);
+
+        $this->actingAs($user)->get(route('dashboard.orders.index'))
+            ->assertOk()
+            ->assertSee('New Order')
+            ->assertSee('href="'.route('services.index').'"', false)
+            ->assertSee('Dashboard')
+            ->assertSee('Transactions')
+            ->assertSee('Settings')
+            ->assertSee('2,500 XAF')
+            ->assertSee('data-account-mobile-menu', false)
+            ->assertDontSee('aria-label="Notifications"', false)
+            ->assertDontSee('logo-horizontal.svg', false);
+
+        $this->actingAs($user)->get(route('profile'))
+            ->assertOk()
+            ->assertSee('/images/logo-icon.svg', false)
+            ->assertSee('Branding &amp; appearance', false);
+    }
 }
