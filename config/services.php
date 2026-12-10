@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'smartsupp' => [
+        'key' => env('SMARTSUPP_KEY', '547078cdc810b5ab63391c343650109be72ceb4f'),
+    ],
+
 ];

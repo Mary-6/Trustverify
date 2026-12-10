@@ -165,5 +165,6 @@
         </footer>
     </div>
     @stack('scripts')
+@include('partials.live-chat')
 </body>
 </html>
