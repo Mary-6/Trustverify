@@ -141,7 +141,7 @@ class JustAnotherPanelCatalogImporter
                     'summary' => Str::limit($displayName, 500, ''),
                     'description' => $this->description($service, $brand, $displayName),
                     'terms' => 'Delivery time, refill eligibility and cancellation rules depend on the selected service. Check the service details before ordering.',
-                    'price' => $preserveDisabled && $existing ? $existing->price : $price,
+                    'price' => ($preserveDisabled || ($existingMeta['price_locked'] ?? false)) && $existing ? $existing->price : $price,
                     'currency' => 'XAF',
                     'supplier_cost' => $supplierCost,
                     'supplier' => 'justanotherpanel',
@@ -769,7 +769,7 @@ class JustAnotherPanelCatalogImporter
                 $meta = $product->meta ?? [];
                 $rate = (float) ($meta['supplier_rate_usd'] ?? 0);
 
-                if ($rate <= 0 || ($meta['admin_disabled'] ?? false)) {
+                if ($rate <= 0 || ($meta['admin_disabled'] ?? false) || ($meta['price_locked'] ?? false)) {
                     $skipped++;
 
                     return;

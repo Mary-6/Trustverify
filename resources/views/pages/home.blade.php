@@ -5,20 +5,31 @@
 
 @section('content')
 <section class="relative overflow-hidden bg-brand-navy text-white">
-    <div class="absolute inset-0 opacity-30" style="background-image: radial-gradient(circle at 15% 20%, #13B89A 0, transparent 32%), radial-gradient(circle at 85% 15%, #B6F36B 0, transparent 28%), radial-gradient(circle at 65% 90%, #13B89A 0, transparent 30%);"></div>
+    <div class="absolute inset-0 opacity-30" style="background-image: radial-gradient(circle at 15% 20%, #2563EB 0, transparent 32%), radial-gradient(circle at 85% 15%, #60A5FA 0, transparent 28%), radial-gradient(circle at 65% 90%, #2563EB 0, transparent 30%);"></div>
     <div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-brand-bg to-transparent"></div>
     <div class="relative mx-auto max-w-7xl px-4 pb-20 pt-16 sm:px-6 lg:px-8 lg:pb-28 lg:pt-24">
         <div class="max-w-4xl">
+            @if($smmEnabled)
             <p class="inline-flex rounded-full border border-brand-teal/40 bg-brand-teal/10 px-4 py-1 text-sm font-bold text-brand-teal">Cameroon-focused SMM & verification marketplace</p>
             <h1 class="mt-6 text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl">Grow your social media with fast, affordable services.</h1>
             <p class="mt-6 text-lg leading-8 text-slate-300">Buy followers, likes, views, shares, comments and subscribers for Instagram, TikTok, Facebook, YouTube, Telegram and WhatsApp — plus virtual numbers for SMS verification. Prices and availability are shown before you pay.</p>
+            @else
+            <p class="inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-1 text-sm font-bold text-white">SMS verification numbers · {{ number_format($stats['countries']) }} countries</p>
+            <h1 class="mt-6 text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl">Real numbers for SMS verification, in seconds.</h1>
+            <p class="mt-6 text-lg leading-8 text-slate-300">Choose an app, pick a country and receive your verification code online. Each country has its own price in FCFA, shown before you pay from your wallet.</p>
+            @endif
             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                 <a href="{{ route('register') }}" class="inline-flex items-center justify-center rounded-xl bg-brand-teal px-6 py-3 text-sm font-extrabold text-brand-navy shadow-lg shadow-brand-teal/20 hover:bg-brand-gold">Get started</a>
-                <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/5 px-6 py-3 text-sm font-extrabold text-white backdrop-blur hover:bg-white/10">Explore services</a>
+                <a href="{{ $smmEnabled ? route('services.index', ['service' => 'smm_service']) : route('verification.index') }}" class="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/5 px-6 py-3 text-sm font-extrabold text-white backdrop-blur hover:bg-white/10">{{ $smmEnabled ? 'Explore services' : 'Get a number' }}</a>
             </div>
             <div class="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                @if($smmEnabled)
                 <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['smm']) }}</p><p class="text-sm text-slate-300">Active SMM services</p></div>
                 <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['platforms']) }}</p><p class="text-sm text-slate-300">Platforms covered</p></div>
+                @else
+                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['countries']) }}</p><p class="text-sm text-slate-300">Countries available</p></div>
+                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['apps']) }}</p><p class="text-sm text-slate-300">Supported apps</p></div>
+                @endif
                 <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['verification']) }}</p><p class="text-sm text-slate-300">Active verification products</p></div>
             </div>
         </div>
@@ -26,6 +37,7 @@
 </section>
 
 <section id="services" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+    @if($smmEnabled)
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div class="max-w-3xl">
             <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Social Media Services</p>
@@ -60,6 +72,10 @@
             <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-brand-muted sm:col-span-2 lg:col-span-3">No active SMM services are published yet.</div>
         @endforelse
     </div>
+
+    @else
+        @include('partials.smm-coming-soon')
+    @endif
 
     <div class="mt-6 rounded-3xl border border-brand-teal/30 bg-brand-teal-soft p-6 sm:flex sm:items-center sm:justify-between sm:p-7">
         <div>
@@ -131,6 +147,7 @@
     </div>
 </section>
 
+@if($smmEnabled)
 <section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
@@ -173,6 +190,7 @@
         </div>
     @endif
 </section>
+@endif
 
 <section id="countries" class="bg-white py-16">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -184,9 +202,15 @@
         <div class="mt-8 grid gap-5 lg:grid-cols-3">
             <div class="rounded-3xl border border-slate-200 bg-brand-bg p-7">
                 <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">SMM services</p>
+                @if($smmEnabled)
                 <h3 class="mt-3 text-2xl font-extrabold text-brand-navy">Worldwide coverage</h3>
                 <p class="mt-3 text-sm leading-6 text-brand-muted">Browse the catalogue for current products and pricing. Choose a platform, service group, option and quantity before checkout.</p>
                 <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="mt-5 inline-flex text-sm font-bold text-brand-teal hover:text-brand-gold">Browse SMM services →</a>
+                @else
+                <h3 class="mt-3 text-2xl font-extrabold text-brand-navy">Coming soon</h3>
+                <p class="mt-3 text-sm leading-6 text-brand-muted">Growth services for Instagram, Facebook, TikTok, YouTube, Telegram, WhatsApp and X are being prepared.</p>
+                <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="mt-5 inline-flex text-sm font-bold text-brand-teal hover:text-brand-gold">Learn more →</a>
+                @endif
             </div>
             <div class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
                 <p class="text-sm font-bold uppercase tracking-wider text-brand-gold">Virtual numbers</p>

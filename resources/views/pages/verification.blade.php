@@ -46,7 +46,7 @@
                     <svg class="h-5 w-5 shrink-0 text-brand-muted" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
                 </button>
                 <div id="verification-country-panel" class="absolute left-0 right-0 z-30 mt-2 hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl">
-                    <input type="text" id="verification-country-search" placeholder="Search countries or dial code..." class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-brand-teal focus:ring-brand-teal" autocomplete="off">
+                    <input type="text" id="verification-country-search" placeholder="Search country name or dial code…" class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-brand-teal focus:ring-brand-teal" autocomplete="off">
                     <div id="verification-countries" class="mt-2 max-h-72 overflow-y-auto" role="listbox"></div>
                 </div>
             </div>
@@ -174,7 +174,7 @@ window.verificationLoginUrl = @js(route('login'));
             button.dataset.country = country.code;
             button.setAttribute('role', 'option');
             button.setAttribute('aria-selected', selected ? 'true' : 'false');
-            button.innerHTML = '<span class="flex h-6 w-8 shrink-0 items-center justify-center text-lg leading-none">' + flagHtml(country) + '</span><span class="min-w-0 flex-1 truncate text-sm font-bold text-brand-navy">' + esc(country.name) + '</span>' + (country.dial_code ? '<span class="shrink-0 text-sm font-extrabold text-brand-teal">' + esc(country.dial_code) + '</span>' : '');
+            button.innerHTML = '<span class="flex h-6 w-8 shrink-0 items-center justify-center text-lg leading-none">' + flagHtml(country) + '</span><span class="min-w-0 flex-1 truncate text-sm font-bold text-brand-navy">' + esc(country.name) + '</span>' + (country.dial_code ? '<span class="hidden shrink-0 text-xs font-bold text-brand-muted sm:inline">' + esc(country.dial_code) + '</span>' : '') + (country.lowest_price !== null ? '<span class="shrink-0 text-sm font-extrabold text-brand-navy">' + esc(money(country.lowest_price, country.options[0]?.currency, country.options[0]?.price_decimals)) + '</span>' : '');
             button.addEventListener('click', function () { chooseCountry(country.code); });
             countriesEl.appendChild(button);
         });
@@ -197,7 +197,8 @@ window.verificationLoginUrl = @js(route('login'));
         document.getElementById('verification-selected-country').textContent = country ? country.name + (country.dial_code ? ' · ' + country.dial_code : '') : '';
         if (!country) return;
 
-        country.options.forEach(function (option) {
+        country.options.forEach(function (option, index) {
+            const optionName = app.label + ' number · ' + country.name + (country.options.length > 1 ? ' (option ' + (index + 1) + ')' : '');
             const card = document.createElement('div');
             card.className = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm';
             const available = option.available;
@@ -210,7 +211,7 @@ window.verificationLoginUrl = @js(route('login'));
             } else {
                 action = '<button disabled class="mt-5 w-full rounded-xl bg-slate-200 px-4 py-3 text-sm font-extrabold text-brand-muted">Unavailable</button>';
             }
-            card.innerHTML = '<div class="flex items-start justify-between gap-3"><p class="text-xs font-bold uppercase tracking-wider text-brand-teal">' + esc(app.label) + '</p>' + badge + '</div><h3 class="mt-3 text-lg font-extrabold text-brand-navy">' + esc(option.name) + '</h3><p class="mt-2 line-clamp-3 text-sm text-brand-muted">' + esc(option.summary || 'SMS verification number.') + '</p><div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4"><span class="text-sm text-brand-muted">Price</span><span class="text-lg font-extrabold text-brand-navy">' + esc(money(option.price, option.currency, option.price_decimals)) + '</span></div>' + action;
+            card.innerHTML = '<div class="flex items-start justify-between gap-3"><p class="text-xs font-bold uppercase tracking-wider text-brand-teal">' + esc(app.label) + '</p>' + badge + '</div><h3 class="mt-3 text-lg font-extrabold text-brand-navy">' + esc(optionName) + '</h3><p class="mt-2 line-clamp-3 text-sm text-brand-muted">' + esc('Receive the ' + app.label + ' verification SMS in your account. One number per order.') + '</p><div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4"><span class="text-sm text-brand-muted">Price</span><span class="text-lg font-extrabold text-brand-navy">' + esc(money(option.price, option.currency, option.price_decimals)) + '</span></div>' + action;
             optionsEl.appendChild(card);
         });
     }

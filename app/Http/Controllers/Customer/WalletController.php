@@ -58,7 +58,6 @@ class WalletController extends Controller
             'amount' => ['required', 'integer', 'min:100', 'max:100000000'],
             'method' => ['required', 'string', Rule::in($this->enabledPaymentMethods())],
             'phone' => ['nullable', 'string', 'max:30'],
-            'reference_note' => ['nullable', 'string', 'max:255'],
             'return_to' => ['nullable', 'string', 'max:2048'],
             'idempotency_key' => ['nullable', 'string', 'max:80'],
         ]);
@@ -116,7 +115,6 @@ class WalletController extends Controller
                     'fapshi_user_id' => $fapshiUserId,
                     'link' => $result['link'],
                     'phone' => $data['phone'] ?? null,
-                    'note' => $data['reference_note'] ?? null,
                     'return_to' => $returnTo,
                     'initiated_at' => $result['dateInitiated'] ?? null,
                 ],

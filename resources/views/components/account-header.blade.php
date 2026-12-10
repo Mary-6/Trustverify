@@ -8,7 +8,7 @@
     ];
     $accountNav = [
         ['key' => 'dashboard', 'label' => 'Dashboard', 'url' => route('dashboard.overview'), 'active' => request()->routeIs('dashboard.overview') || request()->routeIs('dashboard.numbers.*')],
-        ['key' => 'new-order', 'label' => 'New Order', 'url' => route('services.index'), 'active' => request()->routeIs('services.*') || request()->routeIs('dashboard.orders.create') || request()->routeIs('dashboard.verification.*')],
+        ['key' => 'new-order', 'label' => 'New Order', 'url' => \App\Support\Features::newOrderUrl(), 'active' => request()->routeIs('services.*') || request()->routeIs('dashboard.orders.create') || request()->routeIs('dashboard.verification.*')],
         ['key' => 'orders', 'label' => 'My Orders', 'url' => route('dashboard.orders.index'), 'active' => request()->routeIs('dashboard.orders.index') || request()->routeIs('dashboard.orders.show')],
         ['key' => 'transactions', 'label' => 'Transactions', 'url' => route('dashboard.wallet.index').'#transactions', 'active' => request()->routeIs('dashboard.wallet.*')],
         ['key' => 'settings', 'label' => 'Settings', 'url' => route('profile'), 'active' => request()->routeIs('profile')],

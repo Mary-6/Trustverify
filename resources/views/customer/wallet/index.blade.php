@@ -52,10 +52,6 @@
                     <label class="text-sm font-bold text-brand-text" for="phone">Phone / account reference</label>
                     <input id="phone" name="phone" value="{{ old('phone') }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" placeholder="MTN MoMo number">
                 </div>
-                <div>
-                    <label class="text-sm font-bold text-brand-text" for="reference_note">Note</label>
-                    <textarea id="reference_note" name="reference_note" rows="2" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" placeholder="Payment reference or note">{{ old('reference_note') }}</textarea>
-                </div>
                 <button class="w-full rounded-xl bg-brand-teal px-5 py-3 text-sm font-extrabold text-brand-navy hover:bg-brand-gold">Deposit</button>
             </form>
             @else

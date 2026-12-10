@@ -4,10 +4,16 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\SupplierOperationsService;
+use App\Services\SupplierStatusService;
 use Illuminate\Http\Request;
 
 class SupplierController extends Controller
 {
+    public function index(SupplierStatusService $suppliers)
+    {
+        return view('admin.suppliers.index', ['providers' => $suppliers->providers()]);
+    }
+
     public function test(Request $request, string $provider, SupplierOperationsService $operations)
     {
         abort_unless(in_array($provider, ['justanotherpanel', 'textverified', 'herosms'], true), 404);

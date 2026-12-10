@@ -528,7 +528,7 @@ class MarketplaceTest extends TestCase
             'completed_at' => now(),
         ]);
 
-        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Income this month')->assertSee('1,234');
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Total revenue')->assertSee('1,234');
         $this->actingAs($admin)->get(route('admin.products.index'))->assertOk();
         $this->actingAs($admin)->get(route('admin.products.index', ['status' => 'active']))->assertOk();
         $this->actingAs($admin)->get(route('admin.products.index', ['status' => 'archived']))->assertOk();

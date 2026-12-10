@@ -32,6 +32,14 @@
                 <div><label class="text-sm font-bold text-brand-text">HeroSMS markup %</label><input name="herosms_markup_percent" type="number" step="0.01" min="0" value="{{ old('herosms_markup_percent', $settings['pricing']['herosms_markup_percent']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
             </div>
             <p class="mt-2 text-xs text-brand-muted">TextVerified and HeroSMS use their own markup percentages; other suppliers use global markup.</p>
+            <label class="mt-5 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <input type="hidden" name="smm_enabled" value="0">
+                <input type="checkbox" name="smm_enabled" value="1" @checked(old('smm_enabled', $settings['pricing']['smm_enabled'])) class="mt-1 rounded border-slate-300 text-brand-navy">
+                <span>
+                    <span class="block text-sm font-extrabold text-brand-navy">Sell SMM services</span>
+                    <span class="block text-xs text-brand-muted">When off, customers see the SMM “Coming soon” page, SMM prices are hidden and SMM orders are blocked. Your JAP services and prices stay saved.</span>
+                </span>
+            </label>
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-6">

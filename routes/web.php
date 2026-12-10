@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\SupplierLogController;
 use App\Http\Controllers\Admin\SupplierController as AdminSupplierController;
+use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
 use App\Http\Controllers\Admin\SupplierSettingController as AdminSupplierSettingController;
 use App\Http\Controllers\Admin\JapCatalogueController as AdminJapCatalogueController;
 use App\Http\Controllers\Admin\ServiceManagementController as AdminServiceManagementController;
@@ -78,6 +79,10 @@ Route::middleware(['auth'])->prefix('account')->name('dashboard.')->group(functi
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::post('/providers/{provider}/toggle', [AdminDashboardController::class, 'toggleProvider'])->name('providers.toggle');
+    Route::get('/suppliers', [AdminSupplierController::class, 'index'])->name('suppliers.index');
+    Route::get('/deposits', [AdminFinanceController::class, 'deposits'])->name('deposits.index');
+    Route::get('/transactions', [AdminFinanceController::class, 'transactions'])->name('transactions.index');
+    Route::get('/reports', [AdminFinanceController::class, 'reports'])->name('reports.index');
     Route::post('/suppliers/{provider}/test', [AdminSupplierController::class, 'test'])->name('suppliers.test');
     Route::post('/suppliers/{provider}/sync', [AdminSupplierController::class, 'sync'])->name('suppliers.sync');
     Route::get('/suppliers/{provider}/settings', [AdminSupplierSettingController::class, 'edit'])->name('suppliers.settings');
@@ -90,6 +95,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
     Route::patch('/orders/{order}', [AdminOrderController::class, 'update'])->name('orders.update');
     Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
+    Route::post('/products/bulk', [AdminProductController::class, 'bulk'])->name('products.bulk');
+    Route::patch('/products/{product}/price', [AdminProductController::class, 'updatePrice'])->name('products.price');
+    Route::post('/products/{product}/toggle', [AdminProductController::class, 'toggle'])->name('products.toggle');
     Route::get('/products/create', [AdminProductController::class, 'create'])->name('products.create');
     Route::post('/products', [AdminProductController::class, 'store'])->name('products.store');
     Route::get('/products/{product}/edit', [AdminProductController::class, 'edit'])->name('products.edit');

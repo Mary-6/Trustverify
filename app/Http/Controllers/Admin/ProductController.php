@@ -10,17 +10,150 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
+    public const SUPPLIERS = [
+        'herosms' => 'HeroSMS',
+        'textverified' => 'TextVerified',
+        'justanotherpanel' => 'JAP',
+        'manual' => 'Manual',
+    ];
+
     public function index(Request $request)
     {
-        $products = Product::with('category')
-            ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%'))
-            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->string('type')))
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
-            ->latest()
-            ->paginate(25)
-            ->withQueryString();
+        $group = in_array($request->query('group'), ['app', 'country'], true) ? $request->query('group') : 'none';
+        $status = (string) $request->query('status', '');
+        $hideUnavailable = $request->has('status') || $request->has('q') ? $request->boolean('hide_unavailable') : true;
 
-        return view('admin.products.index', compact('products'));
+        $query = Product::with('category')
+            ->when($request->filled('q'), function ($q) use ($request) {
+                $term = '%'.$request->string('q').'%';
+                $q->where(fn ($nested) => $nested->where('name', 'like', $term)->orWhere('meta->country_name', 'like', $term));
+            })
+            ->when($request->filled('country'), function ($q) use ($request) {
+                $country = trim((string) $request->string('country'));
+                $q->where(fn ($nested) => $nested->where('meta->country', strtoupper($country))->orWhere('meta->country_name', 'like', '%'.$country.'%'));
+            })
+            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->string('type')))
+            ->when($request->filled('app'), function ($q) use ($request) {
+                $app = (string) $request->string('app');
+                $label = $app === 'twitter' ? 'Twitter' : $app;
+                $q->where(fn ($nested) => $nested->where('meta->app', $app)->orWhere('name', 'like', '%'.$label.'%'));
+            })
+            ->when($request->filled('supplier'), fn ($q) => $q->where('supplier_adapter', $request->string('supplier')))
+            ->when($status === 'unavailable', fn ($q) => $q->where('meta->unavailable', true))
+            ->when($status !== '' && $status !== 'unavailable', fn ($q) => $q->where('status', $status))
+            ->when($hideUnavailable && $status === '', fn ($q) => $q->where('status', '!=', 'archived')->where(fn ($nested) => $nested->whereNull('meta->unavailable')->orWhere('meta->unavailable', false)));
+
+        match ($group) {
+            'app' => $query->orderBy('meta->app')->orderBy('meta->country_name')->orderBy('name'),
+            'country' => $query->orderBy('meta->country_name')->orderBy('meta->app')->orderBy('name'),
+            default => $query->latest('id'),
+        };
+
+        $products = $query->paginate(50)->withQueryString();
+
+        $base = Product::query();
+        $summary = [
+            'total' => (clone $base)->count(),
+            'active' => (clone $base)->where('is_active', true)->where('status', 'active')->count(),
+            'unavailable' => (clone $base)->where('meta->unavailable', true)->count(),
+            'locked' => (clone $base)->where('meta->price_locked', true)->count(),
+            'last_sync' => (clone $base)->whereIn('supplier_adapter', ['herosms', 'textverified', 'justanotherpanel'])->max('updated_at'),
+        ];
+
+        return view('admin.products.index', [
+            'products' => $products,
+            'group' => $group,
+            'hideUnavailable' => $hideUnavailable,
+            'summary' => $summary,
+            'apps' => ['whatsapp' => 'WhatsApp', 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'telegram' => 'Telegram', 'snapchat' => 'Snapchat', 'twitter' => 'X / Twitter'],
+            'suppliers' => self::SUPPLIERS,
+        ]);
+    }
+
+    public function updatePrice(Request $request, Product $product)
+    {
+        $data = $request->validate([
+            'price' => ['nullable', 'numeric', 'min:0', 'required_without:reset'],
+            'reset' => ['nullable', 'boolean'],
+        ]);
+
+        $meta = $product->meta ?? [];
+
+        if ($request->boolean('reset')) {
+            $markup = (float) ($meta['markup_percent'] ?? 24);
+            $price = $this->priceFromMarkup($product, $markup);
+            abort_if($price === null, 422, 'This product has no supplier cost to calculate from.');
+            $meta['price_locked'] = false;
+            $product->forceFill(['price' => $price, 'meta' => $meta])->save();
+
+            return back()->with('status', $product->name.' price reset to supplier cost + '.$markup.'%.');
+        }
+
+        $meta['price_locked'] = true;
+        $product->forceFill(['price' => $data['price'], 'meta' => $meta])->save();
+
+        return back()->with('status', $product->name.' price updated to '.number_format((float) $data['price'], 2).' '.$product->currency.'.');
+    }
+
+    public function toggle(Product $product)
+    {
+        $enable = ! ($product->is_active && $product->status === 'active');
+        abort_if($enable && ($product->meta['unavailable'] ?? false), 422, 'This product is unavailable from the supplier.');
+
+        $product->forceFill([
+            'is_active' => $enable,
+            'status' => $enable ? 'active' : 'inactive',
+            'meta' => array_merge($product->meta ?? [], ['admin_disabled' => ! $enable]),
+        ])->save();
+
+        return back()->with('status', $product->name.($enable ? ' activated.' : ' deactivated.'));
+    }
+
+    public function bulk(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:products,id'],
+            'action' => ['required', 'in:activate,deactivate,markup,reset'],
+            'markup' => ['nullable', 'numeric', 'min:0', 'max:1000', 'required_if:action,markup'],
+        ]);
+
+        $updated = 0;
+        foreach (Product::whereIn('id', $data['ids'])->get() as $product) {
+            $meta = $product->meta ?? [];
+
+            if ($data['action'] === 'activate' || $data['action'] === 'deactivate') {
+                $enable = $data['action'] === 'activate';
+                if ($enable && ($meta['unavailable'] ?? false)) {
+                    continue;
+                }
+                $product->forceFill([
+                    'is_active' => $enable,
+                    'status' => $enable ? 'active' : 'inactive',
+                    'meta' => array_merge($meta, ['admin_disabled' => ! $enable]),
+                ])->save();
+                $updated++;
+
+                continue;
+            }
+
+            $markup = $data['action'] === 'markup' ? (float) $data['markup'] : (float) ($meta['markup_percent'] ?? 24);
+            $price = $this->priceFromMarkup($product, $markup);
+            if ($price === null) {
+                continue;
+            }
+
+            $product->forceFill([
+                'price' => $price,
+                'meta' => array_merge($meta, [
+                    'markup_percent' => $markup,
+                    'price_locked' => $data['action'] === 'markup',
+                ]),
+            ])->save();
+            $updated++;
+        }
+
+        return back()->with('status', $updated.' product'.($updated === 1 ? '' : 's').' updated.');
     }
 
     public function create()
@@ -154,9 +287,22 @@ class ProductController extends Controller
             $meta['smm_group'] = $smmGroup;
         }
 
+        if ($product && isset($data['price']) && bccomp((string) $data['price'], (string) $product->price, 2) !== 0) {
+            $meta['price_locked'] = true;
+        }
+
         $data['meta'] = $meta ?: null;
 
         return $data;
+    }
+
+    private function priceFromMarkup(Product $product, float $markup): ?string
+    {
+        if ($product->supplier_cost === null || (float) $product->supplier_cost <= 0) {
+            return null;
+        }
+
+        return bcadd(bcmul((string) $product->supplier_cost, (string) (1 + $markup / 100), 4), '0.005', 2);
     }
 
     private function smmGroupsFor(Product $product): array

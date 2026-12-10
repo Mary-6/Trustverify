@@ -255,10 +255,6 @@
                             <label class="text-sm font-bold text-brand-text" for="smm-service">Service</label>
                             <input id="smm-service" name="service" type="text" maxlength="120" placeholder="Optional" class="mt-3 w-full rounded-xl border-slate-300 px-4 py-3">
                         </div>
-                        <div>
-                            <label class="text-sm font-bold text-brand-text" for="smm-notes">Notes</label>
-                            <textarea id="smm-notes" name="notes" maxlength="2000" rows="3" placeholder="Optional" class="mt-3 w-full rounded-xl border-slate-300 px-4 py-3"></textarea>
-                        </div>
                     </div>
                     <div class="mt-5 flex flex-col gap-3 rounded-2xl bg-brand-bg p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div><p class="text-sm text-brand-muted">Total</p><p id="smm-total" class="text-2xl font-extrabold text-brand-navy"></p></div>

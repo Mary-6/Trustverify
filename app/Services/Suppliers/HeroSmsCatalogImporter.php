@@ -3,7 +3,9 @@
 namespace App\Services\Suppliers;
 
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\Product;
+use App\Support\CountryDialCodes;
 use Illuminate\Support\Str;
 
 class HeroSmsCatalogImporter
@@ -29,38 +31,19 @@ class HeroSmsCatalogImporter
         $services = $adapter->serviceCatalog();
         $countries = $adapter->countryCatalog();
         $targets = $this->targets();
-        $codeToApp = [];
-
-        foreach ($targets as $slug => $target) {
-            foreach ($target['codes'] as $code) {
-                $codeToApp[$code] = $slug;
-            }
-        }
 
         $grouped = [];
         foreach ($offers as $offer) {
             $service = (string) ($offer['service'] ?? '');
-            if (! isset($codeToApp[$service])) {
-                continue;
-            }
-
             $country = (string) ($offer['country'] ?? '');
             $price = (float) ($offer['price'] ?? 0);
             $counts = (int) ($offer['counts']['total'] ?? 0);
 
-            if ($country === '' || $price <= 0 || $counts <= 0) {
+            if ($service === '' || $country === '' || $price <= 0 || $counts <= 0) {
                 continue;
             }
 
-            $grouped[$service][] = [
-                'country' => $country,
-                'price' => $price,
-                'counts' => $counts,
-            ];
-        }
-
-        if ($grouped === []) {
-            return $this->result(count($offers), 0, 0, 'No target HeroSMS services are available.', $dryRun);
+            $grouped[$service][$country] = ['price' => $price, 'counts' => $counts];
         }
 
         $category = null;
@@ -79,138 +62,157 @@ class HeroSmsCatalogImporter
             );
         }
 
+        $existing = Product::where('supplier_adapter', 'herosms')
+            ->where('type', 'virtual_number')
+            ->get()
+            ->keyBy('supplier_product_id');
+
         $imported = 0;
         $matched = 0;
-        $importedCodes = [];
+        $seen = [];
+        $now = now()->toIso8601String();
 
         foreach ($targets as $slug => $target) {
-            $serviceCode = null;
-            $rows = null;
-
-            foreach ($target['codes'] as $candidate) {
-                if (! empty($grouped[$candidate])) {
-                    $serviceCode = $candidate;
-                    $rows = $grouped[$candidate];
-                    break;
-                }
-            }
-
-            if (! $serviceCode || ! $rows) {
+            $serviceCode = collect($target['codes'])->first(fn ($code) => ! empty($grouped[$code]));
+            if (! $serviceCode) {
                 continue;
             }
 
-            $countryMap = [];
-            $countryPrices = [];
-            $maxPrice = 0.0;
-
-            foreach ($rows as $row) {
-                $countryId = (string) $row['country'];
-                $info = $countries[(int) $countryId] ?? $countries[$countryId] ?? null;
-                $countryMap[$countryId] = (string) ($info['name'] ?? ('Country '.$countryId));
-                $usdPrice = (float) $row['price'];
-                $maxPrice = max($maxPrice, $usdPrice);
-                $countryPrices[$countryId] = [
-                    'cost_usd' => $usdPrice,
-                    'cost_xaf' => $this->roundXaf($this->convertRate($usdPrice, 1, $usdXafRate)),
-                    'price_xaf' => $this->roundXaf($this->convertRate($usdPrice, 1 + ($markup / 100), $usdXafRate)),
-                ];
-            }
-
-            if ($countryMap === [] || $maxPrice <= 0) {
-                continue;
-            }
-
-            uasort($countryMap, fn ($a, $b) => strnatcasecmp((string) $a, (string) $b));
-
-            $supplierCost = $this->convertRate($maxPrice, 1, $usdXafRate);
-            $price = $this->convertRate($maxPrice, 1 + ($markup / 100), $usdXafRate);
-            if (bccomp($price, '0', 2) <= 0) {
-                continue;
-            }
-
-            $countryCount = count($countryMap);
             $serviceName = (string) ($services[$serviceCode] ?? $target['service_name']);
-            $name = $target['label'].' SMS Verification (All Countries)';
-            $summary = 'SMS verification for '.$target['label'].' across '.$countryCount.' countries.';
-            $description = 'Receive an SMS verification number for '.$target['label'].'. Choose any supported country, use the issued number on the app or service, then request the code there.';
-            $terms = 'Use the issued number quickly on the selected app or service and request the SMS/code there. One number is issued per order.';
-            $slugValue = Str::slug($slug.'-herosms-all-countries-sms-verification');
+            $usedCodes = [];
 
-            if ($dryRun) {
-                $imported++;
-                $matched += $countryCount;
-                $importedCodes[] = $serviceCode;
+            foreach ($grouped[$serviceCode] as $countryId => $offer) {
+                $countryId = (string) $countryId;
+                $info = $countries[$countryId] ?? null;
+                if ($info !== null && ! ($info['visible'] ?? true)) {
+                    continue;
+                }
 
-                continue;
-            }
+                $countryName = (string) ($info['name'] ?? '');
+                if ($countryName === '') {
+                    continue;
+                }
 
-            $existing = Product::where('supplier_adapter', 'herosms')
-                ->where('supplier_product_id', $serviceCode)
-                ->where('type', 'virtual_number')
-                ->first();
-            $adminDisabled = (bool) ($existing?->meta['admin_disabled'] ?? false);
+                $dial = CountryDialCodes::forName($countryName);
+                $iso = $dial['iso'] ?? null;
+                $code = $iso && ! isset($usedCodes[$iso]) && strtolower($countryName) !== 'world' ? $iso : 'H'.$countryId;
+                $usedCodes[$code] = true;
 
-            Product::updateOrCreate(
-                [
-                    'supplier_adapter' => 'herosms',
-                    'supplier_product_id' => $serviceCode,
-                    'type' => 'virtual_number',
-                ],
-                [
+                $supplierProductId = $serviceCode.':'.$countryId;
+                $seen[] = $supplierProductId;
+                $matched++;
+
+                if ($dryRun) {
+                    $imported++;
+
+                    continue;
+                }
+
+                $product = $existing->get($supplierProductId);
+                $meta = $product?->meta ?? [];
+                $adminDisabled = (bool) ($meta['admin_disabled'] ?? false);
+                $priceLocked = (bool) ($meta['price_locked'] ?? false);
+
+                $usd = (float) $offer['price'];
+                $supplierCost = $this->roundXaf($this->convertRate($usd, 1, $usdXafRate));
+                $price = $this->roundXaf($this->convertRate($usd, 1 + ($markup / 100), $usdXafRate));
+
+                $attributes = [
                     'category_id' => $category?->id,
-                    'name' => $name,
-                    'slug' => $existing?->slug ?: $slugValue,
+                    'name' => $target['label'].' SMS Verification – '.$countryName,
+                    'slug' => $product?->slug ?: Str::slug($slug.'-sms-verification-'.$countryName.'-hs'.$countryId),
                     'type' => 'virtual_number',
-                    'summary' => $summary,
-                    'description' => $description,
-                    'terms' => $terms,
-                    'price' => $adminDisabled ? ($existing?->price ?? $price) : $price,
+                    'summary' => 'Receive a '.$target['label'].' verification SMS on a '.$countryName.' number.',
+                    'description' => 'Get a '.$countryName.' virtual number for '.$target['label'].', use it on the app, then receive the verification SMS in your account.',
+                    'terms' => 'Use the issued number quickly on '.$target['label'].' and request the SMS there. One number is issued per order.',
+                    'price' => $priceLocked && $product ? $product->price : $price,
                     'currency' => 'XAF',
                     'supplier_cost' => $supplierCost,
                     'supplier' => 'herosms',
-                    'supplier_product_id' => $serviceCode,
+                    'supplier_product_id' => $supplierProductId,
                     'supplier_adapter' => 'herosms',
-                    'meta' => [
-                        'app' => $slug,
-                        'service' => $serviceName,
-                        'country_scope' => 'all',
-                        'countries' => $countryMap,
-                        'country_prices' => $countryPrices,
-                        'country_count' => $countryCount,
-                        'pricing_unit' => 'per_unit',
-                        'herosms' => [
-                            'service' => $serviceCode,
-                            'service_name' => $serviceName,
-                            'max_price_usd' => $maxPrice,
-                            'country_count' => $countryCount,
-                        ],
-                        'usd_xaf_rate' => $usdXafRate,
-                        'markup_percent' => $markup,
-                        'supplier_price_usd' => $maxPrice,
-                        'admin_disabled' => $adminDisabled,
-                    ],
+                    'meta' => array_merge(
+                        array_diff_key($meta, array_flip(['countries', 'country_prices', 'country_scope', 'country_count'])),
+                        [
+                            'app' => $slug,
+                            'service' => $serviceName,
+                            'country' => $code,
+                            'country_id' => $countryId,
+                            'country_name' => $countryName,
+                            'pricing_unit' => 'per_unit',
+                            'herosms' => [
+                                'service' => $serviceCode,
+                                'service_name' => $serviceName,
+                                'country_id' => $countryId,
+                            ],
+                            'stock' => (int) $offer['counts'],
+                            'usd_xaf_rate' => $usdXafRate,
+                            'markup_percent' => $markup,
+                            'supplier_price_usd' => $usd,
+                            'admin_disabled' => $adminDisabled,
+                            'price_locked' => $priceLocked,
+                            'unavailable' => false,
+                            'synced_at' => $now,
+                        ]
+                    ),
                     'status' => $adminDisabled ? 'inactive' : $status,
-                    'is_active' => ! $adminDisabled,
+                    'is_active' => ! $adminDisabled && $status === 'active',
                     'min_order' => 1,
                     'max_order' => 1,
                     'stock_quantity' => null,
-                ]
-            );
+                ];
 
-            $imported++;
-            $matched += $countryCount;
-            $importedCodes[] = $serviceCode;
+                if ($product) {
+                    $product->forceFill($attributes)->save();
+                } else {
+                    Product::create($attributes);
+                }
+
+                $imported++;
+            }
         }
 
-        if (! $dryRun && $importedCodes !== []) {
-            Product::where('supplier_adapter', 'herosms')
-                ->where('type', 'virtual_number')
-                ->whereNotNull('supplier_product_id')
-                ->whereNotIn('supplier_product_id', $importedCodes)
-                ->update(['status' => 'archived', 'is_active' => false]);
+        $unavailable = 0;
+        $removed = 0;
+
+        if (! $dryRun && $seen !== []) {
+            foreach ($existing as $supplierProductId => $product) {
+                if (in_array($supplierProductId, $seen, true)) {
+                    continue;
+                }
+
+                if (! str_contains((string) $supplierProductId, ':')) {
+                    if (Order::where('product_id', $product->id)->exists()) {
+                        $product->forceFill([
+                            'status' => 'archived',
+                            'is_active' => false,
+                            'meta' => array_merge($product->meta ?? [], ['legacy_all_countries' => true]),
+                        ])->save();
+                    } else {
+                        $product->delete();
+                    }
+                    $removed++;
+
+                    continue;
+                }
+
+                $product->forceFill([
+                    'status' => 'inactive',
+                    'is_active' => false,
+                    'meta' => array_merge($product->meta ?? [], ['unavailable' => true, 'synced_at' => $now]),
+                ])->save();
+                $unavailable++;
+            }
         }
 
-        return $this->result(count($offers), $imported, $matched, null, $dryRun);
+        if ($matched === 0) {
+            return $this->result(count($offers), 0, 0, 'No target HeroSMS services are available.', $dryRun);
+        }
+
+        return $this->result(count($offers), $imported, $matched, null, $dryRun) + [
+            'unavailable' => $unavailable,
+            'removed_all_country_products' => $removed,
+        ];
     }
 
     private function targets(): array
@@ -221,6 +223,8 @@ class HeroSmsCatalogImporter
             'tiktok' => ['label' => 'TikTok', 'service_name' => 'TikTok / Douyin', 'codes' => ['lf']],
             'instagram' => ['label' => 'Instagram', 'service_name' => 'Instagram + Threads', 'codes' => ['ig']],
             'snapchat' => ['label' => 'Snapchat', 'service_name' => 'Snapchat', 'codes' => ['fu']],
+            'telegram' => ['label' => 'Telegram', 'service_name' => 'Telegram', 'codes' => ['tg']],
+            'twitter' => ['label' => 'X / Twitter', 'service_name' => 'Twitter', 'codes' => ['tw']],
         ];
     }
 

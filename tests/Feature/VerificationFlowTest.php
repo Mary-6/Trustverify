@@ -42,7 +42,7 @@ class VerificationFlowTest extends TestCase
                 ->assertOk()
                 ->assertSee('Choose an app')
                 ->assertSee('Select a country')
-                ->assertSee('Search countries or dial code', false)
+                ->assertSee('Search country name or dial code', false)
                 ->assertDontSee('STEP 1')
                 ->assertSee('WhatsApp')
                 ->assertSee('United States')
@@ -156,7 +156,7 @@ class VerificationFlowTest extends TestCase
 
         $this->actingAs($user)->get(route('dashboard.overview'))
             ->assertOk()
-            ->assertSee('Account management')
+            ->assertSee('Profile settings')
             ->assertSee('Deposit')
             ->assertDontSee('Add Money')
             ->assertDontSee('API for resellers')

@@ -39,7 +39,7 @@
                 <h2 class="font-extrabold text-brand-navy">Status history</h2>
                 <ol class="mt-4 space-y-4">
                     @foreach($order->histories as $history)
-                        <li class="flex gap-3"><span class="mt-1 h-2.5 w-2.5 rounded-full bg-brand-teal"></span><div><p class="text-sm font-bold">{{ str_replace('_', ' ', $history->status) }}</p><p class="text-sm text-brand-muted">{{ $history->note }}</p><p class="text-xs text-brand-muted">{{ $history->created_at->diffForHumans() }}</p></div></li>
+                        <li class="flex gap-3"><span class="mt-1 h-2.5 w-2.5 rounded-full bg-brand-teal"></span><div><p class="text-sm font-bold">{{ str_replace('_', ' ', $history->status) }}</p><p class="text-xs text-brand-muted">{{ $history->created_at->diffForHumans() }}</p></div></li>
                     @endforeach
                 </ol>
             </div>
@@ -60,8 +60,6 @@
                     </div>
                     <div><label class="text-sm font-bold text-brand-text" for="supplier_reference">Supplier reference</label><input id="supplier_reference" name="supplier_reference" value="{{ old('supplier_reference', $order->supplier_reference) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
                     <div><label class="text-sm font-bold text-brand-text" for="supplier_status">Supplier status</label><input id="supplier_status" name="supplier_status" value="{{ old('supplier_status', $order->supplier_status) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
-                    <div><label class="text-sm font-bold text-brand-text" for="admin_notes">Admin notes</label><textarea id="admin_notes" name="admin_notes" rows="4" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3">{{ old('admin_notes', $order->admin_notes) }}</textarea></div>
-                    <div><label class="text-sm font-bold text-brand-text" for="status_note">Status note</label><input id="status_note" name="status_note" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" placeholder="Optional note"></div>
                     <button class="w-full rounded-xl bg-brand-navy px-5 py-3 text-sm font-extrabold text-white hover:bg-brand-navy-light">Save changes</button>
                 </form>
             </div>

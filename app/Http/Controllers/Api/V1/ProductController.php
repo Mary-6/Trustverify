@@ -15,6 +15,7 @@ class ProductController extends Controller
         $this->authorizeAbility($request, 'products:read');
 
         $products = Product::active()->with('category')
+            ->when(! \App\Support\Features::smmEnabled(), fn ($q) => $q->where('type', '!=', 'smm_service'))
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->string('type')))
             ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%'))
             ->latest('id')
@@ -31,6 +32,7 @@ class ProductController extends Controller
 
     public function show(Request $request, Product $product)
     {
+        abort_if($product->type === 'smm_service' && ! \App\Support\Features::smmEnabled(), 404);
         $this->authorizeAbility($request, 'products:read');
         abort_unless($product->isActiveForPurchase(), 404);
 

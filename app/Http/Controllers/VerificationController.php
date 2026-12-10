@@ -33,7 +33,7 @@ class VerificationController extends Controller
         $data = $request->validate([
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'app_slug' => ['required', 'string', 'max:40'],
-            'country_code' => ['required', 'string', 'max:4'],
+            'country_code' => ['required', 'string', 'max:8'],
             'idempotency_key' => ['nullable', 'string', 'max:100'],
         ]);
 

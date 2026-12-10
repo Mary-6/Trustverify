@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\Features;
 use App\Support\ServiceCatalogue;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -20,7 +21,15 @@ class CatalogueController extends Controller
 
         $requestedService = $request->filled('service')
             ? (string) $request->input('service')
-            : ($request->filled('type') ? (string) $request->input('type') : 'smm_service');
+            : ($request->filled('type') ? (string) $request->input('type') : (Features::smmEnabled() ? 'smm_service' : 'virtual_number'));
+
+        if (! Features::smmEnabled()) {
+            if ($requestedService === 'smm_service') {
+                return view('pages.services.coming-soon', ['brands' => ServiceCatalogue::brands()]);
+            }
+
+            return app(VerificationController::class)->index($request);
+        }
 
         $availableServiceTypes = array_filter($serviceTypes, fn ($slug) => Product::active()->where('type', $slug)->exists(), ARRAY_FILTER_USE_KEY);
 
@@ -53,6 +62,10 @@ class CatalogueController extends Controller
         abort_unless($product->is_active && $product->status === 'active', 404);
         abort_if($product->isCountrySpecificSmm(), 404);
 
+        if ($product->type === 'smm_service' && ! Features::smmEnabled()) {
+            return redirect()->route('services.index', ['service' => 'smm_service']);
+        }
+
         $product->load('category');
 
         return view('pages.services.show', [
@@ -71,6 +84,8 @@ class CatalogueController extends Controller
 
     public function smmProducts(Request $request)
     {
+        abort_unless(Features::smmEnabled(), 404);
+
         $brand = (string) $request->query('brand', '');
         $group = (string) $request->query('group', '');
 

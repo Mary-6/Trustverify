@@ -99,7 +99,6 @@
                             <span class="mt-1 h-2.5 w-2.5 rounded-full bg-brand-teal"></span>
                             <div>
                                 <p class="text-sm font-bold text-brand-navy">{{ str_replace('_', ' ', $history->status) }}</p>
-                                <p class="text-sm text-brand-muted">{{ $history->note }}</p>
                                 <p class="text-xs text-brand-muted">{{ $history->created_at->diffForHumans() }}</p>
                             </div>
                         </li>

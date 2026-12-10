@@ -36,13 +36,12 @@ class OrderController extends Controller
             'status' => ['nullable', 'in:pending,processing,submitted,completed,failed,cancelled,refunded'],
             'supplier_reference' => ['nullable', 'string', 'max:120'],
             'supplier_status' => ['nullable', 'string', 'max:120'],
-            'admin_notes' => ['nullable', 'string', 'max:5000'],
             'action' => ['nullable', 'in:status,resubmit,sync_status,refund'],
         ]);
 
         if (($data['action'] ?? null) === 'refund' || ($data['status'] ?? null) === Order::STATUS_REFUNDED) {
             if ($order->status !== Order::STATUS_REFUNDED) {
-                $orders->refund($order, $request->user(), $request->input('status_note', 'Refunded by administrator.'));
+                $orders->refund($order, $request->user(), 'Refunded by administrator.');
 
                 return back()->with('status', 'Order refunded to wallet.');
             }
@@ -68,7 +67,6 @@ class OrderController extends Controller
             'status' => $data['status'],
             'supplier_reference' => $data['supplier_reference'] ?? $order->supplier_reference,
             'supplier_status' => $data['supplier_status'] ?? $order->supplier_status,
-            'admin_notes' => $data['admin_notes'] ?? $order->admin_notes,
         ]);
 
         $statusChanged = $order->isDirty('status');
@@ -84,8 +82,8 @@ class OrderController extends Controller
 
         $order->save();
 
-        if ($statusChanged || $request->filled('status_note')) {
-            $orders->recordStatus($order, $data['status'], $request->input('status_note', 'Status updated by administrator.'), $request->user());
+        if ($statusChanged) {
+            $orders->recordStatus($order, $data['status'], 'Status updated by administrator.', $request->user());
         }
 
         return back()->with('status', 'Order updated.');

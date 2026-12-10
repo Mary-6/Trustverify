@@ -18,6 +18,7 @@ class VerificationCatalogue
 
         $apps = [];
         $manager = app(SupplierManager::class);
+        $readiness = [];
 
         foreach ($products as $product) {
             $app = self::appFor($product);
@@ -27,12 +28,15 @@ class VerificationCatalogue
                 continue;
             }
 
-            $providerReady = false;
-            try {
-                $providerReady = $manager->adapterFor($product)->supports($product);
-            } catch (\Throwable) {
-                $providerReady = false;
+            $readinessKey = ($product->supplier_adapter ?: $product->supplier ?: 'manual');
+            if (! array_key_exists($readinessKey, $readiness)) {
+                try {
+                    $readiness[$readinessKey] = $manager->adapterFor($product)->supports($product);
+                } catch (\Throwable) {
+                    $readiness[$readinessKey] = false;
+                }
             }
+            $providerReady = $readiness[$readinessKey];
 
             $slug = $app['slug'];
             $apps[$slug]['app'] = $app;
@@ -46,8 +50,6 @@ class VerificationCatalogue
                 $apps[$slug]['countries'][$countryCode] ??= $country;
                 $apps[$slug]['countries'][$countryCode]['options'][] = [
                     'id' => $product->id,
-                    'name' => $product->name,
-                    'summary' => $product->summary,
                     'price' => (float) $purchase['price'],
                     'currency' => $purchase['currency'] ?? $product->currency,
                     'price_decimals' => $product->priceDecimals(),
@@ -64,7 +66,7 @@ class VerificationCatalogue
             uasort($countries, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
 
             foreach ($countries as &$country) {
-                usort($country['options'], fn ($a, $b) => $a['price'] <=> $b['price'] ?: strcasecmp($a['name'], $b['name']));
+                usort($country['options'], fn ($a, $b) => $a['price'] <=> $b['price'] ?: $a['id'] <=> $b['id']);
                 $country['options'] = array_values($country['options']);
                 $country['lowest_price'] = $country['options'][0]['price'] ?? null;
                 $country['available_options'] = count(array_filter($country['options'], fn ($option) => $option['available']));
@@ -174,7 +176,7 @@ class VerificationCatalogue
 
         $code = self::countryCode($product);
 
-        return $code === '' ? [] : [$code => self::country($code)];
+        return $code === '' ? [] : [$code => self::country($code, (string) ($product->meta['country_name'] ?? ''))];
     }
 
     private static function countryFromName(string $code, string $name): array
@@ -215,17 +217,26 @@ class VerificationCatalogue
     {
         $code = strtoupper(trim((string) ($product->meta['country'] ?? $product->meta['country_code'] ?? '')));
 
-        return preg_match('/^[A-Z]{2}$/', $code) === 1 ? $code : '';
+        return preg_match('/^([A-Z]{2}|H\d{1,6})$/', $code) === 1 ? $code : '';
     }
 
-    private static function country(string $code): array
+    private static array $countryRecords = [];
+
+    private static function country(string $code, string $name = ''): array
     {
-        $country = Country::where('code', $code)->first();
+        if ($name !== '' && str_starts_with($code, 'H')) {
+            return self::countryFromName($code, $name);
+        }
+
+        if (! array_key_exists($code, self::$countryRecords)) {
+            self::$countryRecords[$code] = Country::where('code', $code)->first();
+        }
+        $country = self::$countryRecords[$code];
         $info = CountryDialCodes::forIso($code);
 
         return [
             'code' => $code,
-            'name' => $country?->name ?? $info['iso'] ?? $code,
+            'name' => $name !== '' ? $name : ($country?->name ?? $info['iso'] ?? $code),
             'iso' => $info['iso'] ?? strtoupper($code),
             'dial_code' => $country?->dial_code ?: ($info['dial_code'] ?? null),
             'flag' => 'https://flagcdn.com/w80/'.strtolower($code).'.png',

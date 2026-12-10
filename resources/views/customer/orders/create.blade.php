@@ -112,12 +112,6 @@
                     @error('link')<p class="mt-1 text-sm text-brand-error">{{ $message }}</p>@enderror
                 </div>
 
-                <div>
-                    <label class="text-sm font-bold text-brand-text" for="notes">Notes</label>
-                    <textarea id="notes" name="notes" rows="3" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" placeholder="Optional order notes">{{ old('notes') }}</textarea>
-                    @error('notes')<p class="mt-1 text-sm text-brand-error">{{ $message }}</p>@enderror
-                </div>
-
                 <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                     <div class="flex items-center justify-between gap-4">
                         <div>

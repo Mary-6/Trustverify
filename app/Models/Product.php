@@ -75,7 +75,9 @@ class Product extends Model
 
     public function isActiveForPurchase(): bool
     {
-        return $this->isAvailable() && ! $this->isCountrySpecificSmm();
+        return $this->isAvailable()
+            && ! $this->isCountrySpecificSmm()
+            && ($this->type !== 'smm_service' || \App\Support\Features::smmEnabled());
     }
 
     public function isCountrySpecificSmm(): bool

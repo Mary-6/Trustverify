@@ -17,47 +17,104 @@ class HeroSmsCatalogImporterTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_sync_creates_all_country_products_for_target_apps(): void
+    public function test_sync_creates_one_product_per_service_and_country(): void
     {
         $this->configureHeroSms();
         $this->fakeHeroSmsCatalog();
+        $legacy = $this->allCountryProduct();
 
         $result = app(HeroSmsCatalogImporter::class)->sync([
-            'markup' => 10,
+            'markup' => 24,
             'usd_xaf_rate' => 600,
             'status' => 'active',
         ]);
 
         $this->assertSame(6, $result['catalog_count']);
-        $this->assertSame(5, $result['imported']);
-        $this->assertSame(6, $result['matched']);
+        $this->assertSame(6, $result['imported']);
+        $this->assertSame(1, $result['removed_all_country_products']);
+        $this->assertNull(Product::find($legacy->id));
+        $this->assertSame(0, Product::where('name', 'like', '%All Countries%')->count());
 
-        $whatsapp = Product::where('supplier_adapter', 'herosms')
-            ->where('supplier_product_id', 'wa')
-            ->firstOrFail();
+        $indonesia = Product::where('supplier_product_id', 'wa:6')->firstOrFail();
+        $kenya = Product::where('supplier_product_id', 'wa:8')->firstOrFail();
 
-        $this->assertSame('all', $whatsapp->meta['country_scope'] ?? null);
-        $this->assertSame('Indonesia', $whatsapp->meta['countries']['6'] ?? null);
-        $this->assertSame('Kenya', $whatsapp->meta['countries']['8'] ?? null);
-        $this->assertCount(2, $whatsapp->meta['countries'] ?? []);
-        $this->assertSame(1320.0, (float) $whatsapp->price);
-        $this->assertSame(1200.0, (float) $whatsapp->supplier_cost);
-        $this->assertSame(5, Product::where('supplier_adapter', 'herosms')->where('type', 'virtual_number')->count());
+        $this->assertSame('WhatsApp SMS Verification – Indonesia', $indonesia->name);
+        $this->assertSame('ID', $indonesia->meta['country']);
+        $this->assertSame('6', $indonesia->meta['herosms']['country_id']);
+        $this->assertSame(600.0, (float) $indonesia->supplier_cost);
+        $this->assertSame(744.0, (float) $indonesia->price);
+        $this->assertSame(1200.0, (float) $kenya->supplier_cost);
+        $this->assertSame(1488.0, (float) $kenya->price);
 
         $catalog = VerificationCatalogue::catalog();
         $whatsappApp = collect($catalog['apps'])->firstWhere('slug', 'whatsapp');
-        $this->assertNotNull($whatsappApp);
         $codes = array_map(fn ($country) => $country['code'], $whatsappApp['countries']);
-        $this->assertEqualsCanonicalizing(['6', '8'], $codes);
-        $indonesia = collect($whatsappApp['countries'])->firstWhere('code', '6');
-        $this->assertSame('Indonesia', $indonesia['name']);
-        $this->assertSame('ID', $indonesia['iso']);
-        $this->assertSame('+62', $indonesia['dial_code']);
-        $this->assertSame('🇮🇩', $indonesia['flag_emoji']);
-        $this->assertSame($whatsapp->id, $indonesia['options'][0]['id']);
+        $this->assertEqualsCanonicalizing(['ID', 'KE'], $codes);
+        $id = collect($whatsappApp['countries'])->firstWhere('code', 'ID');
+        $this->assertSame('Indonesia', $id['name']);
+        $this->assertSame('+62', $id['dial_code']);
+        $this->assertCount(1, $id['options']);
+        $this->assertSame($indonesia->id, $id['options'][0]['id']);
+        $this->assertSame(744.0, $id['options'][0]['price']);
 
-        $this->assertTrue(VerificationCatalogue::selectionMatches($whatsapp, 'whatsapp', '6'));
-        $this->assertFalse(VerificationCatalogue::selectionMatches($whatsapp, 'whatsapp', '99'));
+        $this->assertTrue(VerificationCatalogue::selectionMatches($indonesia, 'whatsapp', 'ID'));
+        $this->assertFalse(VerificationCatalogue::selectionMatches($indonesia, 'whatsapp', 'KE'));
+    }
+
+    public function test_sync_keeps_locked_prices_and_hides_countries_no_longer_offered(): void
+    {
+        $this->configureHeroSms();
+        $this->fakeHeroSmsCatalog();
+        $importer = app(HeroSmsCatalogImporter::class);
+        $importer->sync(['markup' => 24, 'usd_xaf_rate' => 600]);
+
+        $indonesia = Product::where('supplier_product_id', 'wa:6')->firstOrFail();
+        $indonesia->forceFill(['price' => 999, 'meta' => array_merge($indonesia->meta, ['price_locked' => true])])->save();
+        $gone = Product::create([
+            'name' => 'WhatsApp SMS Verification – Old',
+            'type' => 'virtual_number',
+            'price' => 100,
+            'supplier' => 'herosms',
+            'supplier_adapter' => 'herosms',
+            'supplier_product_id' => 'wa:999',
+            'meta' => ['app' => 'whatsapp', 'country' => 'H999', 'herosms' => ['service' => 'wa', 'country_id' => '999']],
+            'status' => 'active',
+            'is_active' => true,
+        ]);
+
+        $importer->sync(['markup' => 24, 'usd_xaf_rate' => 600]);
+
+        $this->assertSame(999.0, (float) $indonesia->fresh()->price);
+        $this->assertFalse($gone->fresh()->is_active);
+        $this->assertTrue($gone->fresh()->meta['unavailable']);
+    }
+
+    public function test_herosms_country_product_orders_with_mapped_country(): void
+    {
+        $this->configureHeroSms();
+        $product = Product::create([
+            'name' => 'WhatsApp SMS Verification – Indonesia',
+            'type' => 'virtual_number',
+            'price' => 744,
+            'currency' => 'XAF',
+            'supplier' => 'herosms',
+            'supplier_adapter' => 'herosms',
+            'supplier_product_id' => 'wa:6',
+            'meta' => ['app' => 'whatsapp', 'country' => 'ID', 'herosms' => ['service' => 'wa', 'country_id' => '6']],
+            'status' => 'active',
+            'is_active' => true,
+        ]);
+        $order = $this->orderFor($product, ['verification' => ['app' => 'whatsapp', 'country' => 'ID']]);
+
+        Http::fake(fn ($request) => $request->method() === 'POST' && str_ends_with($request->url(), '/activations')
+            ? Http::response(['data' => [['id' => 'act_country', 'phone' => '+628100000000', 'status' => 'WAIT']]])
+            : Http::response([], 404));
+
+        $result = app(HeroSmsSupplierAdapter::class)->placeOrder($order);
+
+        $this->assertSame('success', $result->status);
+        Http::assertSent(fn ($request) => ($request->data()['service'] ?? null) === 'wa'
+            && ($request->data()['country'] ?? null) === '6');
     }
 
     public function test_herosms_all_country_order_uses_selected_country(): void

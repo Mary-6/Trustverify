@@ -70,6 +70,12 @@ class HomeController extends Controller
             'smm' => $brandStats->sum('products_count'),
             'platforms' => $brandStats->count(),
             'verification' => Product::active()->where('type', 'virtual_number')->count(),
+            'countries' => Product::active()->where('type', 'virtual_number')->get(['meta'])
+                ->map(fn (Product $product) => $product->meta['country_name'] ?? $product->meta['country'] ?? null)
+                ->filter()->unique()->count(),
+            'apps' => Product::active()->where('type', 'virtual_number')->get(['meta'])
+                ->map(fn (Product $product) => $product->meta['app'] ?? null)
+                ->filter()->unique()->count(),
         ];
 
         return view('pages.home', [
@@ -77,6 +83,7 @@ class HomeController extends Controller
             'virtualCountries' => VirtualNumberCoverage::featured(),
             'brandStats' => $brandStats,
             'stats' => $stats,
+            'smmEnabled' => \App\Support\Features::smmEnabled(),
         ]);
     }
 }

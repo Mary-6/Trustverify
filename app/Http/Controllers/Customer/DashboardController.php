@@ -21,6 +21,13 @@ class DashboardController extends Controller
             'wallet' => $wallet,
             'recentOrders' => $user->orders()->with('product')->latest()->limit(6)->get(),
             'ordersCount' => $user->orders()->count(),
+            'orderCounts' => [
+                'active' => $user->orders()->whereIn('status', [Order::STATUS_PROCESSING, Order::STATUS_SUBMITTED])->count(),
+                'pending' => $user->orders()->where('status', Order::STATUS_PENDING)->count(),
+                'completed' => $user->orders()->where('status', Order::STATUS_COMPLETED)->count(),
+                'failed' => $user->orders()->whereIn('status', [Order::STATUS_FAILED, Order::STATUS_CANCELLED, Order::STATUS_REFUNDED])->count(),
+            ],
+            'recentTransactions' => $wallet->transactions()->latest('id')->limit(5)->get(),
             'referralCode' => $referrals->ensureCode($user),
             'referralUrl' => $referrals->referralUrl($user),
             'referredCount' => $user->referrals()->count(),
@@ -49,7 +56,6 @@ class DashboardController extends Controller
                 $builder->where(function ($nested) use ($like) {
                     $nested->where('order_number', 'like', $like)
                         ->orWhere('product_name', 'like', $like)
-                        ->orWhere('customer_notes', 'like', $like)
                         ->orWhere('payload->link', 'like', $like);
                 });
             })

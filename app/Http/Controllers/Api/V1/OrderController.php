@@ -49,7 +49,6 @@ class OrderController extends Controller
             $data['completed_at'] = $order->completed_at?->toISOString();
             $data['histories'] = $order->histories->map(fn ($history) => [
                 'status' => $history->status,
-                'note' => $history->note,
                 'created_at' => $history->created_at?->toISOString(),
             ])->values();
         }

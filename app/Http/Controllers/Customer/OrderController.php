@@ -40,7 +40,6 @@ class OrderController extends Controller
             'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'country_id' => ['nullable', 'integer', 'exists:countries,id'],
             'service' => ['nullable', 'string', 'max:120'],
-            'notes' => ['nullable', 'string', 'max:2000'],
             'idempotency_key' => ['nullable', 'string', 'max:100'],
         ]);
 
@@ -55,7 +54,6 @@ class OrderController extends Controller
                 ],
                 (int) $data['quantity'],
                 $data['idempotency_key'] ?? null,
-                $data['notes'] ?? null,
             );
         } catch (RuntimeException $e) {
             if ($this->isInsufficientBalance($e)) {
