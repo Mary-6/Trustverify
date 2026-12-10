@@ -97,7 +97,7 @@ class VerificationController extends Controller
 
         return view('customer.verification.show', [
             'order' => $order->load('product'),
-            'delivery' => $order->delivery_data ?? [],
+            'delivery' => $this->delivery($order),
             'statusUrl' => route('dashboard.verification.orders.status', $order),
             'cancelUrl' => route('dashboard.verification.orders.cancel', $order),
             'backUrl' => route('verification.index'),
@@ -114,7 +114,7 @@ class VerificationController extends Controller
             $order->refresh();
         }
 
-        $delivery = $order->delivery_data ?? [];
+        $delivery = $this->delivery($order);
 
         return response()->json([
             'order_number' => $order->order_number,
@@ -141,6 +141,16 @@ class VerificationController extends Controller
 
         return redirect()->route('dashboard.verification.orders.show', $order->fresh())
             ->with('status', 'Verification cancelled. Any wallet refund has been applied.');
+    }
+
+    private function delivery(Order $order): array
+    {
+        $delivery = $order->delivery_data ?? [];
+        $delivery['number'] ??= $delivery['phone_number'] ?? null;
+        $delivery['ends_at'] ??= $delivery['expired_at'] ?? null;
+        $delivery['sms_content'] ??= $delivery['sms_text'] ?? null;
+
+        return array_filter($delivery, fn ($value) => $value !== null && $value !== '');
     }
 
     private function isInsufficientBalance(RuntimeException $e): bool

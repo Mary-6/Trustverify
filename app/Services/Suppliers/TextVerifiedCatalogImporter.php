@@ -10,7 +10,8 @@ class TextVerifiedCatalogImporter
 {
     public function sync(array $options = []): array
     {
-        $markup = (float) ($options['markup'] ?? 10);
+        $defaultMarkup = (float) ($options['markup'] ?? 10);
+        $markupOverrides = array_map('floatval', $options['markup_overrides'] ?? []);
         $usdXafRate = (float) ($options['usd_xaf_rate'] ?? 597.85);
         $statusOption = $options['status'] ?? 'active';
         $status = in_array($statusOption, ['active', 'draft', 'inactive', 'archived'], true) ? $statusOption : 'draft';
@@ -44,6 +45,7 @@ class TextVerifiedCatalogImporter
         }
 
         foreach ($offers as $offer) {
+            $markup = $markupOverrides[$offer['service_name']] ?? $defaultMarkup;
             $supplierPriceUsd = (float) $offer['supplier_price_usd'];
             $supplierCost = $this->convertUsd($supplierPriceUsd, 1, $usdXafRate);
             $price = $this->convertUsd($supplierPriceUsd, 1 + ($markup / 100), $usdXafRate);

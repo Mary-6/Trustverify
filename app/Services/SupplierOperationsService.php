@@ -91,7 +91,7 @@ class SupplierOperationsService
         return app(JustAnotherPanelCatalogImporter::class)->syncCurated([
             'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp'],
             'types' => 'Default',
-            'markup' => (float) $this->settings->get('pricing.jap_markup_percent', 24),
+            'markup' => (float) $this->settings->get('pricing.jap_markup_percent', 100),
             'usd_xaf_rate' => 597.85,
             'status' => 'active',
             'per_group' => max(1, (int) $this->settings->get('jap.catalogue_per_group', 2)),
@@ -104,7 +104,8 @@ class SupplierOperationsService
     private function syncTextVerified(): array
     {
         return app(TextVerifiedCatalogImporter::class)->sync([
-            'markup' => (float) $this->settings->get('pricing.textverified_markup_percent', 24),
+            'markup' => (float) $this->settings->get('pricing.textverified_markup_percent', 250),
+            'markup_overrides' => ['whatsapp' => (float) $this->settings->get('pricing.textverified_whatsapp_markup_percent', 200)],
             'usd_xaf_rate' => 597.85,
             'status' => 'active',
         ]);
@@ -113,7 +114,7 @@ class SupplierOperationsService
     private function syncHeroSms(): array
     {
         return app(HeroSmsCatalogImporter::class)->sync([
-            'markup' => (float) $this->settings->get('pricing.herosms_markup_percent', 24),
+            'markup' => (float) $this->settings->get('pricing.herosms_markup_percent', 2300),
             'usd_xaf_rate' => 597.85,
             'status' => 'active',
         ]);

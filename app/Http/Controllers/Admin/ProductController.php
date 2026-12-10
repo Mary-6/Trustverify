@@ -80,7 +80,7 @@ class ProductController extends Controller
         $meta = $product->meta ?? [];
 
         if ($request->boolean('reset')) {
-            $markup = (float) ($meta['markup_percent'] ?? 24);
+            $markup = (float) ($meta['markup_percent'] ?? 100);
             $price = $this->priceFromMarkup($product, $markup);
             abort_if($price === null, 422, 'This product has no supplier cost to calculate from.');
             $meta['price_locked'] = false;
@@ -115,7 +115,7 @@ class ProductController extends Controller
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer', 'exists:products,id'],
             'action' => ['required', 'in:activate,deactivate,markup,reset'],
-            'markup' => ['nullable', 'numeric', 'min:0', 'max:1000', 'required_if:action,markup'],
+            'markup' => ['nullable', 'numeric', 'min:0', 'max:10000', 'required_if:action,markup'],
         ]);
 
         $updated = 0;
@@ -137,7 +137,7 @@ class ProductController extends Controller
                 continue;
             }
 
-            $markup = $data['action'] === 'markup' ? (float) $data['markup'] : (float) ($meta['markup_percent'] ?? 24);
+            $markup = $data['action'] === 'markup' ? (float) $data['markup'] : (float) ($meta['markup_percent'] ?? 100);
             $price = $this->priceFromMarkup($product, $markup);
             if ($price === null) {
                 continue;

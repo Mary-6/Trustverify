@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('payments:sync-fapshi')->everyMinute()->withoutOverlapping();
-        $schedule->command('orders:sync-supplier-status')->everyFiveMinutes()->withoutOverlapping();
+        $schedule->command('orders:sync-supplier-status')->everyMinute()->withoutOverlapping();
         $schedule->command('suppliers:sync-justanotherpanel')->dailyAt('03:15')->withoutOverlapping();
         $schedule->command('suppliers:sync-textverified-products')->dailyAt('03:30')->withoutOverlapping();
         $schedule->command('catalogue:sync-smm-caps')->dailyAt('03:45')->withoutOverlapping();

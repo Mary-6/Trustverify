@@ -8,7 +8,7 @@ use App\Models\SupplierLog;
 use App\Services\SettingsService;
 use Illuminate\Support\Facades\Http;
 
-class HeroSmsSupplierAdapter implements SupplierAdapter
+class HeroSmsSupplierAdapter implements SupplierAdapter, CancelsVerification
 {
     public function name(): string
     {
@@ -108,9 +108,15 @@ class HeroSmsSupplierAdapter implements SupplierAdapter
         $activation = null;
 
         if (isset($data['data']) && is_array($data['data'])) {
-            $activation = isset($data['data']['id']) ? $data['data'] : ($data['data'][0] ?? null);
-        } elseif (isset($data['id'])) {
+            $activation = isset($data['data']['id']) || isset($data['data']['activationId']) ? $data['data'] : ($data['data'][0] ?? null);
+        } elseif (isset($data['id']) || isset($data['activationId'])) {
             $activation = $data;
+        }
+
+        if (is_array($activation)) {
+            $activation['id'] ??= $activation['activationId'] ?? null;
+            $activation['phone'] ??= $activation['phoneNumber'] ?? null;
+            $activation['expiredAt'] ??= $activation['activationEndTime'] ?? null;
         }
 
         if (! is_array($activation) || empty($activation['id'])) {
@@ -137,7 +143,7 @@ class HeroSmsSupplierAdapter implements SupplierAdapter
             $title = (string) (($response->json() ?? [])['title'] ?? '');
             if (str_contains(strtoupper((string) $title), 'NOT_ACTIVE')) {
                 return SupplierResult::success($order->supplier_reference, [
-                    'status' => 'failed',
+                    'status' => 'cancelled',
                     'supplier_status' => $title,
                     'state' => $title,
                 ], 'HeroSMS activation is no longer active.');
@@ -182,10 +188,44 @@ class HeroSmsSupplierAdapter implements SupplierAdapter
             'delivery' => array_filter([
                 'sms_code' => $smsCode,
                 'sms_text' => $smsText,
+                'sms_content' => $smsText,
                 'phone_from' => $data['phoneFrom'] ?? $data['from'] ?? null,
                 'finish_status' => $finishStatus,
             ], fn ($value) => $value !== null && $value !== ''),
         ], 'HeroSMS SMS received.');
+    }
+
+    public function cancelVerification(Order $order): bool
+    {
+        if (! $order->supplier_reference || ! $this->isConfigured()) {
+            return false;
+        }
+
+        $response = Http::timeout($this->timeout())
+            ->withHeaders(['User-Agent' => 'TrustVerifySMS/1.0 (+https://trustverifysms.com)'])
+            ->get($this->handlerUrl(), [
+                'action' => 'setStatus',
+                'id' => (string) $order->supplier_reference,
+                'status' => 8,
+                'api_key' => (string) $this->apiKey(),
+            ]);
+
+        $body = trim($response->body());
+
+        SupplierLog::create([
+            'order_id' => $order->id,
+            'supplier' => $this->name(),
+            'adapter' => $this->name(),
+            'action' => 'activation.cancel',
+            'endpoint' => 'handler_api.php?action=setStatus',
+            'request_payload' => ['id' => (string) $order->supplier_reference, 'status' => 8],
+            'response_payload' => ['raw' => substr($body, 0, 1000)],
+            'http_status' => $response->status(),
+            'status' => $response->successful() ? 'success' : 'failed',
+            'error_message' => $response->successful() ? null : substr($body, 0, 1000),
+        ]);
+
+        return $response->successful() && str_contains(strtoupper($body), 'ACCESS_CANCEL');
     }
 
     public function catalog(): array
@@ -454,12 +494,18 @@ class HeroSmsSupplierAdapter implements SupplierAdapter
 
     private function delivery(array $activation, mixed $service, mixed $country): array
     {
+        $phone = $activation['phone'] ?? null;
+        $phone = $phone === null || $phone === '' ? null : '+'.ltrim((string) $phone, '+');
+        $expiresAt = $activation['expiredAt'] ?? $activation['expirationDate'] ?? null;
+
         return array_filter([
-            'phone_number' => $activation['phone'] ?? null,
+            'number' => $phone,
+            'phone_number' => $phone,
+            'ends_at' => $expiresAt,
             'activation_id' => $activation['id'] ?? null,
             'service' => $service,
             'country_id' => $country,
-            'expired_at' => $activation['expiredAt'] ?? $activation['expirationDate'] ?? null,
+            'expired_at' => $expiresAt,
             'activation_cost' => $activation['activationCost'] ?? null,
         ], fn ($value) => $value !== null && $value !== '');
     }

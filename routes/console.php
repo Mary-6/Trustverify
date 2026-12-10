@@ -24,7 +24,7 @@ Artisan::command('suppliers:import-justanotherpanel {--brands=* : Brands to impo
         'types' => $this->option('types'),
         'markup' => $this->option('markup') !== null && $this->option('markup') !== ''
             ? (float) $this->option('markup')
-            : (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 24),
+            : (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 100),
         'usd_xaf_rate' => (float) $this->option('usd-xaf-rate'),
         'status' => $this->option('status'),
         'limit' => (int) $this->option('limit'),
@@ -110,20 +110,46 @@ Artisan::command('orders:sync-supplier-status {--limit=200 : Maximum open orders
         ->limit($limit)
         ->pluck('id');
 
+    $fulfillment = app(\App\Services\SupplierFulfillmentService::class);
+    $verificationIds = Order::whereIn('id', $ids)->where('type', 'virtual_number')->pluck('id');
+
     foreach ($ids as $orderId) {
+        if ($verificationIds->contains($orderId)) {
+            $order = Order::with('product')->find($orderId);
+            if ($order) {
+                $fulfillment->syncStatus($order);
+            }
+            continue;
+        }
+
         SyncOrderStatus::dispatch($orderId);
     }
 
-    $this->info('Queued supplier status sync for '.$ids->count().' orders.');
+    $refunded = 0;
+    Order::query()
+        ->where('type', 'virtual_number')
+        ->where(fn ($query) => $query->whereNull('supplier_reference')->orWhere('supplier_reference', ''))
+        ->whereIn('status', [Order::STATUS_PENDING, Order::STATUS_PROCESSING])
+        ->where('created_at', '<', now()->subMinutes(15))
+        ->limit($limit)
+        ->get()
+        ->each(function (Order $order) use ($fulfillment, &$refunded) {
+            if ($fulfillment->refundUndeliveredVerification($order, 'No number was assigned.')) {
+                $refunded++;
+            }
+        });
+
+    $this->info('Synced supplier status for '.$ids->count().' orders; refunded '.$refunded.' verifications without a number.');
 })->purpose('Queue supplier status checks for open orders');
 
 Artisan::command('suppliers:sync-textverified-products {--markup= : Retail markup percent (defaults to saved pricing setting)} {--usd-xaf-rate=597.85 : USD to XAF rate} {--status=active : Product status} {--dry-run : Report without writing}', function () {
     $markup = $this->option('markup') !== null
         ? (float) $this->option('markup')
-        : (float) app(SettingsService::class)->get('pricing.textverified_markup_percent', 24);
+        : (float) app(SettingsService::class)->get('pricing.textverified_markup_percent', 250);
 
     $result = app(TextVerifiedCatalogImporter::class)->sync([
         'markup' => $markup,
+        'markup_overrides' => ['whatsapp' => (float) app(SettingsService::class)->get('pricing.textverified_whatsapp_markup_percent', 200)],
         'usd_xaf_rate' => (float) $this->option('usd-xaf-rate'),
         'status' => $this->option('status'),
         'dry_run' => (bool) $this->option('dry-run'),
@@ -144,7 +170,7 @@ Artisan::command('suppliers:sync-textverified-products {--markup= : Retail marku
 Artisan::command('suppliers:sync-herosms {--markup= : Retail markup percent (defaults to saved pricing setting)} {--usd-xaf-rate=597.85 : USD to XAF rate} {--status=active : Product status} {--dry-run : Report without writing}', function () {
     $markup = $this->option('markup') !== null
         ? (float) $this->option('markup')
-        : (float) app(SettingsService::class)->get('pricing.herosms_markup_percent', 24);
+        : (float) app(SettingsService::class)->get('pricing.herosms_markup_percent', 2300);
 
     $result = app(HeroSmsCatalogImporter::class)->sync([
         'markup' => $markup,
@@ -308,7 +334,7 @@ Artisan::command('site:bootstrap {--skip-migrate : Skip database migrations}', f
         $import = $jap->import((JapWhitelist::enabled() ? ['service_ids' => JapWhitelist::ids()] : []) + [
             'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp'],
             'types' => 'Default',
-            'markup' => (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 24),
+            'markup' => (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 100),
             'usd_xaf_rate' => 597.85,
             'status' => 'active',
         ]);
@@ -317,9 +343,10 @@ Artisan::command('site:bootstrap {--skip-migrate : Skip database migrations}', f
         $this->info('Active SMM products already exist ('.$activeSmm.'); skipping JustAnotherPanel import.');
     }
 
-    $textVerifiedMarkup = (float) app(SettingsService::class)->get('pricing.textverified_markup_percent', 24);
+    $textVerifiedMarkup = (float) app(SettingsService::class)->get('pricing.textverified_markup_percent', 250);
     $textVerified = app(TextVerifiedCatalogImporter::class)->sync([
         'markup' => $textVerifiedMarkup,
+        'markup_overrides' => ['whatsapp' => (float) app(SettingsService::class)->get('pricing.textverified_whatsapp_markup_percent', 200)],
         'usd_xaf_rate' => 597.85,
         'status' => 'active',
     ]);
@@ -342,10 +369,45 @@ Artisan::command('site:bootstrap {--skip-migrate : Skip database migrations}', f
     return 0;
 })->purpose('Prepare the live site: migrate, import missing catalogue products and sync suppliers');
 
+Artisan::command('suppliers:verification-reprice {--dry-run : Report without writing}', function () {
+    $settings = app(SettingsService::class);
+    $markups = [
+        'herosms' => (float) $settings->get('pricing.herosms_markup_percent', 2300),
+        'textverified' => (float) $settings->get('pricing.textverified_markup_percent', 250),
+    ];
+    $whatsapp = (float) $settings->get('pricing.textverified_whatsapp_markup_percent', 200);
+    $repriced = 0;
+    $skipped = 0;
+
+    Product::whereIn('supplier', array_keys($markups))
+        ->where('is_active', true)
+        ->whereNotNull('supplier_cost')
+        ->each(function (Product $product) use ($markups, $whatsapp, &$repriced, &$skipped) {
+            $meta = $product->meta ?? [];
+            if (($meta['price_locked'] ?? false) || ($meta['admin_disabled'] ?? false)) {
+                $skipped++;
+
+                return;
+            }
+
+            $markup = $product->supplier === 'textverified' && $product->supplier_product_id === 'whatsapp'
+                ? $whatsapp
+                : $markups[$product->supplier];
+            $price = bcadd(bcmul((string) $product->supplier_cost, (string) (1 + $markup / 100), 4), '0.005', 2);
+
+            if (! $this->option('dry-run')) {
+                $product->forceFill(['price' => $price, 'meta' => array_merge($meta, ['markup_percent' => $markup])])->save();
+            }
+            $repriced++;
+        });
+
+    $this->info(($this->option('dry-run') ? 'Dry run: would reprice ' : 'Repriced ').$repriced.' verification products; skipped '.$skipped.' locked or disabled.');
+})->purpose('Reprice active HeroSMS and TextVerified products from stored supplier cost using the saved markups');
+
 Artisan::command('suppliers:jap-reprice {--markup= : Markup percent (defaults to the saved JAP markup)} {--dry-run : Report without writing}', function () {
     $markup = $this->option('markup') !== null && $this->option('markup') !== ''
         ? (float) $this->option('markup')
-        : (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 24);
+        : (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 100);
     $result = app(JustAnotherPanelCatalogImporter::class)->repriceExisting($markup, (bool) $this->option('dry-run'));
 
     $this->info(($result['dry_run'] ? 'Dry run: would reprice ' : 'Repriced ').$result['repriced'].' active JAP services at '.$result['markup'].'% markup; skipped '.$result['skipped'].'.');

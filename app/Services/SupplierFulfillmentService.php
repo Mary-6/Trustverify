@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\WalletTransaction;
 use App\Notifications\MarketplaceNotification;
+use App\Services\Suppliers\CancelsVerification;
 use App\Services\Suppliers\SupplierManager;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -28,6 +30,10 @@ class SupplierFulfillmentService
         }
 
         if ($order->submitted_at && $order->status === Order::STATUS_PROCESSING) {
+            if ($order->type === 'virtual_number') {
+                $this->refundUndeliveredVerification($order, 'No number was assigned.');
+                return;
+            }
             $this->orders->recordStatus($order, $order->status, 'Submission was already attempted without a reference; manual review is required to avoid duplicate orders.');
             return;
         }
@@ -35,11 +41,19 @@ class SupplierFulfillmentService
         try {
             $adapter = $this->suppliers->adapterFor($product);
         } catch (Throwable $e) {
+            if ($order->type === 'virtual_number') {
+                $this->refundUndeliveredVerification($order, 'No number was available.');
+                return;
+            }
             $this->orders->recordStatus($order, $order->status, 'Fulfillment is temporarily unavailable.');
             return;
         }
 
         if (! $adapter->supports($product)) {
+            if ($order->type === 'virtual_number') {
+                $this->refundUndeliveredVerification($order, 'No number was available.');
+                return;
+            }
             $this->orders->recordStatus($order, $order->status, 'Awaiting manual fulfillment or endpoint configuration.');
             return;
         }
@@ -50,6 +64,10 @@ class SupplierFulfillmentService
         try {
             $result = $adapter->placeOrder($order->fresh('product'));
         } catch (Throwable $e) {
+            if ($order->type === 'virtual_number') {
+                $this->refundUndeliveredVerification($order, 'No number was assigned.');
+                return;
+            }
             $this->orders->recordStatus($order, Order::STATUS_PROCESSING, 'Submission error. The order is being reviewed.');
             return;
         }
@@ -65,6 +83,11 @@ class SupplierFulfillmentService
             ])->save();
             $this->orders->recordStatus($order, $order->status, 'Order accepted for fulfillment.');
             $this->notifyStatus($order, $order->status);
+            return;
+        }
+
+        if ($order->type === 'virtual_number') {
+            $this->refundUndeliveredVerification($order, 'No number was available.');
             return;
         }
 
@@ -98,10 +121,14 @@ class SupplierFulfillmentService
         try {
             $result = $this->suppliers->adapterFor($product)->orderStatus($order);
         } catch (Throwable $e) {
-            return;
+            $result = null;
         }
 
-        if ($result->status !== 'success') {
+        if (! $result || $result->status !== 'success') {
+            $delivery = $order->delivery_data ?? [];
+            if ($this->awaitingCode($order, $delivery) && $this->verificationExpired($order, $delivery)) {
+                $this->refundUndeliveredVerification($order, 'No code arrived before the number expired.');
+            }
             return;
         }
 
@@ -124,6 +151,13 @@ class SupplierFulfillmentService
         $smsReceived = $order->type === 'virtual_number'
             && ! empty($deliveryData['sms_code'])
             && empty($previousDelivery['sms_code']);
+
+        if ($this->awaitingCode($order, $deliveryData)
+            && (in_array($status, [Order::STATUS_FAILED, Order::STATUS_CANCELLED], true) || $this->verificationExpired($order, $deliveryData))) {
+            $order->forceFill(['supplier_status' => $supplierStatus, 'delivery_data' => $deliveryData])->save();
+            $this->refundUndeliveredVerification($order, 'No code arrived before the number expired.');
+            return;
+        }
 
         $changed = $order->status !== $status
             || $order->supplier_status !== $supplierStatus
@@ -167,6 +201,76 @@ class SupplierFulfillmentService
         if ($smsReceived) {
             $this->notifySms($order, $deliveryData);
         }
+    }
+
+    public function refundUndeliveredVerification(Order $order, string $reason): bool
+    {
+        if ($order->type !== 'virtual_number') {
+            return false;
+        }
+
+        if ($order->supplier_reference) {
+            try {
+                $adapter = $order->product ? $this->suppliers->adapterFor($order->product) : null;
+                if ($adapter instanceof CancelsVerification) {
+                    $adapter->cancelVerification($order);
+                }
+            } catch (Throwable) {
+                // The customer refund does not depend on the supplier cancellation.
+            }
+        }
+
+        $refunded = DB::transaction(function () use ($order, $reason) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->first();
+            if (! $locked || $locked->isTerminal() || ! $this->awaitingCode($locked, $locked->delivery_data ?? [])) {
+                return false;
+            }
+
+            $locked->forceFill([
+                'status' => Order::STATUS_REFUNDED,
+                'cancelled_at' => $locked->cancelled_at ?? now(),
+            ])->save();
+
+            $this->wallets->credit($locked->user, $locked->total_price, WalletTransaction::TYPE_REFUND, [
+                'idempotency_key' => 'refund-'.$locked->idempotency_key,
+                'reference' => $locked->order_number,
+                'metadata' => ['order_id' => $locked->id, 'reason' => $reason],
+            ]);
+            $this->orders->recordStatus($locked, Order::STATUS_REFUNDED, $reason.' Refunded to wallet.');
+
+            return true;
+        });
+
+        if ($refunded) {
+            $order->refresh();
+            $this->audit->log('order.refunded', $order, ['reason' => $reason]);
+            $this->notifyStatus($order, Order::STATUS_REFUNDED);
+        }
+
+        return $refunded;
+    }
+
+    private function awaitingCode(Order $order, array $delivery): bool
+    {
+        return $order->type === 'virtual_number'
+            && empty($delivery['sms_code'])
+            && empty($delivery['sms_content']);
+    }
+
+    private function verificationExpired(Order $order, array $delivery): bool
+    {
+        $endsAt = $delivery['ends_at'] ?? $delivery['expired_at'] ?? null;
+        if ($endsAt) {
+            try {
+                return Carbon::parse($endsAt)->addSeconds(30)->isPast();
+            } catch (Throwable) {
+                // Fall back to the submission time.
+            }
+        }
+
+        $started = $order->submitted_at ?? $order->created_at;
+
+        return $started !== null && $started->copy()->addMinutes(25)->isPast();
     }
 
     private function notifyStatus(Order $order, string $status): void

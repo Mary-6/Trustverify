@@ -101,7 +101,7 @@
             <option value="activate">Activate</option>
             <option value="deactivate">Deactivate</option>
         </select>
-        <input type="number" name="markup" id="bulk-markup" step="0.01" min="0" max="1000" placeholder="Margin %, e.g. 24" class="rounded-xl border-slate-300 px-3 py-2 text-sm sm:w-40">
+        <input type="number" name="markup" id="bulk-markup" step="0.01" min="0" max="10000" placeholder="Margin %, e.g. 100" class="rounded-xl border-slate-300 px-3 py-2 text-sm sm:w-40">
         <button class="rounded-xl bg-brand-teal px-4 py-2 text-sm font-extrabold text-brand-navy disabled:opacity-50" id="bulk-submit" disabled>Apply to selected</button>
     </form>
 

@@ -87,10 +87,11 @@
 
     function labelFor(data) {
         const raw = String(data.state || data.status || '').toLowerCase();
+        if (data.status === 'refunded') return 'Refunded';
         if (raw.includes('timedout') || raw.includes('timed_out') || raw.includes('expired')) return 'Expired';
         if (data.status === 'completed') return 'Completed';
         if (data.status === 'cancelled') return 'Cancelled';
-        if (data.status === 'failed' || data.status === 'refunded') return 'Failed';
+        if (data.status === 'failed') return 'Failed';
         if (data.sms_code || data.sms_content) return 'Code Received';
         return 'Waiting for SMS';
     }
@@ -104,7 +105,7 @@
         document.getElementById('verification-state-label').textContent = stateLabel;
         document.getElementById('verification-state-message').textContent = stateLabel === 'Code Received'
             ? 'The verification SMS has been received from the provider.'
-            : stateLabel === 'Completed' ? 'This verification is complete.' : stateLabel === 'Cancelled' ? 'This verification was cancelled.' : stateLabel === 'Expired' ? 'This verification expired before the SMS arrived.' : stateLabel === 'Failed' ? 'The provider could not complete this verification.' : 'Use the number above to request the code, then keep this page open. We are checking the provider automatically.';
+            : stateLabel === 'Completed' ? 'This verification is complete.' : stateLabel === 'Cancelled' ? 'This verification was cancelled.' : stateLabel === 'Refunded' ? 'No code arrived, so the full amount was returned to your balance.' : stateLabel === 'Expired' ? 'This verification expired before the SMS arrived.' : stateLabel === 'Failed' ? 'The provider could not complete this verification.' : 'Use the number above to request the code, then keep this page open. We are checking the provider automatically.';
         if (code) {
             document.getElementById('verification-code').textContent = code;
             document.getElementById('verification-code-box').classList.remove('hidden');
