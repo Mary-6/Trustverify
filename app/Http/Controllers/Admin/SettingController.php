@@ -22,7 +22,7 @@ class SettingController extends Controller
                 'pricing' => [
                     'global_markup_percent' => $settings->get('pricing.global_markup_percent', 30),
                     'global_markup_fixed' => $settings->get('pricing.global_markup_fixed', 0),
-                    'jap_markup_percent' => $settings->get('pricing.jap_markup_percent', 100),
+                    'jap_markup_percent' => $settings->get('pricing.jap_markup_percent', 50),
                     'smm_enabled' => \App\Support\Features::smmEnabled(),
                     'textverified_markup_percent' => $settings->get('pricing.textverified_markup_percent', 250),
                     'textverified_whatsapp_markup_percent' => $settings->get('pricing.textverified_whatsapp_markup_percent', 200),
@@ -30,6 +30,8 @@ class SettingController extends Controller
                 ],
                 'payments' => [
                     'methods' => implode(', ', (array) $settings->get('payments.methods', ['mtn_momo'])),
+                    'min_deposit' => $settings->get('payments.min_deposit', 1000),
+                    'max_deposit' => $settings->get('payments.max_deposit', 5000000),
                 ],
                 'referrals' => [
                     'reward_amount' => $settings->get('referrals.reward_amount', 0),
@@ -38,6 +40,7 @@ class SettingController extends Controller
                     'manual_fulfillment_enabled' => $settings->get('supplier.manual_fulfillment_enabled', true),
                     'textverified_enabled' => $settings->get('supplier.textverified_enabled', true),
                     'herosms_enabled' => $settings->get('supplier.herosms_enabled', true),
+                    'boostify237_enabled' => $settings->get('supplier.boostify237_enabled', true),
                     'justanotherpanel_enabled' => $settings->get('supplier.justanotherpanel_enabled', true),
                 ],
             ],
@@ -60,10 +63,13 @@ class SettingController extends Controller
             'herosms_markup_percent' => ['nullable', 'numeric', 'min:0', 'max:10000'],
             'textverified_whatsapp_markup_percent' => ['nullable', 'numeric', 'min:0', 'max:10000'],
             'payment_methods' => ['nullable', 'string', 'max:500'],
+            'min_deposit' => ['nullable', 'integer', 'min:1'],
+            'max_deposit' => ['nullable', 'integer', 'min:1', 'gte:min_deposit'],
             'referral_reward_amount' => ['nullable', 'numeric', 'min:0'],
             'manual_fulfillment_enabled' => ['nullable', 'boolean'],
             'textverified_enabled' => ['nullable', 'boolean'],
             'herosms_enabled' => ['nullable', 'boolean'],
+            'boostify237_enabled' => ['nullable', 'boolean'],
             'justanotherpanel_enabled' => ['nullable', 'boolean'],
         ]);
 
@@ -75,17 +81,20 @@ class SettingController extends Controller
         $settings->set('pricing.global_markup_percent', $data['global_markup_percent'] ?? 30, 'integer', 'pricing');
         $settings->set('pricing.global_markup_fixed', $data['global_markup_fixed'] ?? 0, 'integer', 'pricing');
         $settings->set('features.smm_enabled', $request->boolean('smm_enabled'), 'boolean', 'features');
-        $settings->set('pricing.jap_markup_percent', $data['jap_markup_percent'] ?? $settings->get('pricing.jap_markup_percent', 100), 'string', 'pricing');
+        $settings->set('pricing.jap_markup_percent', $data['jap_markup_percent'] ?? $settings->get('pricing.jap_markup_percent', 50), 'string', 'pricing');
         $settings->set('pricing.textverified_markup_percent', $data['textverified_markup_percent'] ?? $settings->get('pricing.textverified_markup_percent', 250), 'string', 'pricing');
         $settings->set('pricing.textverified_whatsapp_markup_percent', $data['textverified_whatsapp_markup_percent'] ?? $settings->get('pricing.textverified_whatsapp_markup_percent', 200), 'string', 'pricing');
         $settings->set('pricing.herosms_markup_percent', $data['herosms_markup_percent'] ?? $settings->get('pricing.herosms_markup_percent', 2300), 'string', 'pricing');
 
         $methods = array_values(array_filter(array_map('trim', explode(',', (string) ($data['payment_methods'] ?? '')))));
         $settings->set('payments.methods', $methods, 'json', 'payments');
+        $settings->set('payments.min_deposit', $data['min_deposit'] ?? $settings->get('payments.min_deposit', 1000), 'integer', 'payments');
+        $settings->set('payments.max_deposit', $data['max_deposit'] ?? $settings->get('payments.max_deposit', 5000000), 'integer', 'payments');
         $settings->set('referrals.reward_amount', $data['referral_reward_amount'] ?? 0, 'integer', 'referrals');
         $settings->set('supplier.manual_fulfillment_enabled', $request->boolean('manual_fulfillment_enabled'), 'boolean', 'supplier');
         $settings->set('supplier.textverified_enabled', $request->boolean('textverified_enabled'), 'boolean', 'supplier');
         $settings->set('supplier.herosms_enabled', $request->boolean('herosms_enabled'), 'boolean', 'supplier');
+        $settings->set('supplier.boostify237_enabled', $request->boolean('boostify237_enabled'), 'boolean', 'supplier');
         $settings->set('supplier.justanotherpanel_enabled', $request->boolean('justanotherpanel_enabled'), 'boolean', 'supplier');
 
         return back()->with('status', 'Settings saved.');

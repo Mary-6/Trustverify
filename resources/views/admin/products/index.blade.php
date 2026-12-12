@@ -188,7 +188,7 @@
             </table>
         </div>
     </div>
-    <div>{{ $products->links() }}</div>
+    <div class="overflow-x-auto">{{ $products->links() }}</div>
 </div>
 
 <script>

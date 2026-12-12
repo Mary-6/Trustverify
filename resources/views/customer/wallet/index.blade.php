@@ -28,7 +28,8 @@
                 <input type="hidden" name="return_to" value="{{ $returnTo ?? '' }}">
                 <div>
                     <label class="text-sm font-bold text-brand-text" for="amount">Amount ({{ $wallet->currency }})</label>
-                    <input id="amount" name="amount" type="number" min="100" step="1" value="{{ old('amount') }}" required class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3">
+                    <input id="amount" name="amount" type="number" min="{{ $minDeposit }}" max="{{ $maxDeposit }}" step="1" value="{{ old('amount') }}" placeholder="{{ $minDeposit }}" required aria-describedby="amount-minimum" data-min-message="The minimum deposit amount is {{ number_format($minDeposit) }} XAF." data-max-message="The maximum deposit amount is {{ number_format($maxDeposit) }} XAF." oninput="this.setCustomValidity('')" oninvalid="this.setCustomValidity(this.validity.rangeOverflow ? this.dataset.maxMessage : (this.validity.rangeUnderflow || this.validity.valueMissing ? this.dataset.minMessage : ''))" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3">
+                    <p id="amount-minimum" class="mt-1 text-xs font-bold text-brand-muted">Minimum deposit: {{ number_format($minDeposit) }} XAF · Maximum deposit: {{ number_format($maxDeposit) }} XAF</p>
                     @error('amount')<p class="mt-1 text-sm text-brand-error">{{ $message }}</p>@enderror
                 </div>
 

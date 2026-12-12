@@ -9,9 +9,9 @@
         <p class="mt-1 text-brand-muted">Audit supplier requests and responses for reconciliation.</p>
     </div>
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <form method="GET" class="mb-5 flex gap-2">
-            <input type="text" name="supplier" value="{{ request('supplier') }}" placeholder="Supplier" class="rounded-xl border-slate-300 px-4 py-2 text-sm">
-            <select name="status" class="rounded-xl border-slate-300 px-4 py-2 text-sm">
+        <form method="GET" class="mb-5 flex flex-wrap gap-2">
+            <input type="text" name="supplier" value="{{ request('supplier') }}" placeholder="Supplier" class="min-w-0 flex-1 rounded-xl border-slate-300 px-4 py-2 text-sm sm:flex-none">
+            <select name="status" class="min-w-0 rounded-xl border-slate-300 px-4 py-2 text-sm">
                 <option value="">All statuses</option>
                 @foreach(['success','failed','pending'] as $status)
                     <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>

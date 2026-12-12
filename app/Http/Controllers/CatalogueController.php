@@ -94,7 +94,7 @@ class CatalogueController extends Controller
         $products = ServiceCatalogue::productsForGroup($brand, $group)
             ->map(function (Product $product) {
                 $requiresLink = $product->type === 'smm_service'
-                    && ($product->supplier_adapter ?: $product->supplier) === 'justanotherpanel';
+                    && \App\Support\SmmPanel::isPanel($product->supplier_adapter ?: $product->supplier);
 
                 return [
                     'id' => $product->id,

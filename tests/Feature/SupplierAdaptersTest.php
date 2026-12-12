@@ -327,6 +327,7 @@ class SupplierAdaptersTest extends TestCase
 
     public function test_justanotherpanel_sync_archives_products_removed_from_catalog(): void
     {
+        app(\App\Services\SettingsService::class)->set('smm.panel', 'justanotherpanel', 'string', 'supplier');
         config()->set('justanotherpanel.base_url', 'https://panel.test');
         config()->set('justanotherpanel.endpoint', '/api/v2');
         config()->set('justanotherpanel.api_key', 'jap-key');
@@ -461,6 +462,7 @@ class SupplierAdaptersTest extends TestCase
 
     public function test_justanotherpanel_sync_archives_country_specific_services_still_in_catalog(): void
     {
+        app(\App\Services\SettingsService::class)->set('smm.panel', 'justanotherpanel', 'string', 'supplier');
         config()->set('justanotherpanel.base_url', 'https://panel.test');
         config()->set('justanotherpanel.endpoint', '/api/v2');
         config()->set('justanotherpanel.api_key', 'jap-key');

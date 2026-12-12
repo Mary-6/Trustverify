@@ -27,7 +27,7 @@
             <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div><label class="text-sm font-bold text-brand-text">Global markup %</label><input name="global_markup_percent" type="number" step="0.01" min="0" value="{{ old('global_markup_percent', $settings['pricing']['global_markup_percent']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
                 <div><label class="text-sm font-bold text-brand-text">Global fixed markup</label><input name="global_markup_fixed" type="number" step="0.01" min="0" value="{{ old('global_markup_fixed', $settings['pricing']['global_markup_fixed']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
-                <div><label class="text-sm font-bold text-brand-text">JAP (SMM) markup %</label><input name="jap_markup_percent" type="number" step="0.01" min="0" value="{{ old('jap_markup_percent', $settings['pricing']['jap_markup_percent']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
+                <div><label class="text-sm font-bold text-brand-text">SMM markup %</label><input name="jap_markup_percent" type="number" step="0.01" min="0" value="{{ old('jap_markup_percent', $settings['pricing']['jap_markup_percent']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
                 <div><label class="text-sm font-bold text-brand-text">TextVerified markup %</label><input name="textverified_markup_percent" type="number" step="0.01" min="0" value="{{ old('textverified_markup_percent', $settings['pricing']['textverified_markup_percent']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
                 <div><label class="text-sm font-bold text-brand-text">TextVerified WhatsApp markup %</label><input name="textverified_whatsapp_markup_percent" type="number" step="0.01" min="0" value="{{ old('textverified_whatsapp_markup_percent', $settings['pricing']['textverified_whatsapp_markup_percent']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
                 <div><label class="text-sm font-bold text-brand-text">HeroSMS markup %</label><input name="herosms_markup_percent" type="number" step="0.01" min="0" value="{{ old('herosms_markup_percent', $settings['pricing']['herosms_markup_percent']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
@@ -50,6 +50,19 @@
                 <input name="payment_methods" value="{{ old('payment_methods', $settings['payments']['methods']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" placeholder="mtn_momo">
                 <p class="mt-2 text-xs text-brand-muted">Only <code>mtn_momo</code> is active while other methods are coming soon. Gateway credentials remain environment variables.</p>
             </div>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="text-sm font-bold text-brand-text" for="min_deposit">Minimum deposit (XAF)</label>
+                    <input id="min_deposit" name="min_deposit" type="number" step="1" min="1" value="{{ old('min_deposit', $settings['payments']['min_deposit']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3">
+                    @error('min_deposit')<p class="mt-1 text-sm text-brand-error">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="text-sm font-bold text-brand-text" for="max_deposit">Maximum deposit (XAF)</label>
+                    <input id="max_deposit" name="max_deposit" type="number" step="1" min="1" value="{{ old('max_deposit', $settings['payments']['max_deposit']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3">
+                    @error('max_deposit')<p class="mt-1 text-sm text-brand-error">{{ $message }}</p>@enderror
+                </div>
+                <p class="text-xs text-brand-muted sm:col-span-2">Each deposit must be between these amounts, for every payment method.</p>
+            </div>
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-6">
@@ -65,6 +78,7 @@
             <h2 class="font-extrabold text-brand-navy">Supplier</h2>
             <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <label class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 text-sm font-semibold"><input type="checkbox" name="manual_fulfillment_enabled" value="1" {{ old('manual_fulfillment_enabled', $settings['supplier']['manual_fulfillment_enabled']) ? 'checked' : '' }} class="rounded text-brand-teal"> Manual fulfillment</label>
+                <label class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 text-sm font-semibold"><input type="checkbox" name="boostify237_enabled" value="1" {{ old('boostify237_enabled', $settings['supplier']['boostify237_enabled']) ? 'checked' : '' }} class="rounded text-brand-teal"> Boostify237 (SMM)</label>
                 <label class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 text-sm font-semibold"><input type="checkbox" name="justanotherpanel_enabled" value="1" {{ old('justanotherpanel_enabled', $settings['supplier']['justanotherpanel_enabled']) ? 'checked' : '' }} class="rounded text-brand-teal"> JustAnotherPanel</label>
                 <label class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 text-sm font-semibold"><input type="checkbox" name="textverified_enabled" value="1" {{ old('textverified_enabled', $settings['supplier']['textverified_enabled']) ? 'checked' : '' }} class="rounded text-brand-teal"> TextVerified</label>
                 <label class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 text-sm font-semibold"><input type="checkbox" name="herosms_enabled" value="1" {{ old('herosms_enabled', $settings['supplier']['herosms_enabled']) ? 'checked' : '' }} class="rounded text-brand-teal"> HeroSMS</label>

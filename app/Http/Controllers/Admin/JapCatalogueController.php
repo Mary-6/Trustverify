@@ -18,7 +18,7 @@ class JapCatalogueController extends Controller
     {
         $approved = $this->decisionIds($settings, 'jap.approved_service_ids');
         $rejected = $this->decisionIds($settings, 'jap.rejected_service_ids');
-        $markup = (float) $settings->get('pricing.jap_markup_percent', 100);
+        $markup = (float) $settings->get('pricing.jap_markup_percent', 50);
 
         $candidates = $importer->candidates([
             'brands' => array_keys(ServiceCatalogue::brands()),
@@ -88,7 +88,7 @@ class JapCatalogueController extends Controller
 
         $ids = array_values(array_unique(array_filter(array_map('strval', $data['service_ids']))));
         $action = (string) $data['action'];
-        $markup = (float) $settings->get('pricing.jap_markup_percent', 100);
+        $markup = (float) $settings->get('pricing.jap_markup_percent', 50);
 
         if ($action === 'import') {
             $result = $importer->import([
@@ -102,27 +102,27 @@ class JapCatalogueController extends Controller
             ]);
             $this->rememberDecision($settings, $ids, 'approved');
 
-            return back()->with('status', 'Imported '.($result['imported'] ?? 0).' JAP service'.(($result['imported'] ?? 0) === 1 ? '' : 's').'.');
+            return back()->with('status', 'Imported '.($result['imported'] ?? 0).' SMM service'.(($result['imported'] ?? 0) === 1 ? '' : 's').'.');
         }
 
         if ($action === 'approve') {
             $this->rememberDecision($settings, $ids, 'approved');
 
-            return back()->with('status', 'Approved '.count($ids).' JAP service'.(count($ids) === 1 ? '' : 's').'.');
+            return back()->with('status', 'Approved '.count($ids).' SMM service'.(count($ids) === 1 ? '' : 's').'.');
         }
 
         $this->rememberDecision($settings, $ids, 'rejected');
         if (JapWhitelist::enabled()) {
             $removed = $importer->removeServiceIds($ids);
 
-            return back()->with('status', 'Rejected '.count($ids).' JAP service'.(count($ids) === 1 ? '' : 's').'; deleted '.$removed['deleted'].' product'.($removed['deleted'] === 1 ? '' : 's').', kept '.$removed['retained_with_orders'].' archived for order history.');
+            return back()->with('status', 'Rejected '.count($ids).' SMM service'.(count($ids) === 1 ? '' : 's').'; deleted '.$removed['deleted'].' product'.($removed['deleted'] === 1 ? '' : 's').', kept '.$removed['retained_with_orders'].' archived for order history.');
         }
-        $archived = Product::where('supplier_adapter', 'justanotherpanel')
+        $archived = Product::where('supplier_adapter', \App\Support\SmmPanel::active())
             ->whereIn('supplier_product_id', $ids)
             ->where(fn ($query) => $query->where('is_active', true)->orWhere('status', '!=', 'archived'))
             ->update(['is_active' => false, 'status' => 'archived']);
 
-        return back()->with('status', 'Rejected '.count($ids).' JAP service'.(count($ids) === 1 ? '' : 's').'; archived '.$archived.' existing product'.($archived === 1 ? '' : 's').'.');
+        return back()->with('status', 'Rejected '.count($ids).' SMM service'.(count($ids) === 1 ? '' : 's').'; archived '.$archived.' existing product'.($archived === 1 ? '' : 's').'.');
     }
 
     private function paginator($rows, Request $request): LengthAwarePaginator

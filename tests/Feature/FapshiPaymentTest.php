@@ -251,4 +251,82 @@ class FapshiPaymentTest extends TestCase
 
         $this->assertSame(0, WalletTransaction::count());
     }
+
+    public function test_deposit_below_minimum_is_rejected_before_payment_starts(): void
+    {
+        $this->configureFapshi();
+        Http::fake();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get(route('dashboard.wallet.index'))->assertOk()
+            ->assertSee('Minimum deposit: 1,000 XAF')
+            ->assertSee('Maximum deposit: 5,000,000 XAF');
+
+        $this->actingAs($user)->from(route('dashboard.wallet.index'))->post(route('dashboard.wallet.deposit'), [
+            'amount' => 999,
+            'method' => 'mtn_momo',
+            'idempotency_key' => 'deposit-min-1',
+        ])->assertRedirect(route('dashboard.wallet.index'))->assertSessionHasErrors(['amount' => 'The minimum deposit amount is 1,000 XAF.']);
+
+        Http::assertNothingSent();
+        $this->assertSame(0, Payment::count());
+    }
+
+    public function test_deposit_above_maximum_is_rejected_before_payment_starts(): void
+    {
+        $this->configureFapshi();
+        Http::fake();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('dashboard.wallet.deposit'), [
+            'amount' => 5000001,
+            'method' => 'mtn_momo',
+            'idempotency_key' => 'deposit-max-1',
+        ])->assertSessionHasErrors(['amount' => 'The maximum deposit amount is 5,000,000 XAF.']);
+
+        Http::assertNothingSent();
+        $this->assertSame(0, Payment::count());
+    }
+
+    public function test_deposit_limits_send_exact_amount_to_gateway(): void
+    {
+        $this->configureFapshi();
+        Http::fake([
+            'https://fapshi.test/initiate-pay' => Http::response(['link' => 'https://fapshi.test/pay/min', 'transId' => 'TRXMIN'], 200),
+        ]);
+        $user = User::factory()->create();
+
+        foreach ([1000, 5000000] as $i => $amount) {
+            $this->actingAs($user)->post(route('dashboard.wallet.deposit'), [
+                'amount' => $amount,
+                'method' => 'mtn_momo',
+                'idempotency_key' => 'deposit-limit-'.$i,
+            ])->assertRedirect('https://fapshi.test/pay/min');
+
+            Http::assertSent(fn ($request) => $request['amount'] === $amount);
+        }
+
+        $this->assertSame(['1000.00', '5000000.00'], Payment::orderBy('id')->pluck('amount')->all());
+    }
+
+    public function test_admin_can_change_deposit_limits(): void
+    {
+        $this->configureFapshi();
+        Http::fake();
+        app(\App\Services\SettingsService::class)->set('payments.min_deposit', 2000, 'integer', 'payments');
+        app(\App\Services\SettingsService::class)->set('payments.max_deposit', 10000, 'integer', 'payments');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get(route('dashboard.wallet.index'))->assertSee('Minimum deposit: 2,000 XAF')->assertSee('Maximum deposit: 10,000 XAF');
+        $this->actingAs($user)->post(route('dashboard.wallet.deposit'), [
+            'amount' => 1500,
+            'method' => 'mtn_momo',
+        ])->assertSessionHasErrors(['amount' => 'The minimum deposit amount is 2,000 XAF.']);
+        $this->actingAs($user)->post(route('dashboard.wallet.deposit'), [
+            'amount' => 10001,
+            'method' => 'mtn_momo',
+        ])->assertSessionHasErrors(['amount' => 'The maximum deposit amount is 10,000 XAF.']);
+
+        Http::assertNothingSent();
+    }
 }

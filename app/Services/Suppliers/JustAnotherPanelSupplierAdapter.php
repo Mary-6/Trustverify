@@ -15,9 +15,29 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
         return 'justanotherpanel';
     }
 
+    public function label(): string
+    {
+        return 'JustAnotherPanel';
+    }
+
+    public function xafPerRateUnit(float $usdXafRate): float
+    {
+        return $usdXafRate;
+    }
+
+    protected function configKey(): string
+    {
+        return 'justanotherpanel';
+    }
+
+    protected function idempotencyPrefix(): string
+    {
+        return 'tvsjap';
+    }
+
     public function supports(Product $product): bool
     {
-        $forPanel = ($product->supplier === 'justanotherpanel' || $product->supplier_adapter === 'justanotherpanel')
+        $forPanel = ($product->supplier === $this->name() || $product->supplier_adapter === $this->name())
             && $product->type === 'smm_service'
             && ! empty($product->supplier_product_id);
 
@@ -26,9 +46,9 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
 
     public function isConfigured(): bool
     {
-        return ! empty(config('justanotherpanel.api_key'))
-            && ! empty(config('justanotherpanel.base_url'))
-            && $this->settingEnabled('justanotherpanel');
+        return ! empty(config($this->configKey().'.api_key'))
+            && ! empty(config($this->configKey().'.base_url'))
+            && $this->settingEnabled($this->name());
     }
 
     public function placeOrder(Order $order): SupplierResult
@@ -38,11 +58,11 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
         $service = (int) ($product?->supplier_product_id ?? 0);
 
         if ($link === '') {
-            return SupplierResult::failed('A target link is required before submitting to JustAnotherPanel.', true);
+            return SupplierResult::failed('A target link is required before submitting to '.$this->label().'.', true);
         }
 
         if (! $service) {
-            return SupplierResult::failed('JustAnotherPanel service ID is not configured for this product.', true);
+            return SupplierResult::failed($this->label().' service ID is not configured for this product.', true);
         }
 
         $params = [
@@ -54,7 +74,7 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
 
         $response = $this->call('add', $params, $order->id, 'order.create');
         if (! $response->successful()) {
-            return SupplierResult::failed('JustAnotherPanel request failed.', $response->clientError(), ['http_status' => $response->status()]);
+            return SupplierResult::failed($this->label().' request failed.', $response->clientError(), ['http_status' => $response->status()]);
         }
 
         $data = $response->json() ?? [];
@@ -64,7 +84,7 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
 
         $reference = $data['order'] ?? $data['id'] ?? null;
         if (! $reference) {
-            return SupplierResult::failed('JustAnotherPanel response did not include an order ID.', false);
+            return SupplierResult::failed($this->label().' response did not include an order ID.', false);
         }
 
         return SupplierResult::success((string) $reference, [
@@ -75,18 +95,18 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
                 'service_id' => $service,
                 'quantity' => (int) $order->quantity,
             ], fn ($value) => $value !== null && $value !== ''),
-        ], 'JustAnotherPanel accepted the order.');
+        ], $this->label().' accepted the order.');
     }
 
     public function orderStatus(Order $order): SupplierResult
     {
         if (! $order->supplier_reference) {
-            return SupplierResult::unavailable('JustAnotherPanel supplier reference is missing.');
+            return SupplierResult::unavailable($this->label().' supplier reference is missing.');
         }
 
         $response = $this->call('status', ['order' => $order->supplier_reference], $order->id, 'order.status');
         if (! $response->successful()) {
-            return SupplierResult::failed('JustAnotherPanel status request failed.', false, ['http_status' => $response->status()]);
+            return SupplierResult::failed($this->label().' status request failed.', false, ['http_status' => $response->status()]);
         }
 
         $data = $response->json() ?? [];
@@ -114,7 +134,7 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
                 'currency' => $statusData['currency'] ?? null,
                 'status' => $remote !== '' ? $remote : null,
             ], fn ($value) => $value !== null && $value !== ''),
-        ], 'JustAnotherPanel status retrieved.');
+        ], $this->label().' status retrieved.');
     }
 
     public function canRefill(Product $product): bool
@@ -130,12 +150,12 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
     public function requestRefill(Order $order): SupplierResult
     {
         if (! $order->supplier_reference) {
-            return SupplierResult::unavailable('JustAnotherPanel supplier reference is missing.');
+            return SupplierResult::unavailable($this->label().' supplier reference is missing.');
         }
 
         $response = $this->call('refill', ['order' => $order->supplier_reference], $order->id, 'order.refill');
         if (! $response->successful()) {
-            return SupplierResult::failed('JustAnotherPanel refill request failed.', false, ['http_status' => $response->status()]);
+            return SupplierResult::failed($this->label().' refill request failed.', false, ['http_status' => $response->status()]);
         }
 
         return $this->parseRefill($response->json() ?? [], $order);
@@ -144,12 +164,12 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
     public function cancelOrder(Order $order): SupplierResult
     {
         if (! $order->supplier_reference) {
-            return SupplierResult::unavailable('JustAnotherPanel supplier reference is missing.');
+            return SupplierResult::unavailable($this->label().' supplier reference is missing.');
         }
 
         $response = $this->call('cancel', ['orders' => $order->supplier_reference], $order->id, 'order.cancel');
         if (! $response->successful()) {
-            return SupplierResult::failed('JustAnotherPanel cancel request failed.', false, ['http_status' => $response->status()]);
+            return SupplierResult::failed($this->label().' cancel request failed.', false, ['http_status' => $response->status()]);
         }
 
         return $this->parseCancel($response->json() ?? [], $order);
@@ -193,11 +213,11 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
     private function call(string $action, array $params = [], ?int $orderId = null, string $logAction = 'request')
     {
         $started = microtime(true);
-        $payload = ['key' => (string) config('justanotherpanel.api_key'), 'action' => $action] + $params;
-        $url = $this->url((string) config('justanotherpanel.endpoint', '/api/v2'));
+        $payload = ['key' => (string) config($this->configKey().'.api_key'), 'action' => $action] + $params;
+        $url = $this->url((string) config($this->configKey().'.endpoint', '/api/v2'));
 
         $response = Http::acceptJson()
-            ->timeout((int) config('justanotherpanel.timeout', 30))
+            ->timeout((int) config($this->configKey().'.timeout', 30))
             ->post($url, $payload);
 
         SupplierLog::create([
@@ -228,12 +248,12 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
             return $endpoint;
         }
 
-        return rtrim((string) config('justanotherpanel.base_url'), '/').'/'.ltrim($endpoint, '/');
+        return rtrim((string) config($this->configKey().'.base_url'), '/').'/'.ltrim($endpoint, '/');
     }
 
     private function supplierIdempotencyKey(Order $order): string
     {
-        return 'tvsjap'.str_pad((string) $order->id, 12, '0', STR_PAD_LEFT);
+        return $this->idempotencyPrefix().str_pad((string) $order->id, 12, '0', STR_PAD_LEFT);
     }
 
     private function mapStatus(string $status): string
@@ -275,7 +295,7 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
         }
 
         if ($refill === null) {
-            return SupplierResult::failed('JustAnotherPanel did not return a refill ID.', false, ['supplier_response' => $data]);
+            return SupplierResult::failed($this->label().' did not return a refill ID.', false, ['supplier_response' => $data]);
         }
 
         return SupplierResult::success((string) $refill, [
@@ -290,7 +310,7 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
         $row = $this->cancelRow($data, $order);
 
         if ($row === null) {
-            return SupplierResult::failed('JustAnotherPanel did not confirm cancellation.', false, ['supplier_response' => $data]);
+            return SupplierResult::failed($this->label().' did not confirm cancellation.', false, ['supplier_response' => $data]);
         }
 
         if (isset($row['error'])) {
@@ -301,7 +321,7 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
         $confirmed = $this->truthy($cancel) || (is_string($cancel) && stripos($cancel, 'cancel') !== false);
 
         if (! $confirmed) {
-            return SupplierResult::failed('JustAnotherPanel did not confirm cancellation.', false, ['supplier_response' => $data]);
+            return SupplierResult::failed($this->label().' did not confirm cancellation.', false, ['supplier_response' => $data]);
         }
 
         return SupplierResult::success($order->supplier_reference, [
@@ -351,7 +371,7 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
 
     private function redact(string $value): string
     {
-        $key = (string) config('justanotherpanel.api_key');
+        $key = (string) config($this->configKey().'.api_key');
 
         return $key === '' ? $value : str_replace($key, '***', $value);
     }

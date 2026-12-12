@@ -27,6 +27,7 @@ class SupplierStatusService
     private function definitions(): array
     {
         return [
+            ['key' => 'boostify237', 'label' => 'Boostify237', 'type' => 'SMM', 'enabled_default' => true],
             ['key' => 'justanotherpanel', 'label' => 'JustAnotherPanel', 'type' => 'SMM', 'enabled_default' => true],
             ['key' => 'textverified', 'label' => 'TextVerified', 'type' => 'Verification', 'enabled_default' => true],
             ['key' => 'herosms', 'label' => 'HeroSMS', 'type' => 'Verification', 'enabled_default' => true],

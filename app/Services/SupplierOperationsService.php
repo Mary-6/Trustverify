@@ -69,7 +69,7 @@ class SupplierOperationsService
 
         try {
             $result = match ($provider) {
-                'justanotherpanel' => $this->syncJustAnotherPanel(),
+                'justanotherpanel', 'boostify237' => $this->syncJustAnotherPanel(),
                 'textverified' => $this->syncTextVerified(),
                 'herosms' => $this->syncHeroSms(),
                 default => ['error' => 'unsupported_supplier'],
@@ -91,7 +91,7 @@ class SupplierOperationsService
         return app(JustAnotherPanelCatalogImporter::class)->syncCurated([
             'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp'],
             'types' => 'Default',
-            'markup' => (float) $this->settings->get('pricing.jap_markup_percent', 100),
+            'markup' => (float) $this->settings->get('pricing.jap_markup_percent', 50),
             'usd_xaf_rate' => 597.85,
             'status' => 'active',
             'per_group' => max(1, (int) $this->settings->get('jap.catalogue_per_group', 2)),

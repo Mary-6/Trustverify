@@ -20,7 +20,7 @@ class JustAnotherPanelCatalogImporter
         $brands = $this->requestedBrands((array) ($options['brands'] ?? []));
         $types = array_values(array_filter(array_map('trim', explode(',', (string) ($options['types'] ?? 'Default')))));
         $markup = (float) ($options['markup'] ?? 10);
-        $usdXafRate = (float) ($options['usd_xaf_rate'] ?? 597.85);
+        $usdXafRate = $this->adapter->xafPerRateUnit((float) ($options['usd_xaf_rate'] ?? 597.85));
         $statusOption = $options['status'] ?? 'active';
         $status = in_array($statusOption, ['active', 'draft', 'inactive', 'archived'], true) ? $statusOption : 'draft';
         $limit = max(0, (int) ($options['limit'] ?? 0));
@@ -72,7 +72,7 @@ class JustAnotherPanelCatalogImporter
 
             $displayName = $this->cleanName($supplierName);
             if ($displayName === '') {
-                $displayName = 'JustAnotherPanel Service '.$serviceId;
+                $displayName = 'SMM Service '.$serviceId;
             }
 
             $price = $this->convertRate($rate, 1 + ($markup / 100), $usdXafRate);
@@ -115,13 +115,13 @@ class JustAnotherPanelCatalogImporter
                 [
                     'name' => $brand['label'],
                     'type' => 'smm_service',
-                    'description' => 'JustAnotherPanel '.$brand['label'].' SMM services.',
+                    'description' => $brand['label'].' SMM services.',
                     'sort_order' => $brand['sort_order'],
                     'is_active' => true,
                 ]
             );
 
-            $existing = Product::where('supplier_adapter', 'justanotherpanel')
+            $existing = Product::where('supplier_adapter', $this->adapter->name())
                 ->where('supplier_product_id', (string) $serviceId)
                 ->first();
 
@@ -131,7 +131,7 @@ class JustAnotherPanelCatalogImporter
 
             Product::updateOrCreate(
                 [
-                    'supplier_adapter' => 'justanotherpanel',
+                    'supplier_adapter' => $this->adapter->name(),
                     'supplier_product_id' => (string) $serviceId,
                 ],
                 [
@@ -144,9 +144,9 @@ class JustAnotherPanelCatalogImporter
                     'price' => ($preserveDisabled || ($existingMeta['price_locked'] ?? false)) && $existing ? $existing->price : $price,
                     'currency' => 'XAF',
                     'supplier_cost' => $supplierCost,
-                    'supplier' => 'justanotherpanel',
+                    'supplier' => $this->adapter->name(),
                     'supplier_product_id' => (string) $serviceId,
-                    'supplier_adapter' => 'justanotherpanel',
+                    'supplier_adapter' => $this->adapter->name(),
                     'meta' => [
                         'pricing_unit' => 'per_1000',
                         'supplier_service_name' => $supplierName,
@@ -208,7 +208,7 @@ class JustAnotherPanelCatalogImporter
             ->flip();
 
         $products = Product::query()
-            ->where('supplier_adapter', 'justanotherpanel')
+            ->where('supplier_adapter', $this->adapter->name())
             ->whereNotNull('supplier_product_id')
             ->get(['id', 'supplier_product_id', 'status', 'is_active', 'name', 'summary', 'description', 'type', 'meta']);
 
@@ -242,14 +242,14 @@ class JustAnotherPanelCatalogImporter
         $brands = $this->requestedBrands((array) ($options['brands'] ?? []));
         $types = array_values(array_filter(array_map('trim', explode(',', (string) ($options['types'] ?? 'Default')))));
         $markup = (float) ($options['markup'] ?? 10);
-        $usdXafRate = (float) ($options['usd_xaf_rate'] ?? 597.85);
+        $usdXafRate = $this->adapter->xafPerRateUnit((float) ($options['usd_xaf_rate'] ?? 597.85));
         $catalog = $catalog ?? $this->adapter->catalog();
 
         if ($catalog === []) {
             return [];
         }
 
-        $existing = Product::where('supplier_adapter', 'justanotherpanel')
+        $existing = Product::where('supplier_adapter', $this->adapter->name())
             ->whereNotNull('supplier_product_id')
             ->get(['id', 'supplier_product_id', 'name', 'status', 'is_active', 'meta'])
             ->keyBy(fn (Product $product) => (string) $product->supplier_product_id);
@@ -278,7 +278,7 @@ class JustAnotherPanelCatalogImporter
 
             $displayName = $this->cleanName($supplierName);
             if ($displayName === '') {
-                $displayName = 'JustAnotherPanel Service '.$serviceId;
+                $displayName = 'SMM Service '.$serviceId;
             }
 
             $group = ServiceCatalogue::groupForServiceName($brandKey, $displayName.' '.(string) ($service['category'] ?? ''));
@@ -413,7 +413,7 @@ class JustAnotherPanelCatalogImporter
         $perGroup = max(1, (int) ($options['per_group'] ?? 2));
         $dryRun = (bool) ($options['dry_run'] ?? false);
         $products = Product::with('category')
-            ->where('supplier_adapter', 'justanotherpanel')
+            ->where('supplier_adapter', $this->adapter->name())
             ->where('type', 'smm_service')
             ->whereNotNull('supplier_product_id')
             ->get();
@@ -460,7 +460,7 @@ class JustAnotherPanelCatalogImporter
         $selected = $this->selectServiceIds($rows, $perGroup, [], []);
         $archived = 0;
         if (! $dryRun && $selected !== []) {
-            $archived = Product::where('supplier_adapter', 'justanotherpanel')
+            $archived = Product::where('supplier_adapter', $this->adapter->name())
                 ->whereNotNull('supplier_product_id')
                 ->whereNotIn('supplier_product_id', $selected)
                 ->where(fn ($query) => $query->where('is_active', true)->orWhere('status', '!=', 'archived'))
@@ -469,7 +469,7 @@ class JustAnotherPanelCatalogImporter
 
         $activated = 0;
         if (! $dryRun && ($options['activate_selected'] ?? false) && $selected !== []) {
-            $activated = Product::where('supplier_adapter', 'justanotherpanel')
+            $activated = Product::where('supplier_adapter', $this->adapter->name())
                 ->whereIn('supplier_product_id', $selected)
                 ->where(fn ($query) => $query->where('is_active', false)->orWhere('status', '!=', 'active'))
                 ->get()
@@ -680,8 +680,8 @@ class JustAnotherPanelCatalogImporter
     private function japProducts()
     {
         return Product::query()->where(fn ($query) => $query
-            ->where('supplier_adapter', 'justanotherpanel')
-            ->orWhere('supplier', 'justanotherpanel'));
+            ->where('supplier_adapter', $this->adapter->name())
+            ->orWhere('supplier', $this->adapter->name()));
     }
 
     private function archiveUnselectedProducts(array $selectedIds): int
@@ -691,7 +691,7 @@ class JustAnotherPanelCatalogImporter
             return 0;
         }
 
-        return Product::where('supplier_adapter', 'justanotherpanel')
+        return Product::where('supplier_adapter', $this->adapter->name())
             ->whereNotNull('supplier_product_id')
             ->whereNotIn('supplier_product_id', $selected)
             ->where(fn ($query) => $query->where('is_active', true)->orWhere('status', '!=', 'archived'))
@@ -762,7 +762,7 @@ class JustAnotherPanelCatalogImporter
         $repriced = 0;
         $skipped = 0;
 
-        Product::where('supplier_adapter', 'justanotherpanel')
+        Product::where('supplier_adapter', $this->adapter->name())
             ->where('is_active', true)
             ->get()
             ->each(function (Product $product) use ($markup, $multiplier, $dryRun, &$repriced, &$skipped) {

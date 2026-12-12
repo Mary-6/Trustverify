@@ -9,9 +9,9 @@
             <h1 class="text-3xl font-extrabold text-brand-navy">Orders</h1>
             <p class="mt-1 text-brand-muted">Review, retry, cancel or reconcile marketplace orders.</p>
         </div>
-        <form method="GET" class="flex gap-2">
-            <input type="text" name="q" value="{{ request('q') }}" placeholder="Search order/reference" class="rounded-xl border-slate-300 px-4 py-2 text-sm">
-            <select name="status" class="rounded-xl border-slate-300 px-4 py-2 text-sm">
+        <form method="GET" class="flex flex-wrap gap-2">
+            <input type="text" name="q" value="{{ request('q') }}" placeholder="Search order/reference" class="min-w-0 flex-1 rounded-xl border-slate-300 px-4 py-2 text-sm sm:flex-none">
+            <select name="status" class="min-w-0 rounded-xl border-slate-300 px-4 py-2 text-sm">
                 <option value="">All statuses</option>
                 @foreach(['pending','processing','submitted','completed','failed','cancelled','refunded'] as $status)
                     <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>

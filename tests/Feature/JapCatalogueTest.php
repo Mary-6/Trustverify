@@ -18,6 +18,14 @@ class JapCatalogueTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        app(SettingsService::class)->set('smm.panel', 'justanotherpanel', 'string', 'supplier');
+        app(SettingsService::class)->set('jap.catalogue_per_group', 2, 'integer', 'supplier');
+    }
+
     public function test_curated_sync_selects_quality_pairs_and_archives_unselected_without_deleting_orders(): void
     {
         $this->configureJap();

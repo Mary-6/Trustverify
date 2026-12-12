@@ -122,7 +122,7 @@ class Product extends Model
             if (preg_match('/^imported from\b/i', $line) || preg_match('/^(brand|service type|retail basis|minimum order|max(?:imum)? order|drip-feed|refill|cancel|start time|speed|supplier mode|supplier category|supplier rate|supplier)\s*:/i', $line)) {
                 continue;
             }
-            if (preg_match('/(justanotherpanel|textverified|herosms|faussms)/i', $line)) {
+            if (preg_match('/(justanotherpanel|boostify237|textverified|herosms|faussms)/i', $line)) {
                 continue;
             }
             $safe[] = $line;

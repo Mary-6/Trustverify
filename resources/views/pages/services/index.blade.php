@@ -373,7 +373,7 @@
 
                 <div class="mt-6">
                     <h2 class="text-2xl font-extrabold text-brand-navy">{{ $selectedBrand['label'] }} services</h2>
-                    <p class="mt-1 text-sm text-brand-muted">Choose a category. Only categories with verified JAP services are shown.</p>
+                    <p class="mt-1 text-sm text-brand-muted">Choose a category. Only categories with verified services are shown.</p>
                 </div>
 
                 <div class="mt-5 flex flex-wrap gap-2">

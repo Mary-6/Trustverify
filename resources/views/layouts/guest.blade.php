@@ -49,6 +49,5 @@
                 {{ $slot }}
             </div>
         </div>
-    @include('partials.live-chat')
     </body>
 </html>

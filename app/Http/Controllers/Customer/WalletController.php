@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Services\Payments\FapshiGateway;
 use App\Services\Payments\FapshiPaymentConfirmer;
+use App\Services\SettingsService;
 use App\Services\WalletService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -32,6 +33,8 @@ class WalletController extends Controller
             'paymentMethods' => $this->paymentMethodOptions(),
             'returnTo' => $this->safeReturnTo($request->query('return_to')),
             'depositKey' => (string) Str::uuid(),
+            'minDeposit' => $this->minimumDeposit(),
+            'maxDeposit' => $this->maximumDeposit(),
         ]);
     }
 
@@ -54,12 +57,20 @@ class WalletController extends Controller
 
     public function deposit(Request $request, FapshiGateway $fapshi)
     {
+        $minDeposit = $this->minimumDeposit();
+        $maxDeposit = $this->maximumDeposit();
+        $minMessage = 'The minimum deposit amount is '.number_format($minDeposit).' XAF.';
+        $maxMessage = 'The maximum deposit amount is '.number_format($maxDeposit).' XAF.';
         $data = $request->validate([
-            'amount' => ['required', 'integer', 'min:100', 'max:100000000'],
+            'amount' => ['required', 'integer', 'min:'.$minDeposit, 'max:'.$maxDeposit],
             'method' => ['required', 'string', Rule::in($this->enabledPaymentMethods())],
             'phone' => ['nullable', 'string', 'max:30'],
             'return_to' => ['nullable', 'string', 'max:2048'],
             'idempotency_key' => ['nullable', 'string', 'max:80'],
+        ], [
+            'amount.min' => $minMessage,
+            'amount.required' => $minMessage,
+            'amount.max' => $maxMessage,
         ]);
 
         $user = $request->user();
@@ -141,6 +152,16 @@ class WalletController extends Controller
         return $returnTo
             ? route('dashboard.wallet.index', ['return_to' => $returnTo])
             : route('dashboard.wallet.index');
+    }
+
+    public static function minimumDeposit(): int
+    {
+        return max(1, (int) app(SettingsService::class)->get('payments.min_deposit', 1000));
+    }
+
+    public static function maximumDeposit(): int
+    {
+        return max(self::minimumDeposit(), (int) app(SettingsService::class)->get('payments.max_deposit', 5000000));
     }
 
     private function enabledPaymentMethods(): array

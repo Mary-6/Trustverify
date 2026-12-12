@@ -16,7 +16,7 @@ class SupplierController extends Controller
 
     public function test(Request $request, string $provider, SupplierOperationsService $operations)
     {
-        abort_unless(in_array($provider, ['justanotherpanel', 'textverified', 'herosms'], true), 404);
+        abort_unless(in_array($provider, ['boostify237', 'justanotherpanel', 'textverified', 'herosms'], true), 404);
 
         $result = $operations->test($provider);
 
@@ -29,7 +29,7 @@ class SupplierController extends Controller
 
     public function sync(Request $request, string $provider, SupplierOperationsService $operations)
     {
-        abort_unless(in_array($provider, ['justanotherpanel', 'textverified', 'herosms'], true), 404);
+        abort_unless(in_array($provider, ['boostify237', 'justanotherpanel', 'textverified', 'herosms'], true), 404);
 
         $result = $operations->sync($provider);
         $message = $result['error'] ?? $result['message'] ?? 'Supplier sync completed.';

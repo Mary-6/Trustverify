@@ -1,7 +1,7 @@
 @foreach($providers as $provider)
-    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800">
+    <div class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800">
         <div class="flex items-start justify-between gap-3">
-            <div>
+            <div class="min-w-0">
                 <h3 class="text-lg font-extrabold text-brand-navy dark:text-white">{{ $provider['label'] }}</h3>
                 <p class="mt-1 text-xs font-bold uppercase tracking-wider text-brand-muted">{{ $provider['type'] }}</p>
             </div>
@@ -9,7 +9,7 @@
                 $connectionLabels = ['connected' => 'Connected', 'balance_unavailable' => 'Balance unavailable', 'connection_failed' => 'Connection failed', 'not_configured' => 'Not configured', 'disabled' => 'Disabled', 'not_tested' => 'Not tested'];
                 $connectionStyles = ['connected' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200', 'balance_unavailable' => 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-200', 'connection_failed' => 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-200', 'not_configured' => 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-200', 'disabled' => 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-200', 'not_tested' => 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'];
             @endphp
-            <span class="rounded-full px-3 py-1 text-xs font-extrabold {{ $connectionStyles[$provider['connection_status']] ?? $connectionStyles['not_tested'] }}">
+            <span class="shrink-0 rounded-full px-3 py-1 text-xs font-extrabold {{ $connectionStyles[$provider['connection_status']] ?? $connectionStyles['not_tested'] }}">
                 {{ $connectionLabels[$provider['connection_status']] ?? 'Not tested' }}
             </span>
         </div>
@@ -38,7 +38,7 @@
             </div>
         </div>
 
-        <div class="mt-4 grid gap-2 text-xs sm:grid-cols-3">
+        <div class="mt-4 grid gap-2 text-xs sm:grid-cols-3 [&>*]:min-w-0">
             <div class="rounded-2xl border border-slate-100 p-3 dark:border-slate-800">
                 <p class="text-xs font-bold uppercase text-brand-muted">Last successful</p>
                 @if($provider['last_successful_request'])

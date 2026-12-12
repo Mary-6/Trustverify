@@ -16,6 +16,7 @@ class ServiceManagementController extends Controller
         $categories = Category::whereHas('products')->orderBy('name')->get();
         $suppliers = [
             'manual' => 'Manual',
+            'boostify237' => 'Boostify237',
             'justanotherpanel' => 'JustAnotherPanel',
             'textverified' => 'TextVerified',
             'herosms' => 'HeroSMS',

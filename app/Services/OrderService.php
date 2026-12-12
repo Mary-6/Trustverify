@@ -37,7 +37,7 @@ class OrderService
         }
 
         $adapter = $product->supplier_adapter ?: $product->supplier;
-        if ($product->type === 'smm_service' && $adapter === 'justanotherpanel' && trim((string) ($payload['link'] ?? '')) === '') {
+        if ($product->type === 'smm_service' && \App\Support\SmmPanel::isPanel($adapter) && trim((string) ($payload['link'] ?? '')) === '') {
             throw new RuntimeException('A target link is required for this SMM service.');
         }
 
@@ -188,7 +188,7 @@ class OrderService
     {
         $adapter = $product->supplier_adapter ?: $product->supplier;
 
-        if (! in_array($adapter, ['textverified', 'herosms', 'justanotherpanel'], true)) {
+        if (! in_array($adapter, ['textverified', 'herosms', 'justanotherpanel', 'boostify237'], true)) {
             return false;
         }
 
@@ -200,7 +200,7 @@ class OrderService
             return $product->type === 'virtual_number' && ! empty($service);
         }
 
-        if ($adapter === 'justanotherpanel') {
+        if (\App\Support\SmmPanel::isPanel($adapter)) {
             return $product->type === 'smm_service' && ! empty($product->supplier_product_id);
         }
 

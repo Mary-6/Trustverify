@@ -1,15 +1,15 @@
 @extends('layouts.admin')
 
-@section('title', 'JAP Catalogue Selector | TrustVerifySMS Admin')
+@section('title', 'SMM Catalogue Selector | TrustVerifySMS Admin')
 
 @section('content')
 <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">JustAnotherPanel</p>
-            <h1 class="mt-2 text-3xl font-extrabold text-brand-navy">JAP catalogue selector</h1>
+            <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Boostify237</p>
+            <h1 class="mt-2 text-3xl font-extrabold text-brand-navy">SMM catalogue selector</h1>
             @if($whitelistOnly)
-            <p class="mt-2 text-sm text-brand-muted">Whitelist mode is on: JAP sync imports and updates only the {{ count($approvedIds) }} approved services. New JAP services are never imported unless you approve or import them here. Rejecting deletes the product (kept archived only if orders reference it).</p>
+            <p class="mt-2 text-sm text-brand-muted">Whitelist mode is on: SMM sync imports and updates only the {{ count($approvedIds) }} approved services. New SMM services are never imported unless you approve or import them here. Rejecting deletes the product (kept archived only if orders reference it).</p>
             @else
             <p class="mt-2 text-sm text-brand-muted">Review supplier services, approve/reject what enters the curated sync, and import selected services. Curated sync keeps about {{ $perGroup }} service{{ $perGroup === 1 ? '' : 's' }} per platform category.</p>
             @endif
@@ -54,7 +54,7 @@
         <input type="hidden" name="action" id="jap-action" value="import">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-                <h2 class="font-extrabold text-brand-navy">JAP services</h2>
+                <h2 class="font-extrabold text-brand-navy">SMM services</h2>
                 <p class="text-xs text-brand-muted">Import creates products using the global markup. Approve keeps services in future curated syncs. Reject removes them from curated sync and archives existing products.</p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -71,7 +71,7 @@
                 <thead class="bg-slate-50 text-left text-[11px] font-extrabold uppercase tracking-wider text-brand-muted">
                     <tr>
                         <th class="px-2 py-3"><input type="checkbox" onclick="document.querySelectorAll('.jap-select').forEach(cb => cb.checked = this.checked)" class="rounded text-brand-teal"></th>
-                        <th class="px-2 py-3">JAP ID</th>
+                        <th class="px-2 py-3">Service ID</th>
                         <th class="px-2 py-3">Platform</th>
                         <th class="px-2 py-3">Category</th>
                         <th class="px-2 py-3">Service</th>
@@ -115,7 +115,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="13" class="px-3 py-12 text-center text-brand-muted">No JAP services found. Check the supplier connection and filters.</td></tr>
+                        <tr><td colspan="13" class="px-3 py-12 text-center text-brand-muted">No SMM services found. Check the supplier connection and filters.</td></tr>
                     @endforelse
                 </tbody>
             </table>

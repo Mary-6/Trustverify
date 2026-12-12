@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $requiresTargetLink = $product->type === 'smm_service' && ($product->supplier_adapter ?: $product->supplier) === 'justanotherpanel';
+    $requiresTargetLink = $product->type === 'smm_service' && \App\Support\SmmPanel::isPanel($product->supplier_adapter ?: $product->supplier);
     $pricingUnit = $product->pricingUnit();
     $decimals = $product->priceDecimals();
     $quickAmounts = [100, 500, 1000, 2500];
