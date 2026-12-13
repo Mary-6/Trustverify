@@ -188,7 +188,7 @@ class OrderService
     {
         $adapter = $product->supplier_adapter ?: $product->supplier;
 
-        if (! in_array($adapter, ['textverified', 'herosms', 'justanotherpanel', 'boostify237'], true)) {
+        if (! in_array($adapter, ['textverified', 'herosms', 'boostify237'], true)) {
             return false;
         }
 

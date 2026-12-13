@@ -14,7 +14,7 @@ class ProductController extends Controller
         'herosms' => 'HeroSMS',
         'textverified' => 'TextVerified',
         'boostify237' => 'Boostify237',
-        'justanotherpanel' => 'JAP',
+        'justanotherpanel' => 'Retired (JAP)',
         'manual' => 'Manual',
     ];
 
@@ -58,7 +58,7 @@ class ProductController extends Controller
             'active' => (clone $base)->where('is_active', true)->where('status', 'active')->count(),
             'unavailable' => (clone $base)->where('meta->unavailable', true)->count(),
             'locked' => (clone $base)->where('meta->price_locked', true)->count(),
-            'last_sync' => (clone $base)->whereIn('supplier_adapter', ['herosms', 'textverified', 'justanotherpanel', 'boostify237'])->max('updated_at'),
+            'last_sync' => (clone $base)->whereIn('supplier_adapter', ['herosms', 'textverified', 'boostify237'])->max('updated_at'),
         ];
 
         return view('admin.products.index', [
@@ -213,7 +213,7 @@ class ProductController extends Controller
             'supplier_cost' => ['nullable', 'numeric', 'min:0'],
             'supplier' => ['nullable', 'string', 'max:40'],
             'supplier_product_id' => ['nullable', 'string', 'max:120'],
-            'supplier_adapter' => ['nullable', 'in:manual,textverified,herosms,justanotherpanel,boostify237'],
+            'supplier_adapter' => ['nullable', 'in:manual,textverified,herosms,boostify237'],
             'supplier_service_name' => ['nullable', 'string', 'max:160'],
             'supplier_capability' => ['nullable', 'string', 'max:50'],
             'supplier_area_codes' => ['nullable', 'string', 'max:500'],

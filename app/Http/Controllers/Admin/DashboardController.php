@@ -54,7 +54,7 @@ class DashboardController extends Controller
 
     public function toggleProvider(Request $request, string $provider, SettingsService $settings)
     {
-        $providers = ['manual', 'textverified', 'herosms', 'justanotherpanel', 'boostify237'];
+        $providers = ['manual', 'textverified', 'herosms', 'boostify237'];
         abort_unless(in_array($provider, $providers, true), 404);
 
         $current = (bool) $settings->get('supplier.'.$provider.'_enabled', true);

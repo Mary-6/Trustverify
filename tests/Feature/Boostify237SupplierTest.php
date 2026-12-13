@@ -6,7 +6,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Suppliers\Boostify237SupplierAdapter;
-use App\Services\Suppliers\JustAnotherPanelCatalogImporter;
+use App\Services\Suppliers\SmmCatalogImporter;
 use App\Services\Suppliers\SupplierManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -40,7 +40,7 @@ class Boostify237SupplierTest extends TestCase
             ['service' => 2900, 'name' => 'Instagram Likes', 'category' => 'Instagram Likes', 'rate' => '43.68', 'min' => 10, 'max' => 50000, 'refill' => 0, 'type' => 'Default', 'currency' => 'XAF'],
         ])]);
 
-        $result = app(JustAnotherPanelCatalogImporter::class)->syncCurated([
+        $result = app(SmmCatalogImporter::class)->syncCurated([
             'brands' => ['instagram', 'facebook'], 'types' => 'Default', 'markup' => 100, 'status' => 'active', 'per_group' => 1000,
         ]);
 

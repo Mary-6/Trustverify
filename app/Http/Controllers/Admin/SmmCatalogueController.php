@@ -5,20 +5,20 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Services\SettingsService;
-use App\Services\Suppliers\JustAnotherPanelCatalogImporter;
-use App\Support\JapWhitelist;
+use App\Services\Suppliers\SmmCatalogImporter;
+use App\Support\SmmWhitelist;
 use App\Support\ServiceCatalogue;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
-class JapCatalogueController extends Controller
+class SmmCatalogueController extends Controller
 {
-    public function index(Request $request, JustAnotherPanelCatalogImporter $importer, SettingsService $settings)
+    public function index(Request $request, SmmCatalogImporter $importer, SettingsService $settings)
     {
-        $approved = $this->decisionIds($settings, 'jap.approved_service_ids');
-        $rejected = $this->decisionIds($settings, 'jap.rejected_service_ids');
-        $markup = (float) $settings->get('pricing.jap_markup_percent', 50);
+        $approved = $this->decisionIds($settings, 'smm.approved_service_ids');
+        $rejected = $this->decisionIds($settings, 'smm.rejected_service_ids');
+        $markup = (float) $settings->get('pricing.smm_markup_percent', 50);
 
         $candidates = $importer->candidates([
             'brands' => array_keys(ServiceCatalogue::brands()),
@@ -66,19 +66,19 @@ class JapCatalogueController extends Controller
             ->sortBy('label')
             ->values();
 
-        return view('admin.service-management.jap-catalogue', [
+        return view('admin.service-management.smm-catalogue', [
             'rows' => $this->paginator($rows, $request),
             'brands' => ServiceCatalogue::brands(),
             'groupOptions' => $groupOptions,
             'approvedIds' => $approved,
             'rejectedIds' => $rejected,
-            'perGroup' => max(1, (int) $settings->get('jap.catalogue_per_group', 2)),
-            'whitelistOnly' => JapWhitelist::enabled(),
+            'perGroup' => max(1, (int) $settings->get('smm.catalogue_per_group', 2)),
+            'whitelistOnly' => SmmWhitelist::enabled(),
             'filters' => $request->only(['q', 'brand', 'group', 'decision', 'sort']),
         ]);
     }
 
-    public function actions(Request $request, JustAnotherPanelCatalogImporter $importer, SettingsService $settings)
+    public function actions(Request $request, SmmCatalogImporter $importer, SettingsService $settings)
     {
         $data = $request->validate([
             'action' => ['required', 'in:import,approve,reject'],
@@ -88,7 +88,7 @@ class JapCatalogueController extends Controller
 
         $ids = array_values(array_unique(array_filter(array_map('strval', $data['service_ids']))));
         $action = (string) $data['action'];
-        $markup = (float) $settings->get('pricing.jap_markup_percent', 50);
+        $markup = (float) $settings->get('pricing.smm_markup_percent', 50);
 
         if ($action === 'import') {
             $result = $importer->import([
@@ -112,7 +112,7 @@ class JapCatalogueController extends Controller
         }
 
         $this->rememberDecision($settings, $ids, 'rejected');
-        if (JapWhitelist::enabled()) {
+        if (SmmWhitelist::enabled()) {
             $removed = $importer->removeServiceIds($ids);
 
             return back()->with('status', 'Rejected '.count($ids).' SMM service'.(count($ids) === 1 ? '' : 's').'; deleted '.$removed['deleted'].' product'.($removed['deleted'] === 1 ? '' : 's').', kept '.$removed['retained_with_orders'].' archived for order history.');
@@ -132,7 +132,7 @@ class JapCatalogueController extends Controller
         $items = $rows->forPage($page, $perPage)->values();
 
         return new LengthAwarePaginator($items, $rows->count(), $perPage, $page, [
-            'path' => route('admin.service-management.jap-catalogue.index'),
+            'path' => route('admin.service-management.smm-catalogue.index'),
             'query' => $request->query(),
         ]);
     }
@@ -146,8 +146,8 @@ class JapCatalogueController extends Controller
 
     private function rememberDecision(SettingsService $settings, array $ids, string $decision): void
     {
-        $approved = $this->decisionIds($settings, 'jap.approved_service_ids');
-        $rejected = $this->decisionIds($settings, 'jap.rejected_service_ids');
+        $approved = $this->decisionIds($settings, 'smm.approved_service_ids');
+        $rejected = $this->decisionIds($settings, 'smm.rejected_service_ids');
 
         if ($decision === 'approved') {
             $approved = array_values(array_unique(array_merge($approved, $ids)));
@@ -157,7 +157,7 @@ class JapCatalogueController extends Controller
             $approved = array_values(array_diff($approved, $ids));
         }
 
-        $settings->set('jap.approved_service_ids', $approved, 'json', 'supplier');
-        $settings->set('jap.rejected_service_ids', $rejected, 'json', 'supplier');
+        $settings->set('smm.approved_service_ids', $approved, 'json', 'supplier');
+        $settings->set('smm.rejected_service_ids', $rejected, 'json', 'supplier');
     }
 }

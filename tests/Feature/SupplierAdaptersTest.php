@@ -7,8 +7,8 @@ use App\Models\Product;
 use App\Models\SupplierLog;
 use App\Models\User;
 use App\Services\Suppliers\HeroSmsSupplierAdapter;
-use App\Services\Suppliers\JustAnotherPanelCatalogImporter;
-use App\Services\Suppliers\JustAnotherPanelSupplierAdapter;
+use App\Services\Suppliers\SmmCatalogImporter;
+use App\Services\Suppliers\Boostify237SupplierAdapter;
 use App\Services\Suppliers\SupplierManager;
 use App\Services\Suppliers\TextVerifiedSupplierAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -221,19 +221,19 @@ class SupplierAdaptersTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_justanotherpanel_places_and_checks_smm_order(): void
+    public function test_smm_panel_places_and_checks_smm_order(): void
     {
-        config()->set('justanotherpanel.base_url', 'https://panel.test');
-        config()->set('justanotherpanel.endpoint', '/api/v2');
-        config()->set('justanotherpanel.api_key', 'jap-key');
+        config()->set('boostify237.base_url', 'https://panel.test');
+        config()->set('boostify237.endpoint', '/api/v2');
+        config()->set('boostify237.api_key', 'jap-key');
 
         $product = Product::create([
             'name' => 'JustAnotherPanel Instagram Followers',
             'type' => 'smm_service',
             'price' => 100,
             'currency' => 'XAF',
-            'supplier' => 'justanotherpanel',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier' => 'boostify237',
+            'supplier_adapter' => 'boostify237',
             'supplier_product_id' => '123',
             'status' => 'active',
             'is_active' => true,
@@ -245,7 +245,7 @@ class SupplierAdaptersTest extends TestCase
             'payload' => ['link' => 'https://instagram.com/example'],
         ])->save();
 
-        $this->assertInstanceOf(JustAnotherPanelSupplierAdapter::class, app(SupplierManager::class)->adapterFor($product));
+        $this->assertInstanceOf(Boostify237SupplierAdapter::class, app(SupplierManager::class)->adapterFor($product));
         $this->assertTrue(app(SupplierManager::class)->adapterFor($product)->supports($product));
 
         Http::fake(function ($request) {
@@ -268,7 +268,7 @@ class SupplierAdaptersTest extends TestCase
             return Http::response([], 404);
         });
 
-        $result = app(JustAnotherPanelSupplierAdapter::class)->placeOrder($order->fresh('product'));
+        $result = app(Boostify237SupplierAdapter::class)->placeOrder($order->fresh('product'));
 
         $this->assertSame('success', $result->status);
         $this->assertSame('23501', $result->reference);
@@ -288,7 +288,7 @@ class SupplierAdaptersTest extends TestCase
         });
 
         $order->forceFill(['supplier_reference' => '23501', 'status' => Order::STATUS_SUBMITTED])->save();
-        $status = app(JustAnotherPanelSupplierAdapter::class)->orderStatus($order->fresh('product'));
+        $status = app(Boostify237SupplierAdapter::class)->orderStatus($order->fresh('product'));
 
         $this->assertSame('completed', $status->data['status']);
         $this->assertSame('Completed', $status->data['supplier_status']);
@@ -296,10 +296,10 @@ class SupplierAdaptersTest extends TestCase
         $this->assertTrue(SupplierLog::where('action', 'order.status')->exists());
     }
 
-    public function test_justanotherpanel_requires_link_before_http(): void
+    public function test_smm_panel_requires_link_before_http(): void
     {
-        config()->set('justanotherpanel.base_url', 'https://panel.test');
-        config()->set('justanotherpanel.api_key', 'jap-key');
+        config()->set('boostify237.base_url', 'https://panel.test');
+        config()->set('boostify237.api_key', 'jap-key');
 
         Http::fake();
 
@@ -308,8 +308,8 @@ class SupplierAdaptersTest extends TestCase
             'type' => 'smm_service',
             'price' => 100,
             'currency' => 'XAF',
-            'supplier' => 'justanotherpanel',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier' => 'boostify237',
+            'supplier_adapter' => 'boostify237',
             'supplier_product_id' => '456',
             'status' => 'active',
             'is_active' => true,
@@ -317,7 +317,7 @@ class SupplierAdaptersTest extends TestCase
         $order = $this->orderFor($product);
         $order->forceFill(['type' => 'smm_service', 'quantity' => 100, 'payload' => []])->save();
 
-        $result = app(JustAnotherPanelSupplierAdapter::class)->placeOrder($order->fresh('product'));
+        $result = app(Boostify237SupplierAdapter::class)->placeOrder($order->fresh('product'));
 
         $this->assertSame('failed', $result->status);
         $this->assertTrue($result->safeToRefund);
@@ -325,20 +325,20 @@ class SupplierAdaptersTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_justanotherpanel_sync_archives_products_removed_from_catalog(): void
+    public function test_smm_panel_sync_archives_products_removed_from_catalog(): void
     {
-        app(\App\Services\SettingsService::class)->set('smm.panel', 'justanotherpanel', 'string', 'supplier');
-        config()->set('justanotherpanel.base_url', 'https://panel.test');
-        config()->set('justanotherpanel.endpoint', '/api/v2');
-        config()->set('justanotherpanel.api_key', 'jap-key');
+        app(\App\Services\SettingsService::class)->set('smm.panel', 'boostify237', 'string', 'supplier');
+        config()->set('boostify237.base_url', 'https://panel.test');
+        config()->set('boostify237.endpoint', '/api/v2');
+        config()->set('boostify237.api_key', 'jap-key');
 
         $keep = Product::create([
             'name' => 'JAP Kept Service',
             'type' => 'smm_service',
             'price' => 100,
             'currency' => 'XAF',
-            'supplier' => 'justanotherpanel',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier' => 'boostify237',
+            'supplier_adapter' => 'boostify237',
             'supplier_product_id' => '123',
             'status' => 'active',
             'is_active' => true,
@@ -348,8 +348,8 @@ class SupplierAdaptersTest extends TestCase
             'type' => 'smm_service',
             'price' => 100,
             'currency' => 'XAF',
-            'supplier' => 'justanotherpanel',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier' => 'boostify237',
+            'supplier_adapter' => 'boostify237',
             'supplier_product_id' => '456',
             'status' => 'active',
             'is_active' => true,
@@ -359,8 +359,8 @@ class SupplierAdaptersTest extends TestCase
             'type' => 'smm_service',
             'price' => 100,
             'currency' => 'XAF',
-            'supplier' => 'justanotherpanel',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier' => 'boostify237',
+            'supplier_adapter' => 'boostify237',
             'supplier_product_id' => '789',
             'status' => 'archived',
             'is_active' => false,
@@ -378,7 +378,7 @@ class SupplierAdaptersTest extends TestCase
             return Http::response([], 404);
         });
 
-        $result = app(JustAnotherPanelCatalogImporter::class)->sync(['dry_run' => false]);
+        $result = app(SmmCatalogImporter::class)->sync(['dry_run' => false]);
 
         $this->assertSame(1, $result['catalog_count']);
         $this->assertSame(3, $result['products']);
@@ -398,11 +398,11 @@ class SupplierAdaptersTest extends TestCase
         $this->assertSame('archived', $alreadyArchived->status);
     }
 
-    public function test_justanotherpanel_sync_does_not_archive_when_catalog_is_unavailable(): void
+    public function test_smm_panel_sync_does_not_archive_when_catalog_is_unavailable(): void
     {
-        config()->set('justanotherpanel.base_url', 'https://panel.test');
-        config()->set('justanotherpanel.endpoint', '/api/v2');
-        config()->set('justanotherpanel.api_key', 'jap-key');
+        config()->set('boostify237.base_url', 'https://panel.test');
+        config()->set('boostify237.endpoint', '/api/v2');
+        config()->set('boostify237.api_key', 'jap-key');
 
         Http::fake(['*' => Http::response([])]);
 
@@ -411,14 +411,14 @@ class SupplierAdaptersTest extends TestCase
             'type' => 'smm_service',
             'price' => 100,
             'currency' => 'XAF',
-            'supplier' => 'justanotherpanel',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier' => 'boostify237',
+            'supplier_adapter' => 'boostify237',
             'supplier_product_id' => '123',
             'status' => 'active',
             'is_active' => true,
         ]);
 
-        $result = app(JustAnotherPanelCatalogImporter::class)->sync(['dry_run' => false]);
+        $result = app(SmmCatalogImporter::class)->sync(['dry_run' => false]);
 
         $this->assertSame('catalog_unavailable', $result['error']);
         $this->assertSame(0, $result['archived']);
@@ -427,11 +427,11 @@ class SupplierAdaptersTest extends TestCase
         $this->assertSame('active', $product->status);
     }
 
-    public function test_justanotherpanel_import_skips_country_specific_services(): void
+    public function test_smm_panel_import_skips_country_specific_services(): void
     {
-        config()->set('justanotherpanel.base_url', 'https://panel.test');
-        config()->set('justanotherpanel.endpoint', '/api/v2');
-        config()->set('justanotherpanel.api_key', 'jap-key');
+        config()->set('boostify237.base_url', 'https://panel.test');
+        config()->set('boostify237.endpoint', '/api/v2');
+        config()->set('boostify237.api_key', 'jap-key');
 
         Http::fake(function ($request) {
             $data = $request->data();
@@ -448,7 +448,7 @@ class SupplierAdaptersTest extends TestCase
             return Http::response([], 404);
         });
 
-        $result = app(JustAnotherPanelCatalogImporter::class)->import([
+        $result = app(SmmCatalogImporter::class)->import([
             'brands' => ['instagram', 'facebook', 'youtube'],
             'types' => 'Default',
             'dry_run' => true,
@@ -460,20 +460,20 @@ class SupplierAdaptersTest extends TestCase
         $this->assertSame(0, Product::count());
     }
 
-    public function test_justanotherpanel_sync_archives_country_specific_services_still_in_catalog(): void
+    public function test_smm_panel_sync_archives_country_specific_services_still_in_catalog(): void
     {
-        app(\App\Services\SettingsService::class)->set('smm.panel', 'justanotherpanel', 'string', 'supplier');
-        config()->set('justanotherpanel.base_url', 'https://panel.test');
-        config()->set('justanotherpanel.endpoint', '/api/v2');
-        config()->set('justanotherpanel.api_key', 'jap-key');
+        app(\App\Services\SettingsService::class)->set('smm.panel', 'boostify237', 'string', 'supplier');
+        config()->set('boostify237.base_url', 'https://panel.test');
+        config()->set('boostify237.endpoint', '/api/v2');
+        config()->set('boostify237.api_key', 'jap-key');
 
         $general = Product::create([
             'name' => 'Instagram Followers',
             'type' => 'smm_service',
             'price' => 100,
             'currency' => 'XAF',
-            'supplier' => 'justanotherpanel',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier' => 'boostify237',
+            'supplier_adapter' => 'boostify237',
             'supplier_product_id' => '123',
             'status' => 'active',
             'is_active' => true,
@@ -483,8 +483,8 @@ class SupplierAdaptersTest extends TestCase
             'type' => 'smm_service',
             'price' => 100,
             'currency' => 'XAF',
-            'supplier' => 'justanotherpanel',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier' => 'boostify237',
+            'supplier_adapter' => 'boostify237',
             'supplier_product_id' => '456',
             'status' => 'active',
             'is_active' => true,
@@ -494,8 +494,8 @@ class SupplierAdaptersTest extends TestCase
             'type' => 'smm_service',
             'price' => 100,
             'currency' => 'XAF',
-            'supplier' => 'justanotherpanel',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier' => 'boostify237',
+            'supplier_adapter' => 'boostify237',
             'supplier_product_id' => '789',
             'status' => 'active',
             'is_active' => true,
@@ -515,7 +515,7 @@ class SupplierAdaptersTest extends TestCase
             return Http::response([], 404);
         });
 
-        $result = app(JustAnotherPanelCatalogImporter::class)->sync(['dry_run' => false]);
+        $result = app(SmmCatalogImporter::class)->sync(['dry_run' => false]);
 
         $this->assertSame(3, $result['catalog_count']);
         $this->assertSame(3, $result['products']);

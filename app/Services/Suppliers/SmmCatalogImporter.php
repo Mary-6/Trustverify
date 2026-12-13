@@ -6,14 +6,14 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Support\CountryFilter;
-use App\Support\JapWhitelist;
+use App\Support\SmmWhitelist;
 use App\Support\ServiceCatalogue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-class JustAnotherPanelCatalogImporter
+class SmmCatalogImporter
 {
-    public function __construct(private JustAnotherPanelSupplierAdapter $adapter) {}
+    public function __construct(private SmmPanelSupplierAdapter $adapter) {}
 
     public function import(array $options = []): array
     {
@@ -596,7 +596,7 @@ class JustAnotherPanelCatalogImporter
     private function syncWhitelist(array $options, array $catalog, array $approved, array $rejected): array
     {
         $dryRun = (bool) ($options['dry_run'] ?? false);
-        $selected = array_values(array_diff(JapWhitelist::normalize($approved), JapWhitelist::normalize($rejected)));
+        $selected = array_values(array_diff(SmmWhitelist::normalize($approved), SmmWhitelist::normalize($rejected)));
 
         if ($selected === []) {
             return ['error' => 'whitelist_empty', 'catalog_count' => count($catalog), 'selected' => 0, 'deleted' => 0, 'retained_with_orders' => 0, 'dry_run' => $dryRun];
@@ -620,17 +620,17 @@ class JustAnotherPanelCatalogImporter
     }
 
     /**
-     * Permanently delete JAP products outside the whitelist. Products referenced by orders are
+     * Permanently delete SMM panel products outside the whitelist. Products referenced by orders are
      * archived and flagged instead so historical orders keep their service information.
      */
     public function pruneToWhitelist(array $whitelist, bool $dryRun = false): array
     {
-        $ids = JapWhitelist::normalize($whitelist);
+        $ids = SmmWhitelist::normalize($whitelist);
         if ($ids === []) {
             return ['error' => 'whitelist_empty', 'candidates' => 0, 'deleted' => 0, 'retained_with_orders' => 0, 'dry_run' => $dryRun];
         }
 
-        $productIds = $this->japProducts()
+        $productIds = $this->panelProducts()
             ->where(fn ($query) => $query->whereNull('supplier_product_id')->orWhereNotIn('supplier_product_id', $ids))
             ->pluck('id');
 
@@ -639,8 +639,8 @@ class JustAnotherPanelCatalogImporter
 
     public function removeServiceIds(array $serviceIds, bool $dryRun = false): array
     {
-        $ids = JapWhitelist::normalize($serviceIds);
-        $productIds = $ids === [] ? [] : $this->japProducts()->whereIn('supplier_product_id', $ids)->pluck('id')->all();
+        $ids = SmmWhitelist::normalize($serviceIds);
+        $productIds = $ids === [] ? [] : $this->panelProducts()->whereIn('supplier_product_id', $ids)->pluck('id')->all();
 
         return $this->removeProducts($productIds, $dryRun);
     }
@@ -677,7 +677,7 @@ class JustAnotherPanelCatalogImporter
         ];
     }
 
-    private function japProducts()
+    private function panelProducts()
     {
         return Product::query()->where(fn ($query) => $query
             ->where('supplier_adapter', $this->adapter->name())

@@ -17,7 +17,7 @@ class OrderOperationsTest extends TestCase
 
     public function test_customer_can_request_refill_for_eligible_completed_smm_order(): void
     {
-        $this->configureJap();
+        $this->configureBoostify();
         $user = User::factory()->create();
         $order = $this->order($this->product(), $user, Order::STATUS_COMPLETED);
 
@@ -42,46 +42,25 @@ class OrderOperationsTest extends TestCase
         $this->assertGreaterThan(0, $user->notifications()->count());
     }
 
-    public function test_customer_can_request_cancel_for_in_progress_smm_order(): void
+    public function test_boostify237_orders_are_never_sent_a_cancel_request(): void
     {
-        $this->configureJap();
+        $this->configureBoostify();
         $user = User::factory()->create();
         $order = $this->order($this->product(), $user, Order::STATUS_PROCESSING);
 
-        Http::fake(function ($request) {
-            $data = $request->data();
-
-            if (($data['action'] ?? null) === 'status') {
-                return Http::response([
-                    'charge' => '0.5',
-                    'start_count' => '5000',
-                    'status' => 'In progress',
-                    'remains' => '60',
-                    'currency' => 'USD',
-                ]);
-            }
-
-            if (($data['action'] ?? null) === 'cancel') {
-                return Http::response([['order' => 23501, 'cancel' => 1]]);
-            }
-
-            return Http::response([], 404);
-        });
+        Http::fake();
 
         $this->actingAs($user)
             ->post(route('dashboard.orders.cancel', $order))
             ->assertRedirect();
 
-        $order->refresh();
-        $this->assertNotEmpty($order->delivery_data['cancel_requested_at'] ?? null);
-        $this->assertSame(60.0, (float) ($order->delivery_data['remains'] ?? 0));
-        $this->assertTrue(SupplierLog::where('action', 'order.cancel')->exists());
-        $this->assertGreaterThan(0, $user->notifications()->count());
+        Http::assertNotSent(fn ($request) => ($request->data()['action'] ?? null) === 'cancel');
+        $this->assertEmpty($order->refresh()->delivery_data['cancel_requested_at'] ?? null);
     }
 
     public function test_order_detail_shows_progress_back_button_and_eligible_actions(): void
     {
-        $this->configureJap();
+        $this->configureBoostify();
         $user = User::factory()->create();
         $order = $this->order($this->product(), $user, Order::STATUS_COMPLETED);
         $order->forceFill([
@@ -109,7 +88,7 @@ class OrderOperationsTest extends TestCase
 
     public function test_order_actions_are_owner_only(): void
     {
-        $this->configureJap();
+        $this->configureBoostify();
         $owner = User::factory()->create();
         $other = User::factory()->create();
         $order = $this->order($this->product(), $owner, Order::STATUS_COMPLETED);
@@ -123,11 +102,11 @@ class OrderOperationsTest extends TestCase
         Http::assertNothingSent();
     }
 
-    private function configureJap(): void
+    private function configureBoostify(): void
     {
-        config()->set('justanotherpanel.base_url', 'https://panel.test');
-        config()->set('justanotherpanel.endpoint', '/api/v2');
-        config()->set('justanotherpanel.api_key', 'jap-key');
+        config()->set('boostify237.base_url', 'https://panel.test');
+        config()->set('boostify237.endpoint', '/api/v2');
+        config()->set('boostify237.api_key', 'boostify-key');
     }
 
     private function product(): Product
@@ -138,8 +117,8 @@ class OrderOperationsTest extends TestCase
             'summary' => 'General Instagram followers.',
             'price' => 100,
             'currency' => 'XAF',
-            'supplier' => 'justanotherpanel',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier' => 'boostify237',
+            'supplier_adapter' => 'boostify237',
             'supplier_product_id' => '123',
             'meta' => [
                 'supplier_category' => 'Instagram Services [WORLD]',

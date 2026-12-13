@@ -10,7 +10,7 @@
         'pending' => 'bg-amber-100 text-amber-800', 'processing' => 'bg-blue-100 text-blue-800', 'submitted' => 'bg-indigo-100 text-indigo-800',
         'completed' => 'bg-emerald-100 text-emerald-800', 'failed' => 'bg-red-100 text-red-700', 'cancelled' => 'bg-slate-200 text-slate-700', 'refunded' => 'bg-purple-100 text-purple-800',
     ];
-    $txStyles = ['deposit' => 'text-emerald-700', 'refund' => 'text-emerald-700', 'referral' => 'text-emerald-700', 'purchase' => 'text-red-600', 'adjustment' => 'text-brand-navy'];
+    $txStyles = ['deposit' => 'text-emerald-700', 'refund' => 'text-emerald-700', 'referral' => 'text-emerald-700', 'purchase' => 'text-red-600', 'reversal' => 'text-red-600', 'adjustment' => 'text-brand-navy'];
     $connectionStyles = ['connected' => 'bg-emerald-100 text-emerald-700', 'balance_unavailable' => 'bg-sky-100 text-sky-700', 'connection_failed' => 'bg-red-100 text-red-700', 'not_configured' => 'bg-red-100 text-red-700', 'disabled' => 'bg-amber-100 text-amber-700', 'not_tested' => 'bg-slate-100 text-slate-700'];
     $connectionLabels = ['connected' => 'Connected', 'balance_unavailable' => 'Balance unavailable', 'connection_failed' => 'Connection failed', 'not_configured' => 'Not configured', 'disabled' => 'Disabled', 'not_tested' => 'Not tested'];
 @endphp
@@ -118,7 +118,7 @@
                             <p class="truncate text-sm font-bold text-brand-navy">{{ ucfirst($tx->type) }} · {{ $tx->user?->email ?? '—' }}</p>
                             <p class="truncate text-xs text-brand-muted">{{ $tx->reference ?: 'No reference' }} · {{ $tx->created_at->diffForHumans() }}</p>
                         </div>
-                        <span class="shrink-0 text-sm font-extrabold {{ $txStyles[$tx->type] ?? 'text-brand-navy' }}">{{ $tx->type === 'purchase' ? '−' : '+' }}{{ number_format(abs((float) $tx->amount), 0) }} {{ $tx->currency }}</span>
+                        <span class="shrink-0 text-sm font-extrabold {{ $txStyles[$tx->type] ?? 'text-brand-navy' }}">{{ in_array($tx->type, ['purchase', 'reversal'], true) ? '−' : '+' }}{{ number_format(abs((float) $tx->amount), 0) }} {{ $tx->currency }}</span>
                     </li>
                 @empty
                     <li class="px-5 py-10 text-center text-sm text-brand-muted">No transactions yet.</li>

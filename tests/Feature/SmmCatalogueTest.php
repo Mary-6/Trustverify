@@ -8,13 +8,13 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\SettingsService;
 use App\Support\ServiceCatalogue;
-use App\Services\Suppliers\JustAnotherPanelCatalogImporter;
+use App\Services\Suppliers\SmmCatalogImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-class JapCatalogueTest extends TestCase
+class SmmCatalogueTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -22,8 +22,8 @@ class JapCatalogueTest extends TestCase
     {
         parent::setUp();
 
-        app(SettingsService::class)->set('smm.panel', 'justanotherpanel', 'string', 'supplier');
-        app(SettingsService::class)->set('jap.catalogue_per_group', 2, 'integer', 'supplier');
+        app(SettingsService::class)->set('smm.panel', 'boostify237', 'string', 'supplier');
+        app(SettingsService::class)->set('smm.catalogue_per_group', 2, 'integer', 'supplier');
     }
 
     public function test_curated_sync_selects_quality_pairs_and_archives_unselected_without_deleting_orders(): void
@@ -50,7 +50,7 @@ class JapCatalogueTest extends TestCase
         ]);
         $this->product('102', 'Instagram Followers Premium Stable');
 
-        $result = app(JustAnotherPanelCatalogImporter::class)->syncCurated([
+        $result = app(SmmCatalogImporter::class)->syncCurated([
             'brands' => ['instagram'],
             'types' => 'Default',
             'markup' => 10,
@@ -61,7 +61,7 @@ class JapCatalogueTest extends TestCase
 
         $this->assertSame(3, $result['selected']);
         $this->assertSame(2, $result['archived']);
-        $this->assertSame(3, Product::where('supplier_adapter', 'justanotherpanel')->where('is_active', true)->where('status', 'active')->count());
+        $this->assertSame(3, Product::where('supplier_adapter', 'boostify237')->where('is_active', true)->where('status', 'active')->count());
         $this->assertSame('archived', Product::where('supplier_product_id', '102')->value('status'));
         $this->assertSame('archived', Product::where('supplier_product_id', '999')->value('status'));
         $this->assertTrue(Product::whereKey($legacyProduct->id)->exists());
@@ -75,24 +75,24 @@ class JapCatalogueTest extends TestCase
         $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
 
         $this->actingAs($admin)
-            ->get(route('admin.service-management.jap-catalogue.index', ['brand' => 'instagram']))
+            ->get(route('admin.service-management.smm-catalogue.index', ['brand' => 'instagram']))
             ->assertOk()
             ->assertSee('Instagram Followers HQ No Drop')
             ->assertSee('Suggested XAF/1k');
 
-        $this->actingAs($admin)->post(route('admin.service-management.jap-catalogue.actions'), [
+        $this->actingAs($admin)->post(route('admin.service-management.smm-catalogue.actions'), [
             'action' => 'import',
             'service_ids' => ['104'],
         ])->assertRedirect();
 
-        $this->assertTrue(Product::where('supplier_adapter', 'justanotherpanel')->where('supplier_product_id', '104')->where('is_active', true)->exists());
+        $this->assertTrue(Product::where('supplier_adapter', 'boostify237')->where('supplier_product_id', '104')->where('is_active', true)->exists());
 
-        $this->actingAs($admin)->post(route('admin.service-management.jap-catalogue.actions'), [
+        $this->actingAs($admin)->post(route('admin.service-management.smm-catalogue.actions'), [
             'action' => 'reject',
             'service_ids' => ['104'],
         ])->assertRedirect();
 
-        $this->assertSame('archived', Product::where('supplier_adapter', 'justanotherpanel')->where('supplier_product_id', '104')->value('status'));
+        $this->assertSame('archived', Product::where('supplier_adapter', 'boostify237')->where('supplier_product_id', '104')->value('status'));
     }
 
     public function test_whitelist_sync_imports_only_approved_and_deletes_unselected_without_orders(): void
@@ -104,7 +104,7 @@ class JapCatalogueTest extends TestCase
         $order = $this->orderFor($referenced);
         $this->product('103', 'Instagram Followers Cheap Random');
 
-        $result = app(JustAnotherPanelCatalogImporter::class)->syncCurated([
+        $result = app(SmmCatalogImporter::class)->syncCurated([
             'brands' => ['instagram'],
             'types' => 'Default',
             'markup' => 10,
@@ -131,15 +131,15 @@ class JapCatalogueTest extends TestCase
             $this->product($id, $name)->update(['category_id' => $category->id]);
         }
 
-        $this->artisan('suppliers:jap-whitelist', ['--ids' => '101,102,103', '--expect' => 2])->assertExitCode(1);
+        $this->artisan('suppliers:smm-whitelist', ['--ids' => '101,102,103', '--expect' => 2])->assertExitCode(1);
         $this->assertSame(4, Product::count());
 
-        $this->artisan('suppliers:jap-whitelist', ['--ids' => '101,102,103', '--expect' => 3])->assertExitCode(0);
+        $this->artisan('suppliers:smm-whitelist', ['--ids' => '101,102,103', '--expect' => 3])->assertExitCode(0);
 
         $this->assertEqualsCanonicalizing(['101', '102', '103'], Product::pluck('supplier_product_id')->all());
         $settings = app(SettingsService::class);
-        $this->assertTrue($settings->get('jap.whitelist_only'));
-        $this->assertEqualsCanonicalizing(['101', '102', '103'], $settings->get('jap.approved_service_ids'));
+        $this->assertTrue($settings->get('smm.whitelist_only'));
+        $this->assertEqualsCanonicalizing(['101', '102', '103'], $settings->get('smm.approved_service_ids'));
         $this->assertCount(3, ServiceCatalogue::productsForGroup('instagram', 'followers'));
     }
 
@@ -156,13 +156,13 @@ class JapCatalogueTest extends TestCase
 
     public function test_jap_reprice_uses_saved_jap_markup_and_skips_admin_disabled(): void
     {
-        app(SettingsService::class)->set('pricing.jap_markup_percent', '24', 'string', 'pricing');
+        app(SettingsService::class)->set('pricing.smm_markup_percent', '24', 'string', 'pricing');
         $active = $this->product('201', 'Instagram Followers HQ');
         $active->update(['meta' => ['admin_disabled' => false, 'supplier_rate_usd' => 1, 'usd_xaf_rate' => 600]]);
         $disabled = $this->product('202', 'Instagram Likes HQ');
         $disabled->update(['meta' => ['admin_disabled' => true, 'supplier_rate_usd' => 1, 'usd_xaf_rate' => 600]]);
 
-        $this->artisan('suppliers:jap-reprice')->assertExitCode(0);
+        $this->artisan('suppliers:smm-reprice')->assertExitCode(0);
 
         $this->assertSame('744.00', (string) $active->fresh()->price);
         $this->assertSame('600.00', (string) $active->fresh()->supplier_cost);
@@ -190,9 +190,9 @@ class JapCatalogueTest extends TestCase
 
     private function configureJap(): void
     {
-        config()->set('justanotherpanel.base_url', 'https://panel.test');
-        config()->set('justanotherpanel.endpoint', '/api/v2');
-        config()->set('justanotherpanel.api_key', 'jap-key');
+        config()->set('boostify237.base_url', 'https://panel.test');
+        config()->set('boostify237.endpoint', '/api/v2');
+        config()->set('boostify237.api_key', 'jap-key');
     }
 
     private function services(): array
@@ -212,8 +212,8 @@ class JapCatalogueTest extends TestCase
             'type' => 'smm_service',
             'price' => 100,
             'currency' => 'XAF',
-            'supplier' => 'justanotherpanel',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier' => 'boostify237',
+            'supplier_adapter' => 'boostify237',
             'supplier_product_id' => $supplierId,
             'status' => 'active',
             'is_active' => true,

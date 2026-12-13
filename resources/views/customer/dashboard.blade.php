@@ -87,7 +87,7 @@
                                 <p class="truncate text-sm font-bold text-brand-navy">{{ ucfirst($tx->type) }}</p>
                                 <p class="text-xs text-brand-muted">{{ $tx->created_at->format('M j, Y H:i') }}</p>
                             </div>
-                            <span class="shrink-0 text-sm font-extrabold {{ $tx->type === 'purchase' ? 'text-red-600' : 'text-emerald-700' }}">{{ $tx->type === 'purchase' ? '−' : '+' }}{{ number_format(abs((float) $tx->amount), 0) }} {{ $tx->currency }}</span>
+                            <span class="shrink-0 text-sm font-extrabold {{ in_array($tx->type, ['purchase', 'reversal'], true) ? 'text-red-600' : 'text-emerald-700' }}">{{ in_array($tx->type, ['purchase', 'reversal'], true) ? '−' : '+' }}{{ number_format(abs((float) $tx->amount), 0) }} {{ $tx->currency }}</span>
                         </li>
                     @endforeach
                 </ul>

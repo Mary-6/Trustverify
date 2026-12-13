@@ -4,21 +4,21 @@ namespace App\Support;
 
 use App\Services\SettingsService;
 
-class JapWhitelist
+class SmmWhitelist
 {
     public static function enabled(): bool
     {
-        return (bool) app(SettingsService::class)->get('jap.whitelist_only', false);
+        return (bool) app(SettingsService::class)->get('smm.whitelist_only', false);
     }
 
     public static function ids(): array
     {
-        return self::normalize(app(SettingsService::class)->get('jap.approved_service_ids', []));
+        return self::normalize(app(SettingsService::class)->get('smm.approved_service_ids', []));
     }
 
     public static function rejected(): array
     {
-        return self::normalize(app(SettingsService::class)->get('jap.rejected_service_ids', []));
+        return self::normalize(app(SettingsService::class)->get('smm.rejected_service_ids', []));
     }
 
     public static function normalize(mixed $ids): array

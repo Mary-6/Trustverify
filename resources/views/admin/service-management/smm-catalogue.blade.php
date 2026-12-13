@@ -27,7 +27,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-4"><p class="text-xs font-bold uppercase text-brand-muted">{{ $whitelistOnly ? 'Sync mode' : 'Per category' }}</p><p class="mt-1 text-2xl font-extrabold text-brand-navy">{{ $whitelistOnly ? 'Whitelist' : $perGroup }}</p></div>
     </div>
 
-    <form method="GET" action="{{ route('admin.service-management.jap-catalogue.index') }}" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-6">
+    <form method="GET" action="{{ route('admin.service-management.smm-catalogue.index') }}" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-6">
         <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search name, ID or category" class="rounded-xl border-slate-300 px-4 py-3 text-sm md:col-span-2">
         <select name="brand" class="rounded-xl border-slate-300 px-4 py-3 text-sm">
             <option value="">All platforms</option>
@@ -49,18 +49,18 @@
         <button class="rounded-xl bg-brand-teal px-4 py-3 text-sm font-extrabold text-brand-navy hover:bg-brand-gold md:col-span-6">Apply filters</button>
     </form>
 
-    <form method="POST" action="{{ route('admin.service-management.jap-catalogue.actions') }}" class="rounded-2xl border border-slate-200 bg-white p-5">
+    <form method="POST" action="{{ route('admin.service-management.smm-catalogue.actions') }}" class="rounded-2xl border border-slate-200 bg-white p-5">
         @csrf
-        <input type="hidden" name="action" id="jap-action" value="import">
+        <input type="hidden" name="action" id="smm-action" value="import">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
                 <h2 class="font-extrabold text-brand-navy">SMM services</h2>
                 <p class="text-xs text-brand-muted">Import creates products using the global markup. Approve keeps services in future curated syncs. Reject removes them from curated sync and archives existing products.</p>
             </div>
             <div class="flex flex-wrap gap-2">
-                <button type="submit" data-jap-action="import" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700">Import selected</button>
-                <button type="submit" data-jap-action="approve" class="rounded-xl bg-sky-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-sky-700">Approve selected</button>
-                <button type="submit" data-jap-action="reject" class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-rose-700">Reject selected</button>
+                <button type="submit" data-smm-action="import" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700">Import selected</button>
+                <button type="submit" data-smm-action="approve" class="rounded-xl bg-sky-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-sky-700">Approve selected</button>
+                <button type="submit" data-smm-action="reject" class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-rose-700">Reject selected</button>
             </div>
         </div>
 
@@ -70,7 +70,7 @@
             <table class="min-w-full text-xs">
                 <thead class="bg-slate-50 text-left text-[11px] font-extrabold uppercase tracking-wider text-brand-muted">
                     <tr>
-                        <th class="px-2 py-3"><input type="checkbox" onclick="document.querySelectorAll('.jap-select').forEach(cb => cb.checked = this.checked)" class="rounded text-brand-teal"></th>
+                        <th class="px-2 py-3"><input type="checkbox" onclick="document.querySelectorAll('.smm-select').forEach(cb => cb.checked = this.checked)" class="rounded text-brand-teal"></th>
                         <th class="px-2 py-3">Service ID</th>
                         <th class="px-2 py-3">Platform</th>
                         <th class="px-2 py-3">Category</th>
@@ -88,7 +88,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($rows as $row)
                         <tr class="hover:bg-slate-50">
-                            <td class="px-2 py-3"><input type="checkbox" name="service_ids[]" value="{{ $row['service_id'] }}" class="jap-select rounded text-brand-teal"></td>
+                            <td class="px-2 py-3"><input type="checkbox" name="service_ids[]" value="{{ $row['service_id'] }}" class="smm-select rounded text-brand-teal"></td>
                             <td class="px-2 py-3 font-mono font-bold">{{ $row['service_id'] }}</td>
                             <td class="px-2 py-3 font-semibold">{{ $row['brand_label'] }}</td>
                             <td class="px-2 py-3 text-brand-muted">{{ $row['group_label'] }}</td>
@@ -125,9 +125,9 @@
 </div>
 
 <script>
-    document.querySelectorAll('[data-jap-action]').forEach((button) => {
+    document.querySelectorAll('[data-smm-action]').forEach((button) => {
         button.addEventListener('click', function () {
-            document.getElementById('jap-action').value = this.dataset.japAction;
+            document.getElementById('smm-action').value = this.dataset.smmAction;
         });
     });
 </script>

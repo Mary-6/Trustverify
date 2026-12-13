@@ -38,6 +38,7 @@ class FinanceController extends Controller
             WalletTransaction::TYPE_REFUND => 'Refund',
             WalletTransaction::TYPE_ADJUSTMENT => 'Adjustment',
             WalletTransaction::TYPE_REFERRAL => 'Referral',
+            WalletTransaction::TYPE_REVERSAL => 'Reversal to MoMo',
         ];
 
         $transactions = $this->transactionQuery($request)

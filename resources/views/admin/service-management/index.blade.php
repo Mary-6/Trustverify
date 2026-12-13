@@ -10,7 +10,7 @@
             <h1 class="mt-2 text-3xl font-extrabold text-brand-navy">Service management</h1>
             <p class="mt-2 text-sm text-brand-muted">Control which services customers can see. Disabled services are kept but hidden, and supplier sync will not reactivate them.</p>
         </div>
-        <a href="{{ route('admin.service-management.jap-catalogue.index') }}" class="rounded-xl bg-brand-teal px-4 py-2 text-sm font-extrabold text-brand-navy hover:bg-brand-gold">SMM catalogue selector</a>
+        <a href="{{ route('admin.service-management.smm-catalogue.index') }}" class="rounded-xl bg-brand-teal px-4 py-2 text-sm font-extrabold text-brand-navy hover:bg-brand-gold">SMM catalogue selector</a>
         <a href="{{ route('admin.dashboard') }}" class="text-sm font-bold text-brand-teal hover:text-brand-navy">← Suppliers</a>
     </div>
 

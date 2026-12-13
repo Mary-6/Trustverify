@@ -21,7 +21,7 @@ class CatalogueController extends Controller
 
         $requestedService = $request->filled('service')
             ? (string) $request->input('service')
-            : ($request->filled('type') ? (string) $request->input('type') : (Features::smmEnabled() ? 'smm_service' : 'virtual_number'));
+            : ($request->filled('type') ? (string) $request->input('type') : 'virtual_number');
 
         if (! Features::smmEnabled()) {
             if ($requestedService === 'smm_service') {

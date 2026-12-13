@@ -6,9 +6,9 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\SettingsService;
 use App\Services\Suppliers\HeroSmsCatalogImporter;
-use App\Services\Suppliers\JustAnotherPanelCatalogImporter;
+use App\Services\Suppliers\SmmCatalogImporter;
 use App\Services\Suppliers\TextVerifiedCatalogImporter;
-use App\Support\JapWhitelist;
+use App\Support\SmmWhitelist;
 use App\Support\ServiceCatalogue;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -16,30 +16,6 @@ use Illuminate\Support\Facades\Artisan;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
-
-Artisan::command('suppliers:import-justanotherpanel {--brands=* : Brands to import (instagram,tiktok,facebook,youtube,telegram,x-twitter,snapchat,whatsapp)} {--types=Default : Comma-separated JustAnotherPanel service types} {--markup= : Retail markup percent over JustAnotherPanel rate (defaults to the saved JAP markup)} {--usd-xaf-rate=597.85 : USD to XAF rate} {--status=active : Product status} {--limit=0 : Max products to import (0 = all)} {--dry-run : Report without writing}', function () {
-    $whitelist = JapWhitelist::enabled() ? ['service_ids' => JapWhitelist::ids()] : [];
-    $result = app(JustAnotherPanelCatalogImporter::class)->import($whitelist + [
-        'brands' => $this->option('brands'),
-        'types' => $this->option('types'),
-        'markup' => $this->option('markup') !== null && $this->option('markup') !== ''
-            ? (float) $this->option('markup')
-            : (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 50),
-        'usd_xaf_rate' => (float) $this->option('usd-xaf-rate'),
-        'status' => $this->option('status'),
-        'limit' => (int) $this->option('limit'),
-        'dry_run' => (bool) $this->option('dry-run'),
-    ]);
-
-    $this->info(($result['dry_run'] ? 'Dry run complete' : 'Import complete').': '.$result['imported'].' products, '.$result['matched'].' matched of '.$result['catalog_count'].' catalog services.');
-    foreach ($result['matched_by_brand'] as $brand => $count) {
-        $this->line(str_pad($brand, 12).$count);
-    }
-
-    if ($result['dry_run']) {
-        $this->warn('No products were written.');
-    }
-})->purpose('Import JustAnotherPanel SMM services as XAF products');
 
 Artisan::command('suppliers:sync-smm', function () {
     $panel = \App\Support\SmmPanel::active();
@@ -54,33 +30,13 @@ Artisan::command('suppliers:sync-smm', function () {
     $this->info('Synced '.\App\Support\SmmPanel::adapter()->label().': '.($result['selected'] ?? 0).' services selected from '.($result['catalog_count'] ?? 0).', '.($result['imported'] ?? 0).' imported, '.($result['archived'] ?? 0).' archived.');
 })->purpose('Import and reprice services from the active SMM panel');
 
-Artisan::command('suppliers:sync-justanotherpanel {--dry-run : Report without writing}', function () {
-    $result = app(JustAnotherPanelCatalogImporter::class)->sync([
-        'dry_run' => (bool) $this->option('dry-run'),
-    ]);
-
-    if (isset($result['error'])) {
-        $this->error('JustAnotherPanel catalog is unavailable; no products were changed.');
-        return;
-    }
-
-    $this->info('JAP catalog has '.$result['catalog_count'].' services.');
-    $this->line('Tracked products: '.$result['products'].', missing from JAP: '.$result['missing'].', candidates to archive: '.$result['candidates'].'.');
-
-    if ($result['dry_run']) {
-        $this->warn('Dry run complete. No products were archived.');
-    } else {
-        $this->info('Archived '.$result['archived'].' products removed from JustAnotherPanel.');
-    }
-})->purpose('Archive JustAnotherPanel products removed from the supplier catalog');
-
 Artisan::command('catalogue:sync-smm-caps {--dry-run : Report without writing}', function () {
     $allowedIds = collect();
     foreach (ServiceCatalogue::brands() as $slug => $brand) {
         $allowedIds = $allowedIds->merge(ServiceCatalogue::catalogueRows($slug)->pluck('product.id'));
     }
-    if (JapWhitelist::enabled()) {
-        $allowedIds = $allowedIds->merge(Product::where('supplier_adapter', \App\Support\SmmPanel::active())->whereIn('supplier_product_id', JapWhitelist::ids())->pluck('id'));
+    if (SmmWhitelist::enabled()) {
+        $allowedIds = $allowedIds->merge(Product::where('supplier_adapter', \App\Support\SmmPanel::active())->whereIn('supplier_product_id', SmmWhitelist::ids())->pluck('id'));
     }
     $allowedIds = $allowedIds->unique()->values();
 
@@ -204,11 +160,11 @@ Artisan::command('suppliers:sync-herosms {--markup= : Retail markup percent (def
     }
 })->purpose('Sync HeroSMS all-country SMS verification products and per-country prices');
 
-Artisan::command('suppliers:jap-whitelist {--ids= : Comma-separated JAP service IDs to keep} {--file= : File with JAP service IDs (comma, space or newline separated)} {--from-approved : Use the admin-approved JAP service IDs} {--from-active : Use the currently active JAP products} {--expect= : Abort unless exactly this many IDs are selected} {--dry-run : Report without writing}', function () {
+Artisan::command('suppliers:smm-whitelist {--ids= : Comma-separated SMM service IDs to keep} {--file= : File with SMM service IDs (comma, space or newline separated)} {--from-approved : Use the admin-approved SMM service IDs} {--from-active : Use the currently active SMM products} {--expect= : Abort unless exactly this many IDs are selected} {--dry-run : Report without writing}', function () {
     $settings = app(SettingsService::class);
     $ids = [];
     if ($this->option('ids')) {
-        $ids = JapWhitelist::normalize((string) $this->option('ids'));
+        $ids = SmmWhitelist::normalize((string) $this->option('ids'));
     } elseif ($this->option('file')) {
         $path = (string) $this->option('file');
         if (! is_readable($path)) {
@@ -216,18 +172,18 @@ Artisan::command('suppliers:jap-whitelist {--ids= : Comma-separated JAP service 
 
             return 1;
         }
-        $ids = JapWhitelist::normalize((string) file_get_contents($path));
+        $ids = SmmWhitelist::normalize((string) file_get_contents($path));
     } elseif ($this->option('from-approved')) {
-        $ids = JapWhitelist::ids();
+        $ids = SmmWhitelist::ids();
     } elseif ($this->option('from-active')) {
-        $ids = JapWhitelist::normalize(Product::active()->where('supplier_adapter', \App\Support\SmmPanel::active())->whereNotNull('supplier_product_id')->pluck('supplier_product_id')->all());
+        $ids = SmmWhitelist::normalize(Product::active()->where('supplier_adapter', \App\Support\SmmPanel::active())->whereNotNull('supplier_product_id')->pluck('supplier_product_id')->all());
     } else {
         $this->error('Provide --ids, --file, --from-approved or --from-active.');
 
         return 1;
     }
 
-    $this->info('Whitelist contains '.count($ids).' JAP service IDs.');
+    $this->info('Whitelist contains '.count($ids).' SMM service IDs.');
     if ($ids === []) {
         $this->error('Whitelist is empty; nothing was changed.');
 
@@ -240,27 +196,27 @@ Artisan::command('suppliers:jap-whitelist {--ids= : Comma-separated JAP service 
     }
 
     $panel = \App\Support\SmmPanel::active();
-    $japProducts = Product::where(fn ($query) => $query->where('supplier_adapter', $panel)->orWhere('supplier', $panel));
-    $existing = (clone $japProducts)->whereIn('supplier_product_id', $ids)->pluck('supplier_product_id')->map(fn ($id) => (string) $id)->unique();
+    $panelProducts = Product::where(fn ($query) => $query->where('supplier_adapter', $panel)->orWhere('supplier', $panel));
+    $existing = (clone $panelProducts)->whereIn('supplier_product_id', $ids)->pluck('supplier_product_id')->map(fn ($id) => (string) $id)->unique();
     $missing = array_values(array_diff($ids, $existing->all()));
     $dryRun = (bool) $this->option('dry-run');
-    $importer = app(JustAnotherPanelCatalogImporter::class);
+    $importer = app(SmmCatalogImporter::class);
 
     if (! $dryRun) {
         $backupDir = storage_path('backups');
         if (! is_dir($backupDir)) {
             mkdir($backupDir, 0755, true);
         }
-        $backup = $backupDir.'/jap-products-'.now()->format('Ymd-His').'.json';
-        file_put_contents($backup, (clone $japProducts)->get()->toJson(JSON_PRETTY_PRINT));
+        $backup = $backupDir.'/smm-products-'.now()->format('Ymd-His').'.json';
+        file_put_contents($backup, (clone $panelProducts)->get()->toJson(JSON_PRETTY_PRINT));
         $this->line('Backup written: '.$backup);
 
-        $settings->set('jap.approved_service_ids', $ids, 'json', 'supplier');
-        $settings->set('jap.rejected_service_ids', array_values(array_diff(JapWhitelist::rejected(), $ids)), 'json', 'supplier');
-        $settings->set('jap.whitelist_only', true, 'boolean', 'supplier');
+        $settings->set('smm.approved_service_ids', $ids, 'json', 'supplier');
+        $settings->set('smm.rejected_service_ids', array_values(array_diff(SmmWhitelist::rejected(), $ids)), 'json', 'supplier');
+        $settings->set('smm.whitelist_only', true, 'boolean', 'supplier');
 
         $activated = 0;
-        (clone $japProducts)->whereIn('supplier_product_id', $ids)->get()->each(function (Product $product) use (&$activated) {
+        (clone $panelProducts)->whereIn('supplier_product_id', $ids)->get()->each(function (Product $product) use (&$activated) {
             $meta = $product->meta ?? [];
             if (($meta['admin_disabled'] ?? false) || ($meta['removed_from_catalogue'] ?? false) || $product->isCountrySpecificSmm()) {
                 return;
@@ -274,16 +230,16 @@ Artisan::command('suppliers:jap-whitelist {--ids= : Comma-separated JAP service 
     }
 
     $prune = $importer->pruneToWhitelist($ids, $dryRun);
-    $this->info(($dryRun ? 'Dry run: would delete ' : 'Deleted ').$prune['deleted'].' unselected JAP products; '.$prune['retained_with_orders'].' kept archived because orders reference them.');
-    $this->line('Whitelisted products present: '.$existing->count().'; missing locally (import with JAP sync): '.count($missing).($missing ? ' ['.implode(',', $missing).']' : '').'.');
+    $this->info(($dryRun ? 'Dry run: would delete ' : 'Deleted ').$prune['deleted'].' unselected SMM products; '.$prune['retained_with_orders'].' kept archived because orders reference them.');
+    $this->line('Whitelisted products present: '.$existing->count().'; missing locally (import with suppliers:sync-smm): '.count($missing).($missing ? ' ['.implode(',', $missing).']' : '').'.');
     if ($dryRun) {
         $this->warn('No products or settings were changed.');
     } else {
-        $this->info('JAP whitelist mode enabled. Future syncs import only these IDs.');
+        $this->info('SMM whitelist mode enabled. Future syncs import only these IDs.');
     }
 
     return 0;
-})->purpose('Keep only whitelisted JAP services, permanently delete the rest and restrict future syncs');
+})->purpose('Keep only whitelisted SMM services, permanently delete the rest and restrict future syncs');
 
 Artisan::command('admin:create {--email= : Admin email address} {--name= : Admin display name} {--role=super_admin : Role to assign: admin or super_admin} {--password= : Password (prefer the hidden prompt)} {--force : Update the user if the email already exists}', function () {
     $email = strtolower(trim((string) $this->option('email')));
@@ -341,20 +297,11 @@ Artisan::command('site:bootstrap {--skip-migrate : Skip database migrations}', f
     }
 
     $activeSmm = Product::active()->where('type', 'smm_service')->count();
-    $jap = app(JustAnotherPanelCatalogImporter::class);
-
     if ($activeSmm === 0) {
-        $this->info('No active SMM products found; importing JustAnotherPanel catalogue.');
-        $import = $jap->import((JapWhitelist::enabled() ? ['service_ids' => JapWhitelist::ids()] : []) + [
-            'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp'],
-            'types' => 'Default',
-            'markup' => (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 50),
-            'usd_xaf_rate' => 597.85,
-            'status' => 'active',
-        ]);
-        $this->info('JustAnotherPanel import: '.$import['imported'].' products.');
+        Artisan::call('suppliers:sync-smm');
+        $this->info(trim(Artisan::output()) ?: 'SMM sync complete.');
     } else {
-        $this->info('Active SMM products already exist ('.$activeSmm.'); skipping JustAnotherPanel import.');
+        $this->info('Active SMM products already exist ('.$activeSmm.'); skipping SMM import.');
     }
 
     $textVerifiedMarkup = (float) app(SettingsService::class)->get('pricing.textverified_markup_percent', 250);
@@ -368,13 +315,6 @@ Artisan::command('site:bootstrap {--skip-migrate : Skip database migrations}', f
         $this->warn('TextVerified sync skipped: '.$textVerified['error']);
     } else {
         $this->info('TextVerified sync: '.$textVerified['imported'].' products.');
-    }
-
-    $sync = $jap->sync([]);
-    if (isset($sync['error'])) {
-        $this->warn('JustAnotherPanel catalog is unavailable; sync skipped.');
-    } else {
-        $this->info('JustAnotherPanel sync archived '.$sync['archived'].' products.');
     }
 
     Artisan::call('catalogue:sync-smm-caps');
@@ -418,17 +358,22 @@ Artisan::command('suppliers:verification-reprice {--dry-run : Report without wri
     $this->info(($this->option('dry-run') ? 'Dry run: would reprice ' : 'Repriced ').$repriced.' verification products; skipped '.$skipped.' locked or disabled.');
 })->purpose('Reprice active HeroSMS and TextVerified products from stored supplier cost using the saved markups');
 
-Artisan::command('suppliers:jap-reprice {--markup= : Markup percent (defaults to the saved JAP markup)} {--dry-run : Report without writing}', function () {
+Artisan::command('suppliers:smm-reprice {--markup= : Markup percent (defaults to the saved SMM markup)} {--dry-run : Report without writing}', function () {
     $markup = $this->option('markup') !== null && $this->option('markup') !== ''
         ? (float) $this->option('markup')
-        : (float) app(SettingsService::class)->get('pricing.jap_markup_percent', 50);
-    $result = app(JustAnotherPanelCatalogImporter::class)->repriceExisting($markup, (bool) $this->option('dry-run'));
+        : (float) app(SettingsService::class)->get('pricing.smm_markup_percent', 50);
+    $result = app(SmmCatalogImporter::class)->repriceExisting($markup, (bool) $this->option('dry-run'));
 
     $this->info(($result['dry_run'] ? 'Dry run: would reprice ' : 'Repriced ').$result['repriced'].' active SMM services at '.$result['markup'].'% markup; skipped '.$result['skipped'].'.');
-})->purpose('Reprice active JAP services from stored supplier rates using the JAP markup');
+})->purpose('Reprice active SMM services from stored supplier rates using the SMM markup');
 
 Artisan::command('payments:sync-fapshi {--days=7 : Check pending payments created within this many days} {--limit=100 : Max payments to check}', function () {
     $results = app(\App\Services\Payments\FapshiPaymentConfirmer::class)->syncPending(null, (int) $this->option('days'), (int) $this->option('limit'));
 
     $this->info('Fapshi sync: '.($results === [] ? 'no pending payments checked' : collect($results)->map(fn ($count, $result) => $result.'='.$count)->implode(', ')).'.');
+
+    $reversals = app(\App\Services\Payments\WalletReversalService::class)->syncProcessing((int) $this->option('limit'));
+    if ($reversals !== []) {
+        $this->info('Fapshi reversals: '.collect($reversals)->map(fn ($count, $result) => $result.'='.$count)->implode(', ').'.');
+    }
 })->purpose('Confirm pending Fapshi deposits and credit wallets automatically');

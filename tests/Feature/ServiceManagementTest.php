@@ -16,7 +16,7 @@ class ServiceManagementTest extends TestCase
         $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
 
         $manual = $this->product('Manual Growth Service', 'manual', 'smm_service');
-        $jap = $this->product('JustAnotherPanel Instagram Followers', 'justanotherpanel', 'smm_service');
+        $jap = $this->product('JustAnotherPanel Instagram Followers', 'boostify237', 'smm_service');
         $textVerified = $this->product('TextVerified WhatsApp US SMS Verification', 'textverified', 'virtual_number');
 
         $this->actingAs($admin)

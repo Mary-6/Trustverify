@@ -2,7 +2,7 @@
 
 namespace App\Services\Suppliers;
 
-class Boostify237SupplierAdapter extends JustAnotherPanelSupplierAdapter
+class Boostify237SupplierAdapter extends SmmPanelSupplierAdapter
 {
     public function name(): string
     {
@@ -27,5 +27,10 @@ class Boostify237SupplierAdapter extends JustAnotherPanelSupplierAdapter
     protected function idempotencyPrefix(): string
     {
         return 'tvsb237';
+    }
+
+    public function canCancel(\App\Models\Product $product): bool
+    {
+        return false;
     }
 }

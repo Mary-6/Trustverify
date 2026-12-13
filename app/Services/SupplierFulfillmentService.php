@@ -13,6 +13,8 @@ use Throwable;
 
 class SupplierFulfillmentService
 {
+    private const MISSING_ORDER_GRACE_MINUTES = 30;
+
     public function __construct(
         private SupplierManager $suppliers,
         private WalletService $wallets,
@@ -124,6 +126,12 @@ class SupplierFulfillmentService
             $result = null;
         }
 
+        if ($result && $result->status !== 'success' && $order->type !== 'virtual_number'
+            && preg_match('/order(\s+id)?\s+is\s+invalid/i', (string) ($result->data['supplier_error'] ?? ''))) {
+            $this->handleMissingSupplierOrder($order);
+            return;
+        }
+
         if (! $result || $result->status !== 'success') {
             $delivery = $order->delivery_data ?? [];
             if ($this->awaitingCode($order, $delivery) && $this->verificationExpired($order, $delivery)) {
@@ -133,7 +141,9 @@ class SupplierFulfillmentService
         }
 
         $remote = strtolower((string) ($result->data['status'] ?? $result->data['state'] ?? ''));
+        $partial = $order->type !== 'virtual_number' && str_contains($remote, 'partial');
         $status = match (true) {
+            $partial => Order::STATUS_COMPLETED,
             str_contains($remote, 'complete') || str_contains($remote, 'success') || str_contains($remote, 'finished') => Order::STATUS_COMPLETED,
             str_contains($remote, 'cancel') => Order::STATUS_CANCELLED,
             str_contains($remote, 'fail') || str_contains($remote, 'error') || str_contains($remote, 'reject') => Order::STATUS_FAILED,
@@ -167,11 +177,15 @@ class SupplierFulfillmentService
             return;
         }
 
-        $refundCancelled = $status === Order::STATUS_CANCELLED
-            && in_array($previousStatus, [Order::STATUS_PENDING, Order::STATUS_PROCESSING, Order::STATUS_SUBMITTED], true)
-            && $order->supplier_reference;
+        $wasOpen = in_array($previousStatus, [Order::STATUS_PENDING, Order::STATUS_PROCESSING, Order::STATUS_SUBMITTED], true);
+        $refundCancelled = $wasOpen && $order->supplier_reference
+            && ($status === Order::STATUS_CANCELLED || ($status === Order::STATUS_FAILED && $order->type !== 'virtual_number'));
+        $partialRefund = $partial && $wasOpen ? $this->partialRefundAmount($order, $deliveryData) : null;
+        if ($partialRefund !== null) {
+            $deliveryData['partial_refund'] = $partialRefund;
+        }
 
-        DB::transaction(function () use ($order, $status, $supplierStatus, $deliveryData, $remote, $refundCancelled) {
+        DB::transaction(function () use ($order, $status, $supplierStatus, $deliveryData, $remote, $refundCancelled, $partialRefund) {
             $note = 'Status updated: '.str_replace('_', ' ', $status);
 
             $order->forceFill([
@@ -186,9 +200,18 @@ class SupplierFulfillmentService
                 $this->wallets->credit($order->user, $order->total_price, WalletTransaction::TYPE_REFUND, [
                     'idempotency_key' => 'refund-'.$order->idempotency_key,
                     'reference' => $order->order_number,
-                    'metadata' => ['order_id' => $order->id, 'reason' => 'Order cancelled before fulfillment'],
+                    'metadata' => ['order_id' => $order->id, 'reason' => $status === Order::STATUS_FAILED ? 'Order failed at supplier' : 'Order cancelled before fulfillment'],
                 ]);
-                $note .= ' Wallet refunded after cancellation.';
+                $note .= $status === Order::STATUS_FAILED ? ' Wallet refunded after the order failed.' : ' Wallet refunded after cancellation.';
+            }
+
+            if ($partialRefund !== null) {
+                $this->wallets->credit($order->user, $partialRefund, WalletTransaction::TYPE_REFUND, [
+                    'idempotency_key' => 'partial-refund-'.$order->idempotency_key,
+                    'reference' => $order->order_number,
+                    'metadata' => ['order_id' => $order->id, 'reason' => 'Partially delivered', 'remains' => $deliveryData['remains'] ?? null],
+                ]);
+                $note = 'Partially delivered. '.number_format((float) $partialRefund, 2).' '.$order->currency.' refunded to wallet for the undelivered quantity.';
             }
 
             $this->orders->recordStatus($order, $status, $note);
@@ -201,6 +224,60 @@ class SupplierFulfillmentService
         if ($smsReceived) {
             $this->notifySms($order, $deliveryData);
         }
+    }
+
+    private function handleMissingSupplierOrder(Order $order): void
+    {
+        $delivery = $order->delivery_data ?? [];
+        $missingSince = isset($delivery['supplier_missing_since']) ? Carbon::parse($delivery['supplier_missing_since']) : null;
+
+        if (! $missingSince) {
+            $order->forceFill(['delivery_data' => array_merge($delivery, ['supplier_missing_since' => now()->toIso8601String()])])->save();
+
+            return;
+        }
+
+        if ($missingSince->gt(now()->subMinutes(self::MISSING_ORDER_GRACE_MINUTES))) {
+            return;
+        }
+
+        DB::transaction(function () use ($order) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($order->isTerminal()) {
+                return;
+            }
+
+            $order->forceFill([
+                'status' => Order::STATUS_FAILED,
+                'supplier_status' => 'Not found at supplier',
+                'admin_notes' => trim(($order->admin_notes ? $order->admin_notes."\n" : '').'Supplier no longer recognises this order; wallet refunded.'),
+            ])->save();
+
+            $this->wallets->credit($order->user, $order->total_price, WalletTransaction::TYPE_REFUND, [
+                'idempotency_key' => 'refund-'.$order->idempotency_key,
+                'reference' => $order->order_number,
+                'metadata' => ['order_id' => $order->id, 'reason' => 'Order not found at supplier'],
+            ]);
+        });
+    }
+
+    private function partialRefundAmount(Order $order, array $delivery): ?string
+    {
+        $remains = $delivery['remains'] ?? null;
+        $quantity = (int) $order->quantity;
+
+        if (! is_numeric($remains) || $quantity <= 0) {
+            return null;
+        }
+
+        $remains = min($quantity, max(0, (int) $remains));
+        if ($remains === 0) {
+            return null;
+        }
+
+        $amount = bcdiv(bcmul((string) $order->total_price, (string) $remains, 6), (string) $quantity, 2);
+
+        return bccomp($amount, '0', 2) > 0 ? $amount : null;
     }
 
     public function refundUndeliveredVerification(Order $order, string $reason): bool

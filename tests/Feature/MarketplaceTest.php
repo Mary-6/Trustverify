@@ -223,7 +223,7 @@ class MarketplaceTest extends TestCase
             ],
             'price' => 100,
             'currency' => 'XAF',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier_adapter' => 'boostify237',
             'status' => 'active',
             'is_active' => true,
         ]);
@@ -266,7 +266,7 @@ class MarketplaceTest extends TestCase
             'meta' => ['pricing_unit' => 'per_1000', 'supplier_category' => 'Instagram Services [WORLD]'],
             'price' => 1000,
             'currency' => 'XAF',
-            'supplier_adapter' => 'justanotherpanel',
+            'supplier_adapter' => 'boostify237',
             'status' => 'active',
             'is_active' => true,
             'min_order' => 50,

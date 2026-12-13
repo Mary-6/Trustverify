@@ -34,21 +34,7 @@
         <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-brand-error">{{ $errors->first() }}</div>
     @endif
 
-    @if(! $isSmm)
-        <div class="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <form method="GET" action="{{ route('services.index') }}">
-                <label for="service" class="text-sm font-bold text-brand-navy">Catalogue</label>
-                <div class="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <select id="service" name="service" class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-brand-teal focus:ring-brand-teal" onchange="this.form.submit()">
-                        @foreach($serviceOptions as $option)
-                            <option value="{{ $option['slug'] }}" @selected($selectedService === $option['slug'])>{{ $option['label'] }}{{ $option['available'] ? '' : ' (Coming soon)' }}</option>
-                        @endforeach
-                    </select>
-                    <button class="rounded-xl bg-brand-teal px-5 py-3 text-sm font-extrabold text-brand-navy hover:bg-brand-gold">Apply</button>
-                </div>
-            </form>
-        </div>
-    @endif
+    @include('partials.service-switcher', ['current' => $selectedService])
 
     @if($selectedService === 'smm_service')
         @if($awaitingBrand)

@@ -11,7 +11,7 @@
                         <td class="px-5 py-3"><p class="font-bold text-brand-navy">{{ $tx->user?->name ?? '—' }}</p><p class="text-xs text-brand-muted">{{ $tx->user?->email }}</p></td>
                         <td class="px-5 py-3 font-semibold">{{ ucfirst($tx->type) }}</td>
                         <td class="max-w-[200px] truncate px-5 py-3 text-brand-muted">{{ $tx->reference ?: '—' }}</td>
-                        <td class="whitespace-nowrap px-5 py-3 text-right font-extrabold {{ $tx->type === 'purchase' ? 'text-red-600' : 'text-emerald-700' }}">{{ $tx->type === 'purchase' ? '−' : '+' }}{{ number_format(abs((float) $tx->amount), 0) }} {{ $tx->currency }}</td>
+                        <td class="whitespace-nowrap px-5 py-3 text-right font-extrabold {{ in_array($tx->type, ['purchase', 'reversal'], true) ? 'text-red-600' : 'text-emerald-700' }}">{{ in_array($tx->type, ['purchase', 'reversal'], true) ? '−' : '+' }}{{ number_format(abs((float) $tx->amount), 0) }} {{ $tx->currency }}</td>
                         <td class="whitespace-nowrap px-5 py-3 text-right font-semibold">{{ number_format((float) $tx->balance_after, 0) }} {{ $tx->currency }}</td>
                         <td class="px-5 py-3"><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">{{ $tx->status }}</span></td>
                     </tr>

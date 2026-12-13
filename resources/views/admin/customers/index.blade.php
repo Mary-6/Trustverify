@@ -9,13 +9,13 @@
         <p class="mt-1 text-brand-muted">Customer accounts, wallet balances and activity.</p>
     </div>
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <form method="GET" class="mb-5 flex gap-2">
+        <form method="GET" class="mb-5 flex flex-wrap gap-2">
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Search name or email" class="rounded-xl border-slate-300 px-4 py-2 text-sm">
             <button class="rounded-xl bg-brand-navy px-4 py-2 text-sm font-bold text-white">Search</button>
         </form>
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
-                <thead><tr class="text-left text-xs uppercase text-brand-muted"><th class="pb-3">Customer</th><th class="pb-3">Phone</th><th class="pb-3">Wallet</th><th class="pb-3">Orders</th><th class="pb-3">Status</th><th class="pb-3">Joined</th></tr></thead>
+                <thead><tr class="text-left text-xs uppercase text-brand-muted"><th class="pb-3">Customer</th><th class="pb-3">Phone</th><th class="pb-3">Wallet</th><th class="pb-3">Orders</th><th class="pb-3">Status</th><th class="pb-3">Joined</th><th class="pb-3"></th></tr></thead>
                 <tbody>
                     @forelse($customers as $customer)
                         <tr class="border-t border-slate-100">
@@ -25,9 +25,10 @@
                             <td class="py-3">{{ $customer->orders_count ?? $customer->orders()->count() }}</td>
                             <td class="py-3"><span class="rounded-full bg-brand-teal-soft px-2 py-1 text-xs font-bold text-brand-navy">{{ $customer->status }}</span></td>
                             <td class="py-3 text-brand-muted">{{ $customer->created_at->format('M j, Y') }}</td>
+                            <td class="py-3 text-right"><a href="{{ route('admin.reversals.create', $customer) }}" class="whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-brand-navy hover:border-brand-teal">Reverse to MoMo</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="py-8 text-center text-brand-muted">No customers found.</td></tr>
+                        <tr><td colspan="7" class="py-8 text-center text-brand-muted">No customers found.</td></tr>
                     @endforelse
                 </tbody>
             </table>

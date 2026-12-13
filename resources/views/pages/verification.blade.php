@@ -15,6 +15,8 @@
         <p class="mt-3 text-brand-muted">Choose an app, pick a supported country, get a real number and receive the verification SMS in your account. Only apps with active verification products are shown.</p>
     </div>
 
+    @include('partials.service-switcher', ['current' => 'virtual_number'])
+
     <div class="mt-8">
         <div id="verification-apps">
             <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Choose an app</p>

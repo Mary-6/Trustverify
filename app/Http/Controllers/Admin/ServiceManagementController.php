@@ -17,7 +17,7 @@ class ServiceManagementController extends Controller
         $suppliers = [
             'manual' => 'Manual',
             'boostify237' => 'Boostify237',
-            'justanotherpanel' => 'JustAnotherPanel',
+            'justanotherpanel' => 'Retired (JAP)',
             'textverified' => 'TextVerified',
             'herosms' => 'HeroSMS',
         ];
@@ -51,8 +51,8 @@ class ServiceManagementController extends Controller
             'categories' => $categories,
             'suppliers' => $suppliers,
             'supplier' => $supplier,
-            'serviceLimit' => (int) $settings->get('jap.service_limit', 0),
-            'cataloguePerGroup' => max(1, (int) $settings->get('jap.catalogue_per_group', 2)),
+            'serviceLimit' => (int) $settings->get('smm.service_limit', 0),
+            'cataloguePerGroup' => max(1, (int) $settings->get('smm.catalogue_per_group', 2)),
             'state' => $state,
             'smmBrands' => ServiceCatalogue::brands(),
             'displayLimits' => is_array($displayLimits) ? $displayLimits : [],
@@ -72,11 +72,11 @@ class ServiceManagementController extends Controller
         ]);
 
         if ($request->has('service_limit')) {
-            $settings->set('jap.service_limit', (int) ($data['service_limit'] ?? 0), 'integer', 'supplier');
+            $settings->set('smm.service_limit', (int) ($data['service_limit'] ?? 0), 'integer', 'supplier');
         }
 
         if ($request->has('catalogue_per_group')) {
-            $settings->set('jap.catalogue_per_group', max(1, (int) ($data['catalogue_per_group'] ?? 2)), 'integer', 'supplier');
+            $settings->set('smm.catalogue_per_group', max(1, (int) ($data['catalogue_per_group'] ?? 2)), 'integer', 'supplier');
         }
 
         if ($request->has('display_limits')) {

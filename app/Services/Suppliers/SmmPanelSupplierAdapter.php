@@ -8,32 +8,17 @@ use App\Models\SupplierLog;
 use App\Services\SettingsService;
 use Illuminate\Support\Facades\Http;
 
-class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderActions
+abstract class SmmPanelSupplierAdapter implements SupplierAdapter, SupportsOrderActions
 {
-    public function name(): string
-    {
-        return 'justanotherpanel';
-    }
+    abstract public function name(): string;
 
-    public function label(): string
-    {
-        return 'JustAnotherPanel';
-    }
+    abstract public function label(): string;
 
-    public function xafPerRateUnit(float $usdXafRate): float
-    {
-        return $usdXafRate;
-    }
+    abstract public function xafPerRateUnit(float $usdXafRate): float;
 
-    protected function configKey(): string
-    {
-        return 'justanotherpanel';
-    }
+    abstract protected function configKey(): string;
 
-    protected function idempotencyPrefix(): string
-    {
-        return 'tvsjap';
-    }
+    abstract protected function idempotencyPrefix(): string;
 
     public function supports(Product $product): bool
     {
@@ -261,6 +246,7 @@ class JustAnotherPanelSupplierAdapter implements SupplierAdapter, SupportsOrderA
         $status = strtolower($status);
 
         return match (true) {
+            str_contains($status, 'partial') => 'partial',
             str_contains($status, 'complet'), str_contains($status, 'success'), str_contains($status, 'finish') => 'completed',
             str_contains($status, 'cancel'), str_contains($status, 'refund') => 'cancelled',
             str_contains($status, 'fail'), str_contains($status, 'error'), str_contains($status, 'reject') => 'failed',

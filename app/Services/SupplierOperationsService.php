@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\SupplierLog;
 use App\Services\Suppliers\HeroSmsCatalogImporter;
-use App\Services\Suppliers\JustAnotherPanelCatalogImporter;
+use App\Services\Suppliers\SmmCatalogImporter;
 use App\Services\Suppliers\SupplierManager;
 use App\Services\Suppliers\TextVerifiedCatalogImporter;
 use Throwable;
@@ -69,7 +69,7 @@ class SupplierOperationsService
 
         try {
             $result = match ($provider) {
-                'justanotherpanel', 'boostify237' => $this->syncJustAnotherPanel(),
+                'boostify237' => $this->syncSmmPanel(),
                 'textverified' => $this->syncTextVerified(),
                 'herosms' => $this->syncHeroSms(),
                 default => ['error' => 'unsupported_supplier'],
@@ -86,18 +86,18 @@ class SupplierOperationsService
         return ['provider' => $provider] + $result + ['status' => $ok ? 'success' : 'failed'];
     }
 
-    private function syncJustAnotherPanel(): array
+    private function syncSmmPanel(): array
     {
-        return app(JustAnotherPanelCatalogImporter::class)->syncCurated([
+        return app(SmmCatalogImporter::class)->syncCurated([
             'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp'],
             'types' => 'Default',
-            'markup' => (float) $this->settings->get('pricing.jap_markup_percent', 50),
+            'markup' => (float) $this->settings->get('pricing.smm_markup_percent', 50),
             'usd_xaf_rate' => 597.85,
             'status' => 'active',
-            'per_group' => max(1, (int) $this->settings->get('jap.catalogue_per_group', 2)),
-            'approved_ids' => (array) $this->settings->get('jap.approved_service_ids', []),
-            'rejected_ids' => (array) $this->settings->get('jap.rejected_service_ids', []),
-            'whitelist_only' => (bool) $this->settings->get('jap.whitelist_only', false),
+            'per_group' => max(1, (int) $this->settings->get('smm.catalogue_per_group', 2)),
+            'approved_ids' => (array) $this->settings->get('smm.approved_service_ids', []),
+            'rejected_ids' => (array) $this->settings->get('smm.rejected_service_ids', []),
+            'whitelist_only' => (bool) $this->settings->get('smm.whitelist_only', false),
         ]);
     }
 

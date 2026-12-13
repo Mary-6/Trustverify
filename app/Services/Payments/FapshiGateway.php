@@ -62,12 +62,64 @@ class FapshiGateway
         return $response->json();
     }
 
+    public function payoutConfigured(): bool
+    {
+        return (bool) config('fapshi.enabled')
+            && filled(config('fapshi.payout_api_user'))
+            && filled(config('fapshi.payout_api_key'));
+    }
+
+    public function payout(array $payload): array
+    {
+        $response = Http::withHeaders($this->payoutHeaders())
+            ->timeout((int) config('fapshi.timeout', 20))
+            ->post($this->url('/payout'), $payload);
+
+        if ($response->clientError()) {
+            throw new FapshiRequestRejected((string) ($response->json('message') ?? 'Fapshi rejected the payout.'));
+        }
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Fapshi payout failed: '.($response->json('message') ?? $response->body()));
+        }
+
+        $data = $response->json();
+
+        if (empty($data['transId'])) {
+            throw new RuntimeException('Fapshi payout returned an incomplete response.');
+        }
+
+        return $data;
+    }
+
+    public function payoutStatus(string $transId): array
+    {
+        $response = Http::withHeaders($this->payoutHeaders())
+            ->timeout((int) config('fapshi.timeout', 20))
+            ->get($this->url('/payment-status/'.$transId));
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Fapshi payout status failed: '.($response->json('message') ?? $response->body()));
+        }
+
+        return $response->json();
+    }
+
     private function headers(): array
     {
         return [
             'Accept' => 'application/json',
             'apiuser' => (string) config('fapshi.api_user'),
             'apikey' => (string) config('fapshi.api_key'),
+        ];
+    }
+
+    private function payoutHeaders(): array
+    {
+        return [
+            'Accept' => 'application/json',
+            'apiuser' => (string) config('fapshi.payout_api_user'),
+            'apikey' => (string) config('fapshi.payout_api_key'),
         ];
     }
 

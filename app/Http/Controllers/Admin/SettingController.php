@@ -22,7 +22,7 @@ class SettingController extends Controller
                 'pricing' => [
                     'global_markup_percent' => $settings->get('pricing.global_markup_percent', 30),
                     'global_markup_fixed' => $settings->get('pricing.global_markup_fixed', 0),
-                    'jap_markup_percent' => $settings->get('pricing.jap_markup_percent', 50),
+                    'smm_markup_percent' => $settings->get('pricing.smm_markup_percent', 50),
                     'smm_enabled' => \App\Support\Features::smmEnabled(),
                     'textverified_markup_percent' => $settings->get('pricing.textverified_markup_percent', 250),
                     'textverified_whatsapp_markup_percent' => $settings->get('pricing.textverified_whatsapp_markup_percent', 200),
@@ -41,7 +41,6 @@ class SettingController extends Controller
                     'textverified_enabled' => $settings->get('supplier.textverified_enabled', true),
                     'herosms_enabled' => $settings->get('supplier.herosms_enabled', true),
                     'boostify237_enabled' => $settings->get('supplier.boostify237_enabled', true),
-                    'justanotherpanel_enabled' => $settings->get('supplier.justanotherpanel_enabled', true),
                 ],
             ],
         ]);
@@ -57,7 +56,7 @@ class SettingController extends Controller
             'primary_currency' => ['nullable', 'string', 'size:3'],
             'global_markup_percent' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'global_markup_fixed' => ['nullable', 'numeric', 'min:0'],
-            'jap_markup_percent' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'smm_markup_percent' => ['nullable', 'numeric', 'min:0', 'max:10000'],
             'smm_enabled' => ['nullable', 'boolean'],
             'textverified_markup_percent' => ['nullable', 'numeric', 'min:0', 'max:10000'],
             'herosms_markup_percent' => ['nullable', 'numeric', 'min:0', 'max:10000'],
@@ -70,7 +69,6 @@ class SettingController extends Controller
             'textverified_enabled' => ['nullable', 'boolean'],
             'herosms_enabled' => ['nullable', 'boolean'],
             'boostify237_enabled' => ['nullable', 'boolean'],
-            'justanotherpanel_enabled' => ['nullable', 'boolean'],
         ]);
 
         $settings->set('general.site_name', $data['site_name'] ?? config('app.name'), 'string', 'general');
@@ -81,7 +79,7 @@ class SettingController extends Controller
         $settings->set('pricing.global_markup_percent', $data['global_markup_percent'] ?? 30, 'integer', 'pricing');
         $settings->set('pricing.global_markup_fixed', $data['global_markup_fixed'] ?? 0, 'integer', 'pricing');
         $settings->set('features.smm_enabled', $request->boolean('smm_enabled'), 'boolean', 'features');
-        $settings->set('pricing.jap_markup_percent', $data['jap_markup_percent'] ?? $settings->get('pricing.jap_markup_percent', 50), 'string', 'pricing');
+        $settings->set('pricing.smm_markup_percent', $data['smm_markup_percent'] ?? $settings->get('pricing.smm_markup_percent', 50), 'string', 'pricing');
         $settings->set('pricing.textverified_markup_percent', $data['textverified_markup_percent'] ?? $settings->get('pricing.textverified_markup_percent', 250), 'string', 'pricing');
         $settings->set('pricing.textverified_whatsapp_markup_percent', $data['textverified_whatsapp_markup_percent'] ?? $settings->get('pricing.textverified_whatsapp_markup_percent', 200), 'string', 'pricing');
         $settings->set('pricing.herosms_markup_percent', $data['herosms_markup_percent'] ?? $settings->get('pricing.herosms_markup_percent', 2300), 'string', 'pricing');
@@ -95,7 +93,6 @@ class SettingController extends Controller
         $settings->set('supplier.textverified_enabled', $request->boolean('textverified_enabled'), 'boolean', 'supplier');
         $settings->set('supplier.herosms_enabled', $request->boolean('herosms_enabled'), 'boolean', 'supplier');
         $settings->set('supplier.boostify237_enabled', $request->boolean('boostify237_enabled'), 'boolean', 'supplier');
-        $settings->set('supplier.justanotherpanel_enabled', $request->boolean('justanotherpanel_enabled'), 'boolean', 'supplier');
 
         return back()->with('status', 'Settings saved.');
     }

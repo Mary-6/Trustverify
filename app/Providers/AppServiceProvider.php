@@ -12,7 +12,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(\App\Services\Suppliers\JustAnotherPanelCatalogImporter::class, fn () => new \App\Services\Suppliers\JustAnotherPanelCatalogImporter(\App\Support\SmmPanel::adapter()));
+        $this->app->bind(\App\Services\Suppliers\SmmCatalogImporter::class, fn () => new \App\Services\Suppliers\SmmCatalogImporter(\App\Support\SmmPanel::adapter()));
     }
 
     /**
