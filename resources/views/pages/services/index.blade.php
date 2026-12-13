@@ -234,8 +234,9 @@
                             <input id="smm-quantity" name="quantity" type="number" min="${product.min_order}" max="${product.max_order || 1000000}" value="${product.min_order}" required class="mt-3 w-full rounded-xl border-slate-300 px-4 py-3">
                         </div>
                         <div>
-                            <label class="text-sm font-bold text-brand-text" for="smm-link">Target link / username${product.requires_link ? ' *' : ''}</label>
-                            <input id="smm-link" name="link" type="text" maxlength="2048" ${product.requires_link ? 'required' : ''} placeholder="https://..." class="mt-3 w-full rounded-xl border-slate-300 px-4 py-3">
+                            <label class="text-sm font-bold text-brand-text" for="smm-link">Target link / username *</label>
+                            <input id="smm-link" name="link" type="text" maxlength="2048" autocomplete="off" required placeholder="${esc(product.link_placeholder || 'https://...')}" class="mt-3 w-full rounded-xl border-slate-300 px-4 py-3">
+                            <p id="smm-link-error" class="mt-2 hidden text-sm font-bold text-brand-error"></p>
                         </div>
                         <div>
                             <label class="text-sm font-bold text-brand-text" for="smm-service">Service</label>
@@ -260,7 +261,7 @@
                     </div>`;
 
                     if (authenticated) {
-                        panel.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">${details}<form method="POST" action="${esc(product.order_url)}" class="w-full max-w-xl space-y-5">${fieldsHtml(product)}<input type="hidden" name="_token" value="${esc(csrf)}"><input type="hidden" name="idempotency_key" value="${uuid()}"><button id="smm-order-submit" type="submit" class="w-full rounded-xl bg-brand-navy px-5 py-3 text-sm font-extrabold text-white hover:bg-brand-navy-light">Order Now</button></form></div></div>`;
+                        panel.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">${details}<form id="smm-order-form" method="POST" action="${esc(product.order_url)}" data-check-url="${esc(product.check_link_url || '')}" novalidate class="w-full max-w-xl space-y-5">${fieldsHtml(product)}<input type="hidden" name="_token" value="${esc(csrf)}"><input type="hidden" name="idempotency_key" value="${uuid()}"><button id="smm-order-submit" type="submit" class="w-full rounded-xl bg-brand-navy px-5 py-3 text-sm font-extrabold text-white hover:bg-brand-navy-light">Order Now</button></form></div></div>`;
                     } else {
                         panel.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">${details}<div class="w-full max-w-xl">${fieldsHtml(product)}<a href="${esc(loginUrl)}" class="mt-5 block w-full rounded-xl bg-brand-navy px-5 py-3 text-center text-sm font-extrabold text-white hover:bg-brand-navy-light">Sign in to order</a><p class="mt-2 text-center text-xs text-brand-muted">Sign in to place this order from your wallet.</p></div></div></div>`;
                     }
@@ -285,6 +286,51 @@
                         error.classList.toggle('hidden', valid);
                         if (submit) submit.disabled = ! valid;
                     };
+
+                    const form = document.getElementById('smm-order-form');
+                    const link = document.getElementById('smm-link');
+                    const linkError = document.getElementById('smm-link-error');
+                    const showLinkError = (message) => {
+                        linkError.textContent = message || '';
+                        linkError.classList.toggle('hidden', ! message);
+                        link.classList.toggle('border-red-400', !! message);
+                    };
+                    link.addEventListener('input', () => showLinkError(''));
+
+                    if (form) form.addEventListener('submit', (event) => {
+                        event.preventDefault();
+                        const qty = Number(quantity.value || 0);
+                        if (! (qty >= min && qty <= max)) { update(); quantity.focus(); return; }
+                        const value = link.value.trim();
+                        if (! value) { showLinkError('Enter the target link or username for this service.'); link.focus(); return; }
+                        if (! form.dataset.checkUrl) { form.submit(); return; }
+
+                        submit.disabled = true;
+                        submit.textContent = 'Checking link…';
+                        fetch(form.dataset.checkUrl, {
+                            method: 'POST',
+                            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                            body: JSON.stringify({ link: value }),
+                        })
+                            .then((response) => { if (! response.ok) throw new Error(); return response.json(); })
+                            .then((data) => {
+                                if (! data.valid) {
+                                    showLinkError(data.error);
+                                    link.focus();
+                                    submit.disabled = false;
+                                    submit.textContent = 'Order Now';
+                                    return;
+                                }
+                                link.value = data.link;
+                                submit.textContent = 'Placing order…';
+                                form.submit();
+                            })
+                            .catch(() => {
+                                showLinkError('Could not check the link. Please try again.');
+                                submit.disabled = false;
+                                submit.textContent = 'Order Now';
+                            });
+                    });
 
                     quantity.addEventListener('input', update);
                     document.querySelectorAll('.smm-quick').forEach((button) => button.addEventListener('click', () => {

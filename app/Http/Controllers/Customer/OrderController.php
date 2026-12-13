@@ -31,12 +31,25 @@ class OrderController extends Controller
         ]);
     }
 
+    public function checkLink(Request $request, Product $product)
+    {
+        abort_unless($product->isActiveForPurchase() && $product->type === 'smm_service', 404);
+
+        [$link, $error] = \App\Support\SmmTargetLink::check($product, (string) $request->input('link', ''));
+
+        return response()->json(['valid' => $error === null, 'link' => $link, 'error' => $error]);
+    }
+
     public function store(Request $request, Product $product, OrderService $orders)
     {
         abort_unless($product->isActiveForPurchase(), 404);
 
         $data = $request->validate([
-            'link' => ['nullable', 'string', 'max:2048'],
+            'link' => [$product->type === 'smm_service' ? 'required' : 'nullable', 'string', 'max:2048', function (string $attribute, mixed $value, \Closure $fail) use ($product) {
+                if ($product->type === 'smm_service' && ($error = \App\Support\SmmTargetLink::check($product, (string) $value)[1])) {
+                    $fail($error);
+                }
+            }],
             'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'country_id' => ['nullable', 'integer', 'exists:countries,id'],
             'service' => ['nullable', 'string', 'max:120'],

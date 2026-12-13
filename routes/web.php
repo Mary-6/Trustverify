@@ -75,6 +75,7 @@ Route::middleware(['auth'])->prefix('account')->name('dashboard.')->group(functi
     Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
     Route::post('/tickets/{ticket}/messages', [TicketController::class, 'reply'])->name('tickets.messages.store');
     Route::get('/orders/{product}/create', [OrderController::class, 'create'])->name('orders.create');
+    Route::post('/orders/{product}/check-link', [OrderController::class, 'checkLink'])->middleware('throttle:60,1')->name('orders.check-link');
     Route::post('/orders/{product}', [OrderController::class, 'store'])->name('orders.store');
 });
 

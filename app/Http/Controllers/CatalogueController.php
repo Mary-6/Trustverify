@@ -93,8 +93,7 @@ class CatalogueController extends Controller
 
         $products = ServiceCatalogue::productsForGroup($brand, $group)
             ->map(function (Product $product) {
-                $requiresLink = $product->type === 'smm_service'
-                    && \App\Support\SmmPanel::isPanel($product->supplier_adapter ?: $product->supplier);
+                $requiresLink = $product->type === 'smm_service';
 
                 return [
                     'id' => $product->id,
@@ -110,6 +109,8 @@ class CatalogueController extends Controller
                     'available' => $product->isAvailable(),
                     'quality' => $product->smm_quality ?? null,
                     'requires_link' => $requiresLink,
+                    'link_placeholder' => $requiresLink ? \App\Support\SmmTargetLink::rules($product)['placeholder'] : null,
+                    'check_link_url' => $requiresLink ? route('dashboard.orders.check-link', $product) : null,
                     'order_url' => route('dashboard.orders.store', $product),
                     'detail_url' => route('services.show', $product),
                 ];

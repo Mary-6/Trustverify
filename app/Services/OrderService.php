@@ -36,9 +36,12 @@ class OrderService
             throw new RuntimeException("Maximum order quantity is {$product->max_order}.");
         }
 
-        $adapter = $product->supplier_adapter ?: $product->supplier;
-        if ($product->type === 'smm_service' && \App\Support\SmmPanel::isPanel($adapter) && trim((string) ($payload['link'] ?? '')) === '') {
-            throw new RuntimeException('A target link is required for this SMM service.');
+        if ($product->type === 'smm_service') {
+            [$link, $linkError] = \App\Support\SmmTargetLink::check($product, $payload['link'] ?? null);
+            if ($linkError) {
+                throw new RuntimeException($linkError);
+            }
+            $payload['link'] = $link;
         }
 
         $quote = $this->pricing->quote($product, $quantity);

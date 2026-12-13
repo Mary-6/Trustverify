@@ -110,7 +110,7 @@ class MarketplaceTest extends TestCase
         $this->getJson('/services/smm-products?brand=instagram&group=followers')
             ->assertOk()
             ->assertJsonPath('products.0.name', 'Instagram Followers Test')
-            ->assertJsonPath('products.0.requires_link', false);
+            ->assertJsonPath('products.0.requires_link', true);
 
         $this->get('/services?service=smm_service&brand=snapchat')
             ->assertOk()
@@ -316,6 +316,7 @@ class MarketplaceTest extends TestCase
 
         $payload = [
             'quantity' => 2,
+            'link' => 'https://www.instagram.com/example',
             'idempotency_key' => 'test-order-key',
         ];
 
@@ -383,6 +384,7 @@ class MarketplaceTest extends TestCase
 
         $this->actingAs($customer)->post(route('dashboard.orders.store', $product), [
             'quantity' => 1,
+            'link' => 'https://www.instagram.com/example',
             'idempotency_key' => 'refund-order-key',
         ])->assertRedirect();
 
@@ -421,6 +423,7 @@ class MarketplaceTest extends TestCase
 
         $this->actingAs($user)->post(route('dashboard.orders.store', $product), [
             'quantity' => 500,
+            'link' => 'https://www.instagram.com/example',
             'idempotency_key' => 'per1000-order',
         ])->assertRedirect();
 
@@ -447,6 +450,7 @@ class MarketplaceTest extends TestCase
 
         $this->actingAs($user)->post(route('dashboard.orders.store', $product), [
             'quantity' => 1,
+            'link' => 'https://www.instagram.com/example',
             'idempotency_key' => 'currency-order',
         ])->assertSessionHasErrors('order');
 
@@ -473,6 +477,7 @@ class MarketplaceTest extends TestCase
 
         $this->actingAs($user)->post(route('dashboard.orders.store', $product), [
             'quantity' => 1,
+            'link' => 'https://www.instagram.com/example',
             'idempotency_key' => 'insufficient-smm-order',
         ])->assertRedirect(route('dashboard.wallet.index', ['return_to' => $returnTo]))
             ->assertSessionHas('error');

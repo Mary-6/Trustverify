@@ -4,7 +4,8 @@
 
 @section('content')
 @php
-    $requiresTargetLink = $product->type === 'smm_service' && \App\Support\SmmPanel::isPanel($product->supplier_adapter ?: $product->supplier);
+    $requiresTargetLink = $product->type === 'smm_service';
+    $linkRules = $requiresTargetLink ? \App\Support\SmmTargetLink::rules($product) : null;
     $pricingUnit = $product->pricingUnit();
     $decimals = $product->priceDecimals();
     $quickAmounts = [100, 500, 1000, 2500];
@@ -48,6 +49,7 @@
          data-pricing-unit="{{ $pricingUnit }}"
          data-decimals="{{ $decimals }}"
          data-requires-link="{{ $requiresTargetLink ? '1' : '0' }}"
+         data-check-link-url="{{ $requiresTargetLink ? route('dashboard.orders.check-link', $product) : '' }}"
          data-min="{{ $product->min_order ?? 1 }}"
          data-max="{{ $product->max_order ?? 1000000 }}">
         <form method="POST" action="{{ route('dashboard.orders.store', $product) }}" class="mt-2 space-y-5">
@@ -108,7 +110,8 @@
 
                 <div>
                     <label class="text-sm font-bold text-brand-text" for="link">Link / target @if($requiresTargetLink) <span class="text-red-600">*</span> @endif</label>
-                    <input id="link" name="link" type="{{ $requiresTargetLink ? 'url' : 'text' }}" value="{{ old('link') }}" placeholder="https://..." class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" @if($requiresTargetLink) required @endif>
+                    <input id="link" name="link" type="text" maxlength="2048" autocomplete="off" value="{{ old('link') }}" placeholder="{{ $linkRules['placeholder'] ?? 'https://...' }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" @if($requiresTargetLink) required @endif>
+                    <p id="link-check-error" class="mt-1 hidden text-sm text-brand-error"></p>
                     @error('link')<p class="mt-1 text-sm text-brand-error">{{ $message }}</p>@enderror
                 </div>
 
@@ -235,6 +238,31 @@
             const next = parseInt(button.dataset.nextStep, 10);
             const current = parseInt(next - 1, 10);
             if (!stepIsValid(current)) return;
+            const checkUrl = form.dataset.checkLinkUrl;
+            if (current === 2 && requiresLink && link && checkUrl) {
+                const linkError = document.getElementById('link-check-error');
+                button.disabled = true;
+                fetch(checkUrl, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value },
+                    body: JSON.stringify({ link: link.value.trim() }),
+                })
+                    .then(function (response) { if (!response.ok) throw new Error(); return response.json(); })
+                    .then(function (data) {
+                        linkError.textContent = data.valid ? '' : data.error;
+                        linkError.classList.toggle('hidden', data.valid);
+                        if (!data.valid) { link.focus(); return; }
+                        link.value = data.link;
+                        updateTotal();
+                        goToStep(next);
+                    })
+                    .catch(function () {
+                        linkError.textContent = 'Could not check the link. Please try again.';
+                        linkError.classList.remove('hidden');
+                    })
+                    .finally(function () { button.disabled = false; });
+                return;
+            }
             updateTotal();
             goToStep(next);
         });
