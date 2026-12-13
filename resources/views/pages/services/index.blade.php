@@ -239,7 +239,7 @@
                         </div>
                         <div>
                             <label class="text-sm font-bold text-brand-text" for="smm-service">Service</label>
-                            <input id="smm-service" name="service" type="text" maxlength="120" placeholder="Optional" class="mt-3 w-full rounded-xl border-slate-300 px-4 py-3">
+                            <input id="smm-service" name="service" type="text" maxlength="120" value="${esc(String(product.name || '').slice(0, 120))}" title="${esc(product.name || '')}" readonly class="mt-3 w-full cursor-default truncate rounded-xl border-slate-300 bg-slate-50 px-4 py-3 text-brand-text">
                         </div>
                     </div>
                     <div class="mt-5 flex flex-col gap-3 rounded-2xl bg-brand-bg p-4 sm:flex-row sm:items-center sm:justify-between">
