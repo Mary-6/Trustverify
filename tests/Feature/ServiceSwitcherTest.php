@@ -28,4 +28,13 @@ class ServiceSwitcherTest extends TestCase
 
         $this->get(route('services.index'))->assertOk()->assertDontSee('Followers, likes, views and more');
     }
+
+    public function test_smm_explorer_has_elements_its_script_uses(): void
+    {
+        $this->get(route('services.index', ['service' => 'smm_service']))
+            ->assertOk()
+            ->assertSee('data-smm-services', false)
+            ->assertSee('data-smm-service-empty', false)
+            ->assertSee('id="smm-service-count" data-smm-service-count', false);
+    }
 }

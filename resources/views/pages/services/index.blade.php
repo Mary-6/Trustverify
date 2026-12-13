@@ -64,7 +64,7 @@
                     <div class="flex flex-wrap items-center gap-3">
                         <button type="button" data-smm-back="categories" class="text-sm font-bold text-brand-teal hover:text-brand-gold">← Categories</button>
                         <h2 id="smm-service-title" class="text-2xl font-extrabold text-brand-navy"></h2>
-                        <span id="smm-service-count" class="rounded-full bg-brand-teal-soft px-3 py-1 text-xs font-bold text-brand-navy"></span>
+                        <span id="smm-service-count" data-smm-service-count class="rounded-full bg-brand-teal-soft px-3 py-1 text-xs font-bold text-brand-navy"></span>
                     </div>
                     <div data-smm-services class="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3"></div>
                     <div data-smm-service-empty class="mt-5 hidden rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-brand-muted">No services are available for this category.</div>
