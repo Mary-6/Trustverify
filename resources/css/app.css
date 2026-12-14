@@ -27,7 +27,9 @@
     color-scheme: dark;
 }
 
-.dark .bg-brand-bg {
+/* Surfaces */
+.dark .bg-brand-bg,
+.dark .hover\:bg-brand-bg:hover {
     background-color: #071426;
 }
 
@@ -35,19 +37,57 @@
     background-color: #0E1E36;
 }
 
+.dark .bg-white\/80,
+.dark .bg-white\/90,
+.dark .bg-white\/95 {
+    background-color: rgba(7, 20, 38, 0.92);
+}
+
 .dark .bg-slate-50,
 .dark .bg-slate-100,
 .dark .bg-gray-50,
-.dark .bg-gray-100 {
+.dark .bg-gray-100,
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-gray-100:hover {
     background-color: #132847;
 }
 
-.dark .bg-brand-teal-soft {
-    background-color: rgba(37, 99, 235, 0.16);
+.dark .bg-slate-200,
+.dark .bg-gray-200 {
+    background-color: #1F3456;
 }
 
+.dark .bg-brand-teal-soft,
+.dark .hover\:bg-brand-teal-soft:hover {
+    background-color: rgba(59, 130, 246, 0.18);
+}
+
+.dark .bg-brand-teal-soft\/60,
+.dark .bg-brand-teal-soft\/70 {
+    background-color: rgba(59, 130, 246, 0.12);
+}
+
+/* Navy buttons would blend into dark cards */
+.dark a.bg-brand-navy,
+.dark button.bg-brand-navy,
+.dark summary.bg-brand-navy {
+    background-color: #2563EB;
+}
+
+.dark a.bg-brand-navy:hover,
+.dark button.bg-brand-navy:hover,
+.dark summary.bg-brand-navy:hover {
+    background-color: #1D4ED8;
+}
+
+/* Text */
 .dark .text-brand-navy,
-.dark .text-gray-900 {
+.dark .text-gray-900,
+.dark .text-gray-800,
+.dark .hover\:text-brand-navy:hover,
+.dark .hover\:text-gray-900:hover {
     color: #F3F6FB;
 }
 
@@ -55,28 +95,151 @@
     color: #DCE4F0;
 }
 
-.dark .text-brand-muted {
+.dark .text-brand-muted,
+.dark .text-slate-500,
+.dark .text-gray-500 {
     color: #9AA9BF;
 }
 
 .dark .text-gray-600,
-.dark .text-gray-700 {
-    color: #B4C0D3;
+.dark .text-gray-700,
+.dark .text-slate-600,
+.dark .text-slate-700 {
+    color: #C2CCDB;
 }
 
+.dark .text-brand-teal,
+.dark .text-brand-gold,
+.dark .hover\:text-brand-teal:hover {
+    color: #60A5FA;
+}
+
+.dark .text-brand-success,
+.dark .text-green-600,
+.dark .text-emerald-600,
+.dark .text-emerald-700,
+.dark .text-emerald-800 {
+    color: #4ADE80;
+}
+
+.dark .text-brand-error,
+.dark .text-red-600,
+.dark .text-red-700,
+.dark .text-rose-700 {
+    color: #F87171;
+}
+
+.dark .text-amber-700,
+.dark .text-amber-800 {
+    color: #FBBF24;
+}
+
+.dark .text-sky-700,
+.dark .text-sky-800,
+.dark .text-blue-700,
+.dark .text-blue-800,
+.dark .text-indigo-600,
+.dark .text-indigo-700,
+.dark .text-indigo-800 {
+    color: #93C5FD;
+}
+
+.dark .text-purple-800 {
+    color: #D8B4FE;
+}
+
+/* Status badges and alerts */
+.dark .bg-emerald-50,
+.dark .bg-emerald-100,
+.dark .bg-green-50,
+.dark .bg-green-100,
+.dark .bg-brand-success\/10 {
+    background-color: rgba(34, 197, 94, 0.14);
+}
+
+.dark .bg-red-50,
+.dark .bg-red-100,
+.dark .bg-rose-100,
+.dark .bg-brand-error\/10 {
+    background-color: rgba(239, 68, 68, 0.14);
+}
+
+.dark .bg-amber-50,
+.dark .bg-amber-100,
+.dark .bg-yellow-100 {
+    background-color: rgba(245, 158, 11, 0.14);
+}
+
+.dark .bg-sky-50,
+.dark .bg-sky-100,
+.dark .bg-blue-50,
+.dark .bg-blue-100,
+.dark .bg-indigo-50,
+.dark .bg-indigo-100 {
+    background-color: rgba(59, 130, 246, 0.16);
+}
+
+.dark .bg-purple-100 {
+    background-color: rgba(168, 85, 247, 0.16);
+}
+
+.dark .border-red-200,
+.dark .border-brand-error\/20 {
+    border-color: rgba(239, 68, 68, 0.35);
+}
+
+.dark .border-amber-200 {
+    border-color: rgba(245, 158, 11, 0.35);
+}
+
+.dark .border-emerald-200,
+.dark .border-brand-success\/20 {
+    border-color: rgba(34, 197, 94, 0.35);
+}
+
+/* Borders */
 .dark .border-slate-100,
 .dark .border-slate-200,
 .dark .border-slate-300,
-.dark .border-gray-300 {
+.dark .border-gray-200,
+.dark .border-gray-300,
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
     border-color: #1F3456;
 }
 
+/* Laravel pagination */
+.dark .dark\:bg-gray-800 {
+    background-color: #0E1E36 !important;
+}
+
+.dark .dark\:border-gray-600 {
+    border-color: #1F3456 !important;
+}
+
+.dark .dark\:text-gray-300,
+.dark .dark\:text-gray-400,
+.dark .dark\:text-gray-600 {
+    color: #9AA9BF !important;
+}
+
+/* Forms */
 .dark input,
 .dark select,
 .dark textarea {
     background-color: #071426;
     border-color: #1F3456;
     color: #F3F6FB;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+    color: #6B7C96;
+}
+
+.dark .shadow-xl,
+.dark .shadow-lg {
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.6);
 }
 
 nav[role="navigation"][aria-label] > div:last-child {

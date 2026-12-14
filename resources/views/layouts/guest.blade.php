@@ -35,7 +35,7 @@
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-brand-bg">
             <div>
                 <a href="/" wire:navigate>
-                    <img src="/images/logo-horizontal.svg" alt="TrustVerifySMS" class="h-12 w-auto">
+                    <img src="/images/logo-horizontal.svg" alt="TrustVerifySMS" class="h-12 w-auto dark:hidden"><img src="/images/logo-horizontal-light.svg" alt="TrustVerifySMS" class="hidden h-12 w-auto dark:block">
                 </a>
             </div>
 

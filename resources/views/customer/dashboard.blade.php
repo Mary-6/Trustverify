@@ -21,7 +21,7 @@
                 <p class="mt-1 text-3xl font-extrabold">{{ number_format((float) $wallet->balance, 0) }} <span class="text-lg font-bold text-slate-300">{{ $wallet->currency }}</span></p>
             </div>
             <div class="grid grid-cols-2 gap-2 md:w-72">
-                <a href="{{ route('dashboard.wallet.index') }}#add-funds" class="inline-flex items-center justify-center rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-brand-navy hover:bg-slate-100">Deposit funds</a>
+                <a href="{{ route('dashboard.wallet.index') }}#add-funds" class="inline-flex items-center justify-center rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-brand-navy hover:bg-slate-100 dark:!bg-brand-teal dark:!text-white dark:hover:!bg-brand-gold">Deposit funds</a>
                 <a href="{{ \App\Support\Features::newOrderUrl() }}" class="inline-flex items-center justify-center rounded-xl border border-white/25 px-4 py-3 text-sm font-extrabold text-white hover:bg-white/10">New order</a>
             </div>
         </div>

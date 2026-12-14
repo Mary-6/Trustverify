@@ -278,11 +278,11 @@
     </div>
 
     <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <a href="{{ route('dashboard.wallet.index') }}" class="group flex items-center gap-3 rounded-2xl bg-[#FFCB05] p-3 text-brand-navy shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/80 p-1"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/MTN%20Logo.svg?width=200" alt="MTN logo" class="h-5 w-5" loading="lazy"></span>
+        <a href="{{ route('dashboard.wallet.index') }}" class="group flex items-center gap-3 rounded-2xl bg-[#FFCB05] p-3 text-[#0B1F3A] shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.85] p-1"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/MTN%20Logo.svg?width=200" alt="MTN logo" class="h-5 w-5" loading="lazy"></span>
             <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-extrabold">MTN Mobile Money</span>
-                <span class="block truncate text-[11px] font-semibold text-brand-navy/75">Top up wallet →</span>
+                <span class="block truncate text-[11px] font-semibold text-[#0B1F3A]/75">Top up wallet →</span>
             </span>
             <span class="shrink-0 rounded-full bg-brand-navy px-2 py-0.5 text-[10px] font-bold text-white">Available</span>
         </a>
