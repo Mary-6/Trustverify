@@ -8,6 +8,7 @@
     $progress = $progress ?? null;
     $canRequestRefill = $canRequestRefill ?? false;
     $canRequestCancel = $canRequestCancel ?? false;
+    $tracker = $tracker ?? null;
     $statusLabels = [
         'pending' => 'Pending',
         'processing' => 'Processing',
@@ -35,6 +36,74 @@
 
     <div class="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div class="space-y-6">
+            @if($tracker)
+                <div class="rounded-2xl border border-slate-200 bg-white p-6" data-order-tracker>
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="font-extrabold text-brand-navy">Order tracking</h2>
+                        @unless($order->isTerminal())
+                            <span class="text-xs font-bold text-brand-muted">Updates automatically</span>
+                        @endunless
+                    </div>
+                    <ol class="mt-5">
+                        @foreach($tracker as $step)
+                            @php
+                                $circle = match ($step['state']) {
+                                    'done' => 'bg-brand-success text-white',
+                                    'failed' => 'bg-brand-error text-white',
+                                    'current' => 'bg-brand-teal text-white ring-4 ring-brand-teal/20',
+                                    default => 'bg-slate-100 text-slate-400',
+                                };
+                            @endphp
+                            <li class="relative flex gap-4 pb-6 last:pb-0" data-step="{{ $step['key'] }}" data-state="{{ $step['state'] }}">
+                                @unless($loop->last)
+                                    <span class="absolute left-4 top-9 -ml-px h-[calc(100%-2.25rem)] w-0.5 {{ $step['state'] === 'done' ? 'bg-brand-success' : 'bg-slate-200' }}" aria-hidden="true"></span>
+                                @endunless
+                                <span class="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold {{ $circle }}">
+                                    @if($step['state'] === 'done')
+                                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+                                    @elseif($step['state'] === 'failed')
+                                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4.3 4.3a1 1 0 011.4 0L10 8.6l4.3-4.3a1 1 0 111.4 1.4L11.4 10l4.3 4.3a1 1 0 01-1.4 1.4L10 11.4l-4.3 4.3a1 1 0 01-1.4-1.4L8.6 10 4.3 5.7a1 1 0 010-1.4z" clip-rule="evenodd"/></svg>
+                                    @elseif($step['state'] === 'current')
+                                        <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-white"></span>
+                                    @else
+                                        {{ $loop->iteration }}
+                                    @endif
+                                </span>
+                                <div class="min-w-0 pt-1">
+                                    <p class="text-sm font-extrabold {{ $step['state'] === 'upcoming' ? 'text-slate-400' : ($step['state'] === 'failed' ? 'text-brand-error' : 'text-brand-navy') }}">{{ $step['label'] }}</p>
+                                    <p class="mt-0.5 text-sm {{ $step['state'] === 'upcoming' ? 'text-slate-400' : 'text-brand-muted' }}">{{ $step['detail'] }}</p>
+                                    @if($step['at'] && $step['state'] !== 'upcoming')
+                                        <p class="mt-0.5 text-xs text-brand-muted">{{ $step['at']->format('M j, H:i') }}</p>
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ol>
+                </div>
+                @unless($order->isTerminal())
+                    <script>
+                        (() => {
+                            const url = @json(route('dashboard.orders.status', $order));
+                            const known = @json([$order->status, $order->supplier_status, $progress['delivered'] ?? null]);
+                            const poll = async () => {
+                                try {
+                                    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+                                    if (res.ok) {
+                                        const data = await res.json();
+                                        if (data.status !== known[0] || data.supplier_status !== known[1] || (data.progress?.delivered ?? null) !== known[2]) {
+                                            window.location.reload();
+                                            return;
+                                        }
+                                    }
+                                } catch (e) {}
+                                setTimeout(poll, 60000);
+                            };
+                            setTimeout(poll, 60000);
+                        })();
+                    </script>
+                @endunless
+            @endif
+
             <div class="rounded-2xl border border-slate-200 bg-white p-6">
                 <h2 class="font-extrabold text-brand-navy">Summary</h2>
                 <dl class="mt-4 grid gap-4 sm:grid-cols-2">

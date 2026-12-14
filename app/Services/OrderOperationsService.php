@@ -56,6 +56,80 @@ class OrderOperationsService
         ], fn ($value) => $value !== null && $value !== '');
     }
 
+    public function tracker(Order $order): ?array
+    {
+        if ($order->type !== 'smm_service') {
+            return null;
+        }
+
+        $order->loadMissing('histories');
+        $progress = $this->progress($order) ?? [];
+        $delivery = $order->delivery_data ?? [];
+        $status = $order->status;
+        $remote = strtolower((string) $order->supplier_status);
+        $completed = $status === Order::STATUS_COMPLETED;
+        $stopped = in_array($status, [Order::STATUS_FAILED, Order::STATUS_CANCELLED, Order::STATUS_REFUNDED], true);
+        $partialRefund = isset($delivery['partial_refund']) ? (float) $delivery['partial_refund'] : null;
+        $quantity = number_format((float) $order->quantity);
+
+        $rank = match (true) {
+            $completed => 4,
+            str_contains($remote, 'progress') || (float) ($progress['delivered'] ?? 0) > 0 => 3,
+            str_contains($remote, 'process') => 2,
+            default => 1,
+        };
+
+        $steps = [
+            ['key' => 'placed', 'label' => 'Placed', 'at' => $order->created_at,
+                'detail' => number_format((float) $order->total_price, 0).' '.$order->currency.' paid from your wallet.'],
+            ['key' => 'pending', 'label' => 'Pending', 'at' => $order->submitted_at,
+                'detail' => $rank > 1 ? 'Your order was accepted.' : 'Your order is in the queue.'],
+            ['key' => 'processing', 'label' => 'Processing', 'at' => null,
+                'detail' => $rank > 2 ? 'Your order was prepared.' : 'Your order is being prepared.'],
+            ['key' => 'in_progress', 'label' => 'In progress', 'at' => null,
+                'detail' => isset($progress['delivered'])
+                    ? number_format((float) $progress['delivered']).' of '.$quantity.' delivered.'
+                    : 'Delivery to your link.'],
+            ['key' => 'completed', 'label' => $partialRefund !== null ? 'Partially completed' : 'Completed', 'at' => $order->completed_at,
+                'detail' => $partialRefund !== null
+                    ? number_format($partialRefund, 0).' '.$order->currency.' refunded to your wallet for the part not delivered.'
+                    : ($completed ? $quantity.' delivered.' : 'Marked complete once fully delivered.')],
+        ];
+
+        foreach ($steps as $index => &$step) {
+            $step['state'] = match (true) {
+                $index === 0, $index < $rank, $completed => 'done',
+                $index === $rank => 'current',
+                default => 'upcoming',
+            };
+        }
+        unset($step);
+
+        if ($stopped) {
+            $steps = array_slice($steps, 0, $rank + 1);
+            $steps[$rank] = array_merge($steps[$rank], [
+                'state' => 'failed',
+                'label' => $status === Order::STATUS_CANCELLED ? 'Cancelled' : 'Failed',
+                'detail' => 'The order could not be delivered and stopped at this step.',
+                'at' => $order->cancelled_at ?? $order->histories->firstWhere('status', $status)?->created_at ?? $order->updated_at,
+            ]);
+
+            $refunded = (float) \App\Models\WalletTransaction::query()
+                ->where('user_id', $order->user_id)
+                ->where('type', \App\Models\WalletTransaction::TYPE_REFUND)
+                ->where('reference', $order->order_number)
+                ->sum('amount');
+
+            $steps[] = $refunded > 0
+                ? ['key' => 'refunded', 'label' => 'Refunded', 'state' => 'done', 'at' => $steps[$rank]['at'],
+                    'detail' => number_format($refunded, 0).' '.$order->currency.' returned to your wallet.']
+                : ['key' => 'refunded', 'label' => 'Refund pending', 'state' => 'current', 'at' => null,
+                    'detail' => 'Our team is reviewing this order. Contact support if it is not refunded soon.'];
+        }
+
+        return $steps;
+    }
+
     public function canRequestRefill(Order $order): bool
     {
         return $order->type === 'smm_service'

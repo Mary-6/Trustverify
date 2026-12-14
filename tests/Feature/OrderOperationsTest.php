@@ -102,6 +102,65 @@ class OrderOperationsTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_order_tracker_ticks_finished_steps_and_marks_current_step(): void
+    {
+        $this->configureBoostify();
+        $user = User::factory()->create();
+        $order = $this->order($this->product(), $user, Order::STATUS_SUBMITTED);
+
+        Http::fake(['*' => Http::response(['status' => 'In progress', 'remains' => '60', 'start_count' => '10'])]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Order tracking')
+            ->assertSee('data-step="placed" data-state="done"', false)
+            ->assertSee('data-step="pending" data-state="done"', false)
+            ->assertSee('data-step="processing" data-state="done"', false)
+            ->assertSee('data-step="in_progress" data-state="current"', false)
+            ->assertSee('data-step="completed" data-state="upcoming"', false)
+            ->assertSee('40 of 100 delivered.')
+            ->assertSee('Updates automatically');
+    }
+
+    public function test_order_tracker_shows_failed_step_and_refund(): void
+    {
+        $user = User::factory()->create();
+        $order = $this->order($this->product(), $user, Order::STATUS_FAILED);
+        app(\App\Services\WalletService::class)->credit($user, 1000, \App\Models\WalletTransaction::TYPE_REFUND, [
+            'idempotency_key' => 'refund-'.$order->idempotency_key,
+            'reference' => $order->order_number,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard.orders.show', $order))
+            ->assertOk()
+            ->assertSee('data-step="processing" data-state="done"', false)
+            ->assertSee('data-step="in_progress" data-state="failed"', false)
+            ->assertSee('Failed')
+            ->assertSee('data-step="refunded" data-state="done"', false)
+            ->assertSee('1,000 XAF returned to your wallet.')
+            ->assertDontSee('data-step="completed"', false)
+            ->assertDontSee('Updates automatically');
+    }
+
+    public function test_order_tracker_follows_supplier_pending_and_processing_steps(): void
+    {
+        $user = User::factory()->create();
+        $order = $this->order($this->product(), $user, Order::STATUS_SUBMITTED);
+        $operations = app(\App\Services\OrderOperationsService::class);
+
+        $order->forceFill(['supplier_status' => 'Pending'])->save();
+        $this->assertSame(['done', 'current', 'upcoming', 'upcoming', 'upcoming'], array_column($operations->tracker($order), 'state'));
+        $this->assertSame(['Placed', 'Pending', 'Processing', 'In progress', 'Completed'], array_column($operations->tracker($order), 'label'));
+
+        $order->forceFill(['supplier_status' => 'Processing'])->save();
+        $this->assertSame(['done', 'done', 'current', 'upcoming', 'upcoming'], array_column($operations->tracker($order), 'state'));
+
+        $order->forceFill(['status' => Order::STATUS_COMPLETED, 'supplier_status' => 'Completed', 'completed_at' => now()])->save();
+        $this->assertSame(['done', 'done', 'done', 'done', 'done'], array_column($operations->tracker($order), 'state'));
+    }
+
     private function configureBoostify(): void
     {
         config()->set('boostify237.base_url', 'https://panel.test');

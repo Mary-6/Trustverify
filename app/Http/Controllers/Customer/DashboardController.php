@@ -82,6 +82,7 @@ class DashboardController extends Controller
         return view('customer.orders.show', [
             'order' => $order->load('product', 'histories', 'user'),
             'progress' => $operations->progress($order),
+            'tracker' => $operations->tracker($order),
             'canRequestRefill' => $operations->canRequestRefill($order),
             'canRequestCancel' => $operations->canRequestCancel($order),
         ]);
