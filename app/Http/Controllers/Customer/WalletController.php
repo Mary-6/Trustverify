@@ -64,7 +64,6 @@ class WalletController extends Controller
         $data = $request->validate([
             'amount' => ['required', 'integer', 'min:'.$minDeposit, 'max:'.$maxDeposit],
             'method' => ['required', 'string', Rule::in($this->enabledPaymentMethods())],
-            'phone' => ['nullable', 'string', 'max:30'],
             'return_to' => ['nullable', 'string', 'max:2048'],
             'idempotency_key' => ['nullable', 'string', 'max:80'],
         ], [
@@ -125,7 +124,6 @@ class WalletController extends Controller
                     'external_id' => $externalId,
                     'fapshi_user_id' => $fapshiUserId,
                     'link' => $result['link'],
-                    'phone' => $data['phone'] ?? null,
                     'return_to' => $returnTo,
                     'initiated_at' => $result['dateInitiated'] ?? null,
                 ],

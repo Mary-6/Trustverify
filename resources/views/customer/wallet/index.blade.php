@@ -49,10 +49,7 @@
                     @error('method')<p class="mt-1 text-sm text-brand-error">{{ $message }}</p>@enderror
                 </div>
 
-                <div>
-                    <label class="text-sm font-bold text-brand-text" for="phone">Phone / account reference</label>
-                    <input id="phone" name="phone" value="{{ old('phone') }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" placeholder="MTN MoMo number">
-                </div>
+                <p class="text-xs text-brand-muted">You will enter your Mobile Money number on the secure Fapshi payment page.</p>
                 <button class="w-full rounded-xl bg-brand-teal px-5 py-3 text-sm font-extrabold text-brand-navy hover:bg-brand-gold">Deposit</button>
             </form>
             @else
