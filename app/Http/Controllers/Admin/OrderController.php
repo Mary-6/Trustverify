@@ -27,13 +27,19 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
-        return view('admin.orders.show', ['order' => $order->load(['user', 'product', 'histories'])]);
+        $order->load(['user', 'product', 'histories']);
+
+        return view('admin.orders.show', [
+            'order' => $order,
+            'progress' => app(\App\Services\OrderOperationsService::class)->progress($order),
+            'supplierLogs' => \App\Models\SupplierLog::where('order_id', $order->id)->latest('id')->limit(10)->get(),
+        ]);
     }
 
     public function update(Request $request, Order $order, OrderService $orders, SupplierFulfillmentService $fulfillment)
     {
         $data = $request->validate([
-            'status' => ['nullable', 'in:pending,processing,submitted,completed,failed,cancelled,refunded'],
+            'status' => ['nullable', 'in:'.implode(',', \App\Support\OrderStatus::ALL)],
             'supplier_reference' => ['nullable', 'string', 'max:120'],
             'supplier_status' => ['nullable', 'string', 'max:120'],
             'action' => ['nullable', 'in:status,resubmit,sync_status,refund'],
@@ -72,7 +78,7 @@ class OrderController extends Controller
         $statusChanged = $order->isDirty('status');
 
         if ($statusChanged) {
-            if ($data['status'] === Order::STATUS_COMPLETED && ! $order->completed_at) {
+            if (in_array($data['status'], [Order::STATUS_COMPLETED, Order::STATUS_PARTIAL], true) && ! $order->completed_at) {
                 $order->completed_at = now();
             }
             if ($data['status'] === Order::STATUS_CANCELLED && ! $order->cancelled_at) {

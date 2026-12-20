@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Admin\CountryController as AdminCountryController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\SmmOrderController as AdminSmmOrderController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
@@ -96,6 +97,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('/service-management', [AdminServiceManagementController::class, 'update'])->name('service-management.update');
     Route::get('/service-management/smm-catalogue', [AdminSmmCatalogueController::class, 'index'])->name('service-management.smm-catalogue.index');
     Route::post('/service-management/smm-catalogue/actions', [AdminSmmCatalogueController::class, 'actions'])->name('service-management.smm-catalogue.actions');
+    Route::get('/smm-orders', [AdminSmmOrderController::class, 'index'])->name('smm-orders.index');
+    Route::post('/smm-orders/sync', [AdminSmmOrderController::class, 'syncAll'])->name('smm-orders.sync');
+    Route::post('/smm-orders/{order}/refresh', [AdminSmmOrderController::class, 'refresh'])->name('smm-orders.refresh');
     Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
     Route::patch('/orders/{order}', [AdminOrderController::class, 'update'])->name('orders.update');
@@ -124,6 +128,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/payments/{payment}/verify', [AdminPaymentController::class, 'verify'])->name('payments.verify');
     Route::post('/payments/{payment}/reject', [AdminPaymentController::class, 'reject'])->name('payments.reject');
     Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/stats', [CustomerController::class, 'stats'])->name('customers.stats');
+    Route::get('/customers/{user}', [CustomerController::class, 'show'])->whereNumber('user')->name('customers.show');
     Route::get('/reversals', [AdminWalletReversalController::class, 'index'])->name('reversals.index');
     Route::get('/customers/{user}/reverse', [AdminWalletReversalController::class, 'create'])->name('reversals.create');
     Route::post('/customers/{user}/reverse', [AdminWalletReversalController::class, 'store'])->name('reversals.store');

@@ -32,6 +32,7 @@ class SettingController extends Controller
                     'methods' => implode(', ', (array) $settings->get('payments.methods', ['mtn_momo'])),
                     'min_deposit' => $settings->get('payments.min_deposit', 1000),
                     'max_deposit' => $settings->get('payments.max_deposit', 5000000),
+                    'fees' => \App\Support\DepositFees::all(),
                 ],
                 'referrals' => [
                     'reward_amount' => $settings->get('referrals.reward_amount', 0),
@@ -64,6 +65,9 @@ class SettingController extends Controller
             'payment_methods' => ['nullable', 'string', 'max:500'],
             'min_deposit' => ['nullable', 'integer', 'min:1'],
             'max_deposit' => ['nullable', 'integer', 'min:1', 'gte:min_deposit'],
+            'fees' => ['nullable', 'array'],
+            'fees.*.type' => ['required_with:fees', 'in:fixed,percent'],
+            'fees.*.value' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'referral_reward_amount' => ['nullable', 'numeric', 'min:0'],
             'manual_fulfillment_enabled' => ['nullable', 'boolean'],
             'textverified_enabled' => ['nullable', 'boolean'],
@@ -88,6 +92,19 @@ class SettingController extends Controller
         $settings->set('payments.methods', $methods, 'json', 'payments');
         $settings->set('payments.min_deposit', $data['min_deposit'] ?? $settings->get('payments.min_deposit', 1000), 'integer', 'payments');
         $settings->set('payments.max_deposit', $data['max_deposit'] ?? $settings->get('payments.max_deposit', 5000000), 'integer', 'payments');
+        if (isset($data['fees'])) {
+            $fees = [];
+            foreach (\App\Support\DepositFees::METHODS as $method => $label) {
+                $row = $data['fees'][$method] ?? [];
+                $type = ($row['type'] ?? 'percent') === 'fixed' ? 'fixed' : 'percent';
+                $value = max(0, (float) ($row['value'] ?? 0));
+                if ($type === 'percent' && $value > 50) {
+                    return back()->withErrors(['fees.'.$method.'.value' => 'A percentage fee cannot be more than 50%.'])->withInput();
+                }
+                $fees[$method] = ['type' => $type, 'value' => $value];
+            }
+            $settings->set('payments.fees', $fees, 'json', 'payments');
+        }
         $settings->set('referrals.reward_amount', $data['referral_reward_amount'] ?? 0, 'integer', 'referrals');
         $settings->set('supplier.manual_fulfillment_enabled', $request->boolean('manual_fulfillment_enabled'), 'boolean', 'supplier');
         $settings->set('supplier.textverified_enabled', $request->boolean('textverified_enabled'), 'boolean', 'supplier');

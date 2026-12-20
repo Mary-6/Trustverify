@@ -36,11 +36,13 @@
         'reports' => 'M9 17v-6m4 6V7m4 10v-3M4 4h16v16H4z',
         'settings' => 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
         'reversals' => 'M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3',
+        'monitor' => 'M3 12h4l3-8 4 16 3-8h4',
         'more' => 'M5 12h.01M12 12h.01M19 12h.01',
     ];
     $adminLinks = [
         ['route' => 'admin.dashboard', 'match' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'dashboard'],
         ['route' => 'admin.orders.index', 'match' => 'admin.orders.*', 'label' => 'Orders', 'icon' => 'orders'],
+        ['route' => 'admin.smm-orders.index', 'match' => 'admin.smm-orders.*', 'label' => 'SMM monitor', 'icon' => 'monitor'],
         ['route' => 'admin.customers.index', 'match' => 'admin.customers.*', 'label' => 'Customers', 'icon' => 'customers'],
         ['route' => 'admin.products.index', 'match' => 'admin.products.*', 'label' => 'Products', 'icon' => 'products'],
         ['route' => 'admin.suppliers.index', 'match' => 'admin.suppliers.*', 'label' => 'Suppliers', 'icon' => 'suppliers'],

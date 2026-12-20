@@ -58,13 +58,16 @@ abstract class SmmPanelSupplierAdapter implements SupplierAdapter, SupportsOrder
         ];
 
         $response = $this->call('add', $params, $order->id, 'order.create');
+        if ($response->status() === 429) {
+            return SupplierResult::failed($this->label().' rate limit reached.', false, ['rate_limited' => true, 'http_status' => 429]);
+        }
         if (! $response->successful()) {
-            return SupplierResult::failed($this->label().' request failed.', $response->clientError(), ['http_status' => $response->status()]);
+            return SupplierResult::failed($this->label().' request failed (HTTP '.$response->status().').', $response->clientError(), ['http_status' => $response->status()]);
         }
 
         $data = $response->json() ?? [];
         if (isset($data['error'])) {
-            return SupplierResult::failed((string) $data['error'], true, ['supplier_error' => $data['error']]);
+            return SupplierResult::failed((string) $data['error'], true, ['supplier_error' => $data['error'], 'raw' => $data]);
         }
 
         $reference = $data['order'] ?? $data['id'] ?? null;
@@ -76,6 +79,7 @@ abstract class SmmPanelSupplierAdapter implements SupplierAdapter, SupportsOrder
             'status' => 'processing',
             'supplier_status' => 'Pending',
             'state' => 'Pending',
+            'raw' => $data,
             'delivery' => array_filter([
                 'service_id' => $service,
                 'quantity' => (int) $order->quantity,
@@ -90,13 +94,19 @@ abstract class SmmPanelSupplierAdapter implements SupplierAdapter, SupportsOrder
         }
 
         $response = $this->call('status', ['order' => $order->supplier_reference], $order->id, 'order.status');
+        if ($response->status() === 429) {
+            return SupplierResult::failed($this->label().' rate limit reached; the status will be checked again shortly.', false, ['rate_limited' => true, 'http_status' => 429]);
+        }
         if (! $response->successful()) {
-            return SupplierResult::failed($this->label().' status request failed.', false, ['http_status' => $response->status()]);
+            return SupplierResult::failed($this->label().' status request failed (HTTP '.$response->status().').', false, ['http_status' => $response->status()]);
         }
 
-        $data = $response->json() ?? [];
+        $data = $response->json();
+        if (! is_array($data)) {
+            return SupplierResult::failed($this->label().' returned an unreadable status response.', false, ['http_status' => $response->status()]);
+        }
         if (isset($data['error'])) {
-            return SupplierResult::failed((string) $data['error'], false, ['supplier_error' => $data['error']]);
+            return SupplierResult::failed((string) $data['error'], false, ['supplier_error' => $data['error'], 'raw' => $data]);
         }
 
         $statusData = $data;
@@ -112,6 +122,7 @@ abstract class SmmPanelSupplierAdapter implements SupplierAdapter, SupportsOrder
             'status' => $this->mapStatus($remote),
             'supplier_status' => $remote !== '' ? $remote : null,
             'state' => $remote !== '' ? $remote : null,
+            'raw' => $data,
             'delivery' => array_filter([
                 'charge' => $statusData['charge'] ?? null,
                 'start_count' => $statusData['start_count'] ?? null,
@@ -250,6 +261,8 @@ abstract class SmmPanelSupplierAdapter implements SupplierAdapter, SupportsOrder
             str_contains($status, 'complet'), str_contains($status, 'success'), str_contains($status, 'finish') => 'completed',
             str_contains($status, 'cancel'), str_contains($status, 'refund') => 'cancelled',
             str_contains($status, 'fail'), str_contains($status, 'error'), str_contains($status, 'reject') => 'failed',
+            str_contains($status, 'progress') => 'in_progress',
+            str_contains($status, 'pending') => 'pending',
             default => 'processing',
         };
     }

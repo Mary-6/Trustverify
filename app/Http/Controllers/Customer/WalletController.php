@@ -8,6 +8,7 @@ use App\Services\Payments\FapshiGateway;
 use App\Services\Payments\FapshiPaymentConfirmer;
 use App\Services\SettingsService;
 use App\Services\WalletService;
+use App\Support\DepositFees;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -35,6 +36,7 @@ class WalletController extends Controller
             'depositKey' => (string) Str::uuid(),
             'minDeposit' => $this->minimumDeposit(),
             'maxDeposit' => $this->maximumDeposit(),
+            'depositFees' => collect($this->enabledPaymentMethods())->mapWithKeys(fn ($method) => [$method => DepositFees::rule($method)])->all(),
         ]);
     }
 
@@ -78,6 +80,7 @@ class WalletController extends Controller
         $method = $data['method'];
         $returnTo = $this->safeReturnTo($data['return_to'] ?? null);
         $useFapshi = $fapshi->isConfigured();
+        $quote = DepositFees::quote($method, $amount);
         $idempotencyKey = 'deposit-'.$user->id.'-'.($data['idempotency_key'] ?: (string) Str::uuid());
 
         $existing = Payment::where('idempotency_key', $idempotencyKey)->first();
@@ -100,7 +103,7 @@ class WalletController extends Controller
 
             try {
                 $result = $fapshi->initiatePay(
-                    $amount,
+                    $quote['total'],
                     $fapshiUserId,
                     $externalId,
                     $user->email,
@@ -115,8 +118,11 @@ class WalletController extends Controller
                 'user_id' => $user->id,
                 'wallet_id' => $wallet->id,
                 'amount' => $amount,
+                'fee' => $quote['fee'],
+                'total_amount' => $quote['total'],
                 'currency' => $wallet->currency ?: 'XAF',
                 'gateway' => 'fapshi',
+                'method' => $method,
                 'reference' => $result['transId'],
                 'status' => Payment::STATUS_PENDING,
                 'idempotency_key' => $idempotencyKey,
@@ -126,6 +132,7 @@ class WalletController extends Controller
                     'link' => $result['link'],
                     'return_to' => $returnTo,
                     'initiated_at' => $result['dateInitiated'] ?? null,
+                    'fee_rule' => ['type' => $quote['type'], 'value' => $quote['value']],
                 ],
             ]);
 

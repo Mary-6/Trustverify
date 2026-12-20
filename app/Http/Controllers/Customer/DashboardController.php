@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\VirtualNumber;
 use App\Services\OrderOperationsService;
 use App\Services\ReferralService;
+use App\Support\OrderStatus;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -16,15 +17,16 @@ class DashboardController extends Controller
         $user = $request->user();
         $wallet = app(\App\Services\WalletService::class)->walletFor($user);
         $referrals = app(ReferralService::class);
+        app(OrderOperationsService::class)->refreshStaleFor($user);
 
         return view('customer.dashboard', [
             'wallet' => $wallet,
             'recentOrders' => $user->orders()->with('product')->latest()->limit(6)->get(),
             'ordersCount' => $user->orders()->count(),
             'orderCounts' => [
-                'active' => $user->orders()->whereIn('status', [Order::STATUS_PROCESSING, Order::STATUS_SUBMITTED])->count(),
+                'active' => $user->orders()->whereIn('status', [Order::STATUS_PROCESSING, Order::STATUS_SUBMITTED, Order::STATUS_IN_PROGRESS])->count(),
                 'pending' => $user->orders()->where('status', Order::STATUS_PENDING)->count(),
-                'completed' => $user->orders()->where('status', Order::STATUS_COMPLETED)->count(),
+                'completed' => $user->orders()->whereIn('status', [Order::STATUS_COMPLETED, Order::STATUS_PARTIAL])->count(),
                 'failed' => $user->orders()->whereIn('status', [Order::STATUS_FAILED, Order::STATUS_CANCELLED, Order::STATUS_REFUNDED])->count(),
             ],
             'recentTransactions' => $wallet->transactions()->latest('id')->limit(5)->get(),
@@ -35,19 +37,12 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function orders(Request $request)
+    public function orders(Request $request, OrderOperationsService $operations)
     {
         $query = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', '');
-        $statuses = [
-            Order::STATUS_PENDING,
-            Order::STATUS_PROCESSING,
-            Order::STATUS_SUBMITTED,
-            Order::STATUS_COMPLETED,
-            Order::STATUS_FAILED,
-            Order::STATUS_CANCELLED,
-            Order::STATUS_REFUNDED,
-        ];
+        $statuses = OrderStatus::CUSTOMER_FILTERS;
+        $operations->refreshStaleFor($request->user());
 
         $orders = $request->user()->orders()
             ->with('product')
@@ -59,7 +54,7 @@ class DashboardController extends Controller
                         ->orWhere('payload->link', 'like', $like);
                 });
             })
-            ->when(in_array($status, $statuses, true), fn ($builder) => $builder->where('status', $status))
+            ->when(in_array($status, $statuses, true), fn ($builder) => $builder->whereIn('status', OrderStatus::filterStatuses($status)))
             ->latest()
             ->paginate(15)
             ->withQueryString();

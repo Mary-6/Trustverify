@@ -24,6 +24,7 @@
             <form method="POST" action="{{ route('admin.suppliers.sync', 'boostify237') }}">@csrf<button class="rounded-xl bg-brand-teal px-3 py-2 text-xs font-extrabold text-brand-navy">Sync services</button></form>
             <form method="POST" action="{{ route('admin.suppliers.boostify237.sync-orders') }}">@csrf<button class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-brand-navy">Sync order statuses</button></form>
             <a href="{{ route('admin.service-management.smm-catalogue.index') }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-brand-navy">Choose services</a>
+            <a href="{{ route('admin.smm-orders.index') }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-brand-navy">Order monitor</a>
             <a href="{{ route('admin.products.index', ['supplier' => 'boostify237']) }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-brand-navy">Prices</a>
         </div>
     </div>
@@ -35,7 +36,9 @@
             ['Active services', number_format($stats['active'])],
             ['Total orders', number_format($stats['orders'])],
             ['Pending orders', number_format($stats['pending'])],
+            ['In progress', number_format($stats['in_progress'])],
             ['Completed orders', number_format($stats['completed'])],
+            ['Partial', number_format($stats['partial'])],
             ['Failed / refunded', number_format($stats['failed'])],
             ['Supplier spend', $money($stats['expenses'])],
             ['Sales', $money($stats['revenue'])],
@@ -60,7 +63,7 @@
                                 <td class="px-5 py-3"><a href="{{ route('admin.orders.show', $order) }}" class="font-bold text-brand-navy hover:text-brand-teal">{{ $order->order_number }}</a><p class="max-w-[220px] truncate text-xs text-brand-muted">{{ $order->product_name }}</p></td>
                                 <td class="px-5 py-3 text-brand-muted">{{ $order->user?->name ?? '—' }}</td>
                                 <td class="whitespace-nowrap px-5 py-3 text-right font-semibold">{{ $money($order->total_price) }}</td>
-                                <td class="px-5 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-bold {{ $statusStyles[$order->status] ?? 'bg-sky-100 text-sky-700' }}">{{ $order->supplier_status ?: ucfirst($order->status) }}</span></td>
+                                <td class="px-5 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-bold {{ \App\Support\OrderStatus::style($order->status) }}">{{ \App\Support\OrderStatus::label($order->status) }}</span></td>
                             </tr>
                         @empty
                             <tr><td colspan="4" class="px-5 py-10 text-center text-brand-muted">No Boostify237 orders yet.</td></tr>

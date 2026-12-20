@@ -18,6 +18,9 @@ class Payment extends Model
         'amount',
         'currency',
         'gateway',
+        'method',
+        'fee',
+        'total_amount',
         'reference',
         'status',
         'idempotency_key',
@@ -29,9 +32,16 @@ class Payment extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'fee' => 'decimal:2',
+            'total_amount' => 'decimal:2',
             'payload' => 'array',
             'verified_at' => 'datetime',
         ];
+    }
+
+    public function totalPaid(): float
+    {
+        return (float) ($this->total_amount ?? $this->amount);
     }
 
     public function user(): BelongsTo

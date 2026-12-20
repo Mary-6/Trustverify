@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Builder;
 
 class AdminMetrics
 {
-    public const SUCCESS_STATUSES = [Order::STATUS_COMPLETED];
+    public const SUCCESS_STATUSES = [Order::STATUS_COMPLETED, Order::STATUS_PARTIAL];
 
-    public const ACTIVE_STATUSES = [Order::STATUS_PENDING, Order::STATUS_PROCESSING, Order::STATUS_SUBMITTED];
+    public const ACTIVE_STATUSES = [Order::STATUS_PENDING, Order::STATUS_PROCESSING, Order::STATUS_SUBMITTED, Order::STATUS_IN_PROGRESS];
 
     public const FAILED_STATUSES = [Order::STATUS_FAILED, Order::STATUS_CANCELLED, Order::STATUS_REFUNDED];
 

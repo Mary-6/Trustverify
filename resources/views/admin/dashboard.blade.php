@@ -9,7 +9,7 @@
     $statusStyles = [
         'pending' => 'bg-amber-100 text-amber-800', 'processing' => 'bg-blue-100 text-blue-800', 'submitted' => 'bg-indigo-100 text-indigo-800',
         'completed' => 'bg-emerald-100 text-emerald-800', 'failed' => 'bg-red-100 text-red-700', 'cancelled' => 'bg-slate-200 text-slate-700', 'refunded' => 'bg-purple-100 text-purple-800',
-    ];
+    ] + \App\Support\OrderStatus::STYLES;
     $txStyles = ['deposit' => 'text-emerald-700', 'refund' => 'text-emerald-700', 'referral' => 'text-emerald-700', 'purchase' => 'text-red-600', 'reversal' => 'text-red-600', 'adjustment' => 'text-brand-navy'];
     $connectionStyles = ['connected' => 'bg-emerald-100 text-emerald-700', 'balance_unavailable' => 'bg-sky-100 text-sky-700', 'connection_failed' => 'bg-red-100 text-red-700', 'not_configured' => 'bg-red-100 text-red-700', 'disabled' => 'bg-amber-100 text-amber-700', 'not_tested' => 'bg-slate-100 text-slate-700'];
     $connectionLabels = ['connected' => 'Connected', 'balance_unavailable' => 'Balance unavailable', 'connection_failed' => 'Connection failed', 'not_configured' => 'Not configured', 'disabled' => 'Disabled', 'not_tested' => 'Not tested'];
@@ -35,9 +35,11 @@
         @include('admin.partials.stat', ['label' => 'Deposits this month', 'value' => $money($stats['deposits_month']), 'hint' => $stats['pending_payments'].' pending payments', 'href' => route('admin.deposits.index')])
         @include('admin.partials.stat', ['label' => 'Total orders', 'value' => number_format($stats['orders']), 'hint' => number_format($stats['active_products']).' active products', 'href' => route('admin.orders.index')])
         @include('admin.partials.stat', ['label' => 'Successful orders', 'value' => number_format($stats['successful_orders']), 'tone' => 'text-emerald-700', 'href' => route('admin.orders.index', ['status' => 'completed'])])
-        @include('admin.partials.stat', ['label' => 'Pending orders', 'value' => number_format($stats['pending_orders']), 'hint' => 'Pending, processing or submitted', 'tone' => 'text-amber-700', 'href' => route('admin.orders.index', ['status' => 'pending'])])
+        @include('admin.partials.stat', ['label' => 'Pending orders', 'value' => number_format($stats['pending_orders']), 'hint' => 'Pending, processing or in progress', 'tone' => 'text-amber-700', 'href' => route('admin.orders.index', ['status' => 'pending'])])
         @include('admin.partials.stat', ['label' => 'Failed orders', 'value' => number_format($stats['failed_orders']), 'hint' => 'Failed, cancelled or refunded', 'tone' => 'text-red-600', 'href' => route('admin.orders.index', ['status' => 'failed'])])
     </section>
+
+    @include('admin.partials.user-stats')
 
     <section class="min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
@@ -74,7 +76,7 @@
                                 <td class="px-5 py-3 text-brand-muted">{{ $order->user?->email ?? '—' }}</td>
                                 <td class="max-w-[220px] truncate px-5 py-3 font-semibold">{{ $order->product_name }}</td>
                                 <td class="px-5 py-3 text-right font-extrabold text-brand-navy">{{ number_format((float) $order->total_price, 0) }} {{ $order->currency }}</td>
-                                <td class="px-5 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-extrabold {{ $statusStyles[$order->status] ?? 'bg-slate-100 text-slate-700' }}">{{ $order->status }}</span></td>
+                                <td class="px-5 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-extrabold {{ $statusStyles[$order->status] ?? 'bg-slate-100 text-slate-700' }}">{{ \App\Support\OrderStatus::label($order->status) }}</span></td>
                             </tr>
                         @empty
                             <tr><td colspan="5" class="px-5 py-10 text-center text-brand-muted">No orders yet.</td></tr>

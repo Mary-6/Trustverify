@@ -63,6 +63,30 @@
                 </div>
                 <p class="text-xs text-brand-muted sm:col-span-2">Each deposit must be between these amounts, for every payment method.</p>
             </div>
+            <div class="mt-6 border-t border-slate-100 pt-5">
+                <h3 class="text-sm font-extrabold text-brand-navy">Deposit transaction fees</h3>
+                <p class="mt-1 text-xs text-brand-muted">Added on top of the deposit. The customer pays deposit + fee on Fapshi and the wallet receives the full deposit amount. Fees are rounded up to a whole XAF. Set 0 for no fee.</p>
+                <div class="mt-3 space-y-3">
+                    @foreach(\App\Support\DepositFees::METHODS as $feeMethod => $feeLabel)
+                        @php($feeRule = $settings['payments']['fees'][$feeMethod])
+                        <div class="grid gap-3 rounded-xl border border-slate-200 p-3 sm:grid-cols-[1fr_160px_160px] sm:items-end">
+                            <p class="text-sm font-bold text-brand-text">{{ $feeLabel }}</p>
+                            <div>
+                                <label class="text-xs font-bold text-brand-muted" for="fee_type_{{ $feeMethod }}">Fee type</label>
+                                <select id="fee_type_{{ $feeMethod }}" name="fees[{{ $feeMethod }}][type]" class="mt-1 w-full rounded-xl border-slate-300 px-3 py-2 text-sm">
+                                    <option value="percent" @selected(old('fees.'.$feeMethod.'.type', $feeRule['type']) === 'percent')>Percentage (%)</option>
+                                    <option value="fixed" @selected(old('fees.'.$feeMethod.'.type', $feeRule['type']) === 'fixed')>Fixed (XAF)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-brand-muted" for="fee_value_{{ $feeMethod }}">Fee value</label>
+                                <input id="fee_value_{{ $feeMethod }}" name="fees[{{ $feeMethod }}][value]" type="number" step="0.01" min="0" value="{{ old('fees.'.$feeMethod.'.value', $feeRule['value']) }}" class="mt-1 w-full rounded-xl border-slate-300 px-3 py-2 text-sm">
+                            </div>
+                            @error('fees.'.$feeMethod.'.value')<p class="text-sm text-brand-error sm:col-span-3">{{ $message }}</p>@enderror
+                        </div>
+                    @endforeach
+                </div>
+            </div>
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-6">

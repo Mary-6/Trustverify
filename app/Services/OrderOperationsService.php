@@ -8,6 +8,7 @@ use App\Notifications\MarketplaceNotification;
 use App\Services\Suppliers\SupplierAdapter;
 use App\Services\Suppliers\SupplierManager;
 use App\Services\Suppliers\SupportsOrderActions;
+use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 class OrderOperationsService
@@ -30,6 +31,34 @@ class OrderOperationsService
                 // Status refresh is best-effort; the page still renders stored state.
             }
         }
+    }
+
+    /** Backup for the scheduler: re-checks a customer's stale open SMM orders after the page has been sent. */
+    public function refreshStaleFor(User $user, int $limit = 3): void
+    {
+        if (! Cache::add('orders-refresh:user:'.$user->id, 1, 60)) {
+            return;
+        }
+
+        $ids = $user->orders()
+            ->where('type', 'smm_service')
+            ->whereIn('status', Order::OPEN_STATUSES)
+            ->whereNotNull('supplier_reference')
+            ->where('supplier_reference', '!=', '')
+            ->where(fn ($query) => $query->whereNull('last_synced_at')->orWhere('last_synced_at', '<', now()->subMinutes(2)))
+            ->orderBy('last_synced_at')
+            ->limit($limit)
+            ->pluck('id');
+
+        if ($ids->isEmpty()) {
+            return;
+        }
+
+        app()->terminating(function () use ($ids) {
+            foreach (Order::with('product')->whereIn('id', $ids)->get() as $order) {
+                $this->refresh($order);
+            }
+        });
     }
 
     public function progress(Order $order): ?array
@@ -67,33 +96,46 @@ class OrderOperationsService
         $delivery = $order->delivery_data ?? [];
         $status = $order->status;
         $remote = strtolower((string) $order->supplier_status);
-        $completed = $status === Order::STATUS_COMPLETED;
+        $completed = in_array($status, [Order::STATUS_COMPLETED, Order::STATUS_PARTIAL], true);
         $stopped = in_array($status, [Order::STATUS_FAILED, Order::STATUS_CANCELLED, Order::STATUS_REFUNDED], true);
         $partialRefund = isset($delivery['partial_refund']) ? (float) $delivery['partial_refund'] : null;
+        $partial = $status === Order::STATUS_PARTIAL || $partialRefund !== null;
         $quantity = number_format((float) $order->quantity);
+        $accepted = ! empty($order->supplier_reference);
 
         $rank = match (true) {
             $completed => 4,
-            str_contains($remote, 'progress') || (float) ($progress['delivered'] ?? 0) > 0 => 3,
-            str_contains($remote, 'process') => 2,
+            $status === Order::STATUS_IN_PROGRESS || $order->in_progress_at !== null
+                || str_contains($remote, 'progress') || (float) ($progress['delivered'] ?? 0) > 0 => 3,
+            ($accepted && $status === Order::STATUS_PROCESSING) || $order->processing_started_at !== null || str_contains($remote, 'process') => 2,
             default => 1,
+        };
+
+        $pendingDetail = match (true) {
+            $rank > 1 => 'The supplier accepted your order.',
+            $order->expected_start_by !== null => 'Waiting for the supplier to start. Expected to start by '.$order->expected_start_by->format('M j, H:i').' (estimate).',
+            default => 'Your order is in the queue.',
         };
 
         $steps = [
             ['key' => 'placed', 'label' => 'Placed', 'at' => $order->created_at,
                 'detail' => number_format((float) $order->total_price, 0).' '.$order->currency.' paid from your wallet.'],
             ['key' => 'pending', 'label' => 'Pending', 'at' => $order->submitted_at,
-                'detail' => $rank > 1 ? 'Your order was accepted.' : 'Your order is in the queue.'],
-            ['key' => 'processing', 'label' => 'Processing', 'at' => null,
-                'detail' => $rank > 2 ? 'Your order was prepared.' : 'Your order is being prepared.'],
-            ['key' => 'in_progress', 'label' => 'In progress', 'at' => null,
+                'detail' => $pendingDetail],
+            ['key' => 'processing', 'label' => 'Processing', 'at' => $order->processing_started_at,
+                'detail' => $rank > 2 ? 'The supplier started working on your order.' : 'The supplier is preparing your order.'],
+            ['key' => 'in_progress', 'label' => 'In progress', 'at' => $order->in_progress_at,
                 'detail' => isset($progress['delivered'])
                     ? number_format((float) $progress['delivered']).' of '.$quantity.' delivered.'
                     : 'Delivery to your link.'],
-            ['key' => 'completed', 'label' => $partialRefund !== null ? 'Partially completed' : 'Completed', 'at' => $order->completed_at,
-                'detail' => $partialRefund !== null
-                    ? number_format($partialRefund, 0).' '.$order->currency.' refunded to your wallet for the part not delivered.'
-                    : ($completed ? $quantity.' delivered.' : 'Marked complete once fully delivered.')],
+            ['key' => 'completed', 'label' => $partial ? 'Partially completed' : 'Completed', 'at' => $order->completed_at,
+                'detail' => match (true) {
+                    $partialRefund !== null => number_format($partialRefund, 0).' '.$order->currency.' refunded to your wallet for the part not delivered.',
+                    $partial => 'The supplier delivered part of this order.',
+                    $completed => $quantity.' delivered.',
+                    $order->expected_complete_by !== null => 'Estimated by '.$order->expected_complete_by->format('M j, H:i').' (supplier estimate, not guaranteed).',
+                    default => 'Marked complete once the supplier confirms delivery.',
+                }],
         ];
 
         foreach ($steps as $index => &$step) {
@@ -133,7 +175,7 @@ class OrderOperationsService
     public function canRequestRefill(Order $order): bool
     {
         return $order->type === 'smm_service'
-            && $order->status === Order::STATUS_COMPLETED
+            && in_array($order->status, [Order::STATUS_COMPLETED, Order::STATUS_PARTIAL], true)
             && ! empty($order->supplier_reference)
             && empty(($order->delivery_data ?? [])['refill_requested_at'])
             && $this->adapterSupports($order, 'canRefill');
@@ -142,7 +184,7 @@ class OrderOperationsService
     public function canRequestCancel(Order $order): bool
     {
         return $order->type === 'smm_service'
-            && in_array($order->status, [Order::STATUS_PROCESSING, Order::STATUS_SUBMITTED], true)
+            && in_array($order->status, [Order::STATUS_PROCESSING, Order::STATUS_SUBMITTED, Order::STATUS_IN_PROGRESS], true)
             && ! empty($order->supplier_reference)
             && empty(($order->delivery_data ?? [])['cancel_requested_at'])
             && $this->adapterSupports($order, 'canCancel');

@@ -18,7 +18,9 @@ class OrderActionsController extends Controller
         return response()->json([
             'order_number' => $order->order_number,
             'status' => $order->status,
+            'status_label' => \App\Support\OrderStatus::label($order->status),
             'supplier_status' => $order->supplier_status,
+            'last_synced_at' => $order->last_synced_at?->toIso8601String(),
             'progress' => $operations->progress($order),
             'can_request_refill' => $operations->canRequestRefill($order),
             'can_request_cancel' => $operations->canRequestCancel($order),

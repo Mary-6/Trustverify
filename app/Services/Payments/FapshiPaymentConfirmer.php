@@ -61,7 +61,7 @@ class FapshiPaymentConfirmer
         $paymentExternalId = (string) ($payment->payload['external_id'] ?? '');
         $verifiedExternalId = (string) ($verified['externalId'] ?? '');
 
-        if ((int) ($verified['amount'] ?? 0) !== (int) $payment->amount
+        if ((int) ($verified['amount'] ?? 0) !== (int) round($payment->totalPaid())
             || ($paymentExternalId !== '' && $verifiedExternalId !== $paymentExternalId)) {
             return self::MISMATCH;
         }
@@ -83,7 +83,7 @@ class FapshiPaymentConfirmer
                 'idempotency_key' => 'payment-'.$locked->id,
                 'reference' => $locked->reference,
                 'gateway' => 'fapshi',
-                'metadata' => ['payment_id' => $locked->id, 'trans_id' => $locked->reference],
+                'metadata' => array_filter(['payment_id' => $locked->id, 'trans_id' => $locked->reference, 'method' => $locked->method, 'fee' => (float) $locked->fee > 0 ? (float) $locked->fee : null, 'total_paid' => (float) $locked->fee > 0 ? $locked->totalPaid() : null], fn ($value) => $value !== null),
                 'created_by' => $actorId,
             ], fn ($value) => $value !== null));
 

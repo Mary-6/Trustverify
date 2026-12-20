@@ -63,35 +63,54 @@ Artisan::command('catalogue:sync-smm-caps {--dry-run : Report without writing}',
     }
 })->purpose('Archive active SMM products outside the verified brand/group price catalogue');
 
-Artisan::command('orders:sync-supplier-status {--limit=200 : Maximum open orders to queue}', function () {
+Artisan::command('orders:sync-supplier-status {--limit=200 : Maximum open orders to check}', function () {
     $limit = max(1, (int) $this->option('limit'));
+    $fulfillment = app(\App\Services\SupplierFulfillmentService::class);
+    \Illuminate\Support\Facades\Cache::forever('orders-sync:last-run', now()->toIso8601String());
 
-    $ids = Order::query()
+    // Orders paid but never handed to the supplier (e.g. no queue worker is running). The atomic claim in submit() prevents duplicates.
+    $submitted = 0;
+    Order::with('product')
+        ->where('type', 'smm_service')
+        ->where('status', Order::STATUS_PENDING)
+        ->whereNull('submitted_at')
+        ->where(fn ($query) => $query->whereNull('supplier_reference')->orWhere('supplier_reference', ''))
+        ->where('created_at', '<', now()->subMinutes(2))
+        ->oldest()
+        ->limit(25)
+        ->get()
+        ->each(function (Order $order) use ($fulfillment, &$submitted) {
+            try {
+                $fulfillment->submit($order);
+                $submitted++;
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
+
+    // Status checks run here directly so they do not depend on a queue worker.
+    $orders = Order::with('product')
         ->whereNotNull('supplier_reference')
         ->where('supplier_reference', '!=', '')
-        ->whereNotIn('status', [
-            Order::STATUS_COMPLETED,
-            Order::STATUS_FAILED,
-            Order::STATUS_CANCELLED,
-            Order::STATUS_REFUNDED,
-        ])
-        ->latest('updated_at')
+        ->whereIn('status', Order::OPEN_STATUSES)
+        ->orderByRaw('last_synced_at IS NOT NULL')
+        ->oldest('last_synced_at')
         ->limit($limit)
-        ->pluck('id');
+        ->get();
 
-    $fulfillment = app(\App\Services\SupplierFulfillmentService::class);
-    $verificationIds = Order::whereIn('id', $ids)->where('type', 'virtual_number')->pluck('id');
-
-    foreach ($ids as $orderId) {
-        if ($verificationIds->contains($orderId)) {
-            $order = Order::with('product')->find($orderId);
-            if ($order) {
-                $fulfillment->syncStatus($order);
+    $checked = 0;
+    $rateLimited = false;
+    foreach ($orders as $order) {
+        try {
+            $result = $fulfillment->syncStatus($order);
+            $checked++;
+            if ($result && ($result->data['rate_limited'] ?? false)) {
+                $rateLimited = true;
+                break;
             }
-            continue;
+        } catch (\Throwable $e) {
+            report($e);
         }
-
-        SyncOrderStatus::dispatch($orderId);
     }
 
     $refunded = 0;
@@ -108,8 +127,8 @@ Artisan::command('orders:sync-supplier-status {--limit=200 : Maximum open orders
             }
         });
 
-    $this->info('Synced supplier status for '.$ids->count().' orders; refunded '.$refunded.' verifications without a number.');
-})->purpose('Queue supplier status checks for open orders');
+    $this->info('Submitted '.$submitted.' waiting orders; checked '.$checked.' open orders'.($rateLimited ? ' (stopped early: supplier rate limit)' : '').'; refunded '.$refunded.' verifications without a number.');
+})->purpose('Submit waiting orders and sync supplier status for open orders');
 
 Artisan::command('suppliers:sync-textverified-products {--markup= : Retail markup percent (defaults to saved pricing setting)} {--usd-xaf-rate=597.85 : USD to XAF rate} {--status=active : Product status} {--dry-run : Report without writing}', function () {
     $markup = $this->option('markup') !== null

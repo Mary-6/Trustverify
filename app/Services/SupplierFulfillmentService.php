@@ -7,8 +7,12 @@ use App\Models\WalletTransaction;
 use App\Notifications\MarketplaceNotification;
 use App\Services\Suppliers\CancelsVerification;
 use App\Services\Suppliers\SupplierManager;
+use App\Services\Suppliers\SupplierResult;
+use App\Support\SmmDeliveryEstimate;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 
 class SupplierFulfillmentService
@@ -60,7 +64,16 @@ class SupplierFulfillmentService
             return;
         }
 
-        $order->forceFill(['status' => Order::STATUS_PROCESSING, 'submitted_at' => now()])->save();
+        // Atomically claim the order so a page refresh, queue retry or scheduler run can never submit it twice.
+        $claimed = Order::whereKey($order->id)
+            ->whereNull('submitted_at')
+            ->where(fn ($query) => $query->whereNull('supplier_reference')->orWhere('supplier_reference', ''))
+            ->whereIn('status', [Order::STATUS_PENDING, Order::STATUS_PROCESSING])
+            ->update(['status' => Order::STATUS_PROCESSING, 'submitted_at' => now(), 'updated_at' => now()]);
+        if (! $claimed) {
+            return;
+        }
+        $order->refresh();
         $this->orders->recordStatus($order, Order::STATUS_PROCESSING, 'Submitted for fulfillment.');
 
         try {
@@ -70,19 +83,29 @@ class SupplierFulfillmentService
                 $this->refundUndeliveredVerification($order, 'No number was assigned.');
                 return;
             }
+            $order->forceFill([
+                'sync_error' => 'Submission got no reply ('.$this->describeException($e).'). Check the supplier panel before resubmitting.',
+                'last_synced_at' => now(),
+            ])->save();
             $this->orders->recordStatus($order, Order::STATUS_PROCESSING, 'Submission error. The order is being reviewed.');
             return;
         }
 
         if ($result->status === 'success') {
-            $order->forceFill([
+            $isSmm = $order->type === 'smm_service';
+            $order->forceFill(array_merge([
                 'status' => $result->reference ? Order::STATUS_SUBMITTED : Order::STATUS_PROCESSING,
                 'supplier_reference' => $result->reference,
                 'supplier_status' => $result->data['supplier_status'] ?? $result->data['state'] ?? $result->data['status'] ?? null,
                 'delivery_data' => ! empty($result->data['delivery'])
                     ? array_merge($order->delivery_data ?? [], $result->data['delivery'])
                     : $order->delivery_data,
-            ])->save();
+            ], $isSmm ? array_merge($this->expectedTimes($order, now()), [
+                'supplier_response' => $result->data['raw'] ?? null,
+                'last_synced_at' => now(),
+                'sync_failures' => 0,
+                'sync_error' => null,
+            ]) : []))->save();
             $this->orders->recordStatus($order, $order->status, 'Order accepted for fulfillment.');
             $this->notifyStatus($order, $order->status);
             return;
@@ -108,28 +131,39 @@ class SupplierFulfillmentService
             return;
         }
 
+        if ($order->type === 'smm_service') {
+            $order->forceFill(['sync_error' => Str::limit('Submission rejected: '.$result->message, 490), 'last_synced_at' => now()])->save();
+        }
         $this->orders->recordStatus($order, Order::STATUS_PROCESSING, 'Fulfillment is pending.');
     }
 
-    public function syncStatus(Order $order): void
+    public function syncStatus(Order $order): ?SupplierResult
     {
         $order->loadMissing('product');
         $product = $order->product;
 
         if (! $product || ! $order->supplier_reference || $order->isTerminal()) {
-            return;
+            return null;
         }
+
+        $isSmm = $order->type === 'smm_service';
+        $exception = null;
 
         try {
             $result = $this->suppliers->adapterFor($product)->orderStatus($order);
         } catch (Throwable $e) {
             $result = null;
+            $exception = $this->describeException($e);
+        }
+
+        if ($isSmm) {
+            $this->recordSync($order, $result, $exception);
         }
 
         if ($result && $result->status !== 'success' && $order->type !== 'virtual_number'
             && preg_match('/order(\s+id)?\s+is\s+invalid/i', (string) ($result->data['supplier_error'] ?? ''))) {
             $this->handleMissingSupplierOrder($order);
-            return;
+            return $result;
         }
 
         if (! $result || $result->status !== 'success') {
@@ -137,19 +171,24 @@ class SupplierFulfillmentService
             if ($this->awaitingCode($order, $delivery) && $this->verificationExpired($order, $delivery)) {
                 $this->refundUndeliveredVerification($order, 'No code arrived before the number expired.');
             }
-            return;
+            return $result;
         }
 
-        $remote = strtolower((string) ($result->data['status'] ?? $result->data['state'] ?? ''));
-        $partial = $order->type !== 'virtual_number' && str_contains($remote, 'partial');
-        $status = match (true) {
-            $partial => Order::STATUS_COMPLETED,
-            str_contains($remote, 'complete') || str_contains($remote, 'success') || str_contains($remote, 'finished') => Order::STATUS_COMPLETED,
-            str_contains($remote, 'cancel') => Order::STATUS_CANCELLED,
-            str_contains($remote, 'fail') || str_contains($remote, 'error') || str_contains($remote, 'reject') => Order::STATUS_FAILED,
-            str_contains($remote, 'progress') || str_contains($remote, 'process') => Order::STATUS_PROCESSING,
-            default => $order->status,
-        };
+        if ($isSmm) {
+            $remote = strtolower((string) ($result->data['supplier_status'] ?? $result->data['state'] ?? ''));
+            $partial = str_contains($remote, 'partial');
+            $status = $this->smmStatus($remote, $order->status);
+        } else {
+            $remote = strtolower((string) ($result->data['status'] ?? $result->data['state'] ?? ''));
+            $partial = false;
+            $status = match (true) {
+                str_contains($remote, 'complete') || str_contains($remote, 'success') || str_contains($remote, 'finished') => Order::STATUS_COMPLETED,
+                str_contains($remote, 'cancel') => Order::STATUS_CANCELLED,
+                str_contains($remote, 'fail') || str_contains($remote, 'error') || str_contains($remote, 'reject') => Order::STATUS_FAILED,
+                str_contains($remote, 'progress') || str_contains($remote, 'process') => Order::STATUS_PROCESSING,
+                default => $order->status,
+            };
+        }
 
         $previousStatus = $order->status;
         $previousDelivery = $order->delivery_data ?? [];
@@ -166,18 +205,21 @@ class SupplierFulfillmentService
             && (in_array($status, [Order::STATUS_FAILED, Order::STATUS_CANCELLED], true) || $this->verificationExpired($order, $deliveryData))) {
             $order->forceFill(['supplier_status' => $supplierStatus, 'delivery_data' => $deliveryData])->save();
             $this->refundUndeliveredVerification($order, 'No code arrived before the number expired.');
-            return;
+            return $result;
         }
+
+        $timeline = $isSmm ? $this->smmTimeline($order, $status, $deliveryData) : [];
 
         $changed = $order->status !== $status
             || $order->supplier_status !== $supplierStatus
-            || ($order->delivery_data ?? []) != $deliveryData;
+            || ($order->delivery_data ?? []) != $deliveryData
+            || $timeline !== [];
 
         if (! $changed) {
-            return;
+            return $result;
         }
 
-        $wasOpen = in_array($previousStatus, [Order::STATUS_PENDING, Order::STATUS_PROCESSING, Order::STATUS_SUBMITTED], true);
+        $wasOpen = in_array($previousStatus, Order::OPEN_STATUSES, true);
         $refundCancelled = $wasOpen && $order->supplier_reference
             && ($status === Order::STATUS_CANCELLED || ($status === Order::STATUS_FAILED && $order->type !== 'virtual_number'));
         $partialRefund = $partial && $wasOpen ? $this->partialRefundAmount($order, $deliveryData) : null;
@@ -185,16 +227,16 @@ class SupplierFulfillmentService
             $deliveryData['partial_refund'] = $partialRefund;
         }
 
-        DB::transaction(function () use ($order, $status, $supplierStatus, $deliveryData, $remote, $refundCancelled, $partialRefund) {
+        DB::transaction(function () use ($order, $status, $supplierStatus, $deliveryData, $refundCancelled, $partialRefund, $timeline, $previousStatus, $isSmm) {
             $note = 'Status updated: '.str_replace('_', ' ', $status);
 
-            $order->forceFill([
+            $order->forceFill(array_merge([
                 'supplier_status' => $supplierStatus,
                 'status' => $status,
                 'delivery_data' => $deliveryData,
-                'completed_at' => $status === Order::STATUS_COMPLETED ? ($order->completed_at ?? now()) : $order->completed_at,
+                'completed_at' => in_array($status, [Order::STATUS_COMPLETED, Order::STATUS_PARTIAL], true) ? ($order->completed_at ?? now()) : $order->completed_at,
                 'cancelled_at' => $status === Order::STATUS_CANCELLED ? ($order->cancelled_at ?? now()) : $order->cancelled_at,
-            ])->save();
+            ], $timeline))->save();
 
             if ($refundCancelled) {
                 $this->wallets->credit($order->user, $order->total_price, WalletTransaction::TYPE_REFUND, [
@@ -214,7 +256,9 @@ class SupplierFulfillmentService
                 $note = 'Partially delivered. '.number_format((float) $partialRefund, 2).' '.$order->currency.' refunded to wallet for the undelivered quantity.';
             }
 
-            $this->orders->recordStatus($order, $status, $note);
+            if (! $isSmm || $previousStatus !== $status || $partialRefund !== null || $refundCancelled) {
+                $this->orders->recordStatus($order, $status, $note);
+            }
         });
 
         if ($previousStatus !== $status) {
@@ -224,6 +268,76 @@ class SupplierFulfillmentService
         if ($smsReceived) {
             $this->notifySms($order, $deliveryData);
         }
+
+        return $result;
+    }
+
+    /** Maps the supplier's own status text (Pending, Processing, In progress, Completed, Partial, Canceled, Failed). */
+    private function smmStatus(string $remote, string $current): string
+    {
+        return match (true) {
+            $remote === '' => $current,
+            str_contains($remote, 'partial') => Order::STATUS_PARTIAL,
+            str_contains($remote, 'complet') || str_contains($remote, 'finish') || str_contains($remote, 'deliver') => Order::STATUS_COMPLETED,
+            str_contains($remote, 'cancel') || str_contains($remote, 'refund') => Order::STATUS_CANCELLED,
+            str_contains($remote, 'fail') || str_contains($remote, 'error') || str_contains($remote, 'reject') => Order::STATUS_FAILED,
+            str_contains($remote, 'progress') || str_contains($remote, 'active') || str_contains($remote, 'running') => Order::STATUS_IN_PROGRESS,
+            str_contains($remote, 'process') => Order::STATUS_PROCESSING,
+            str_contains($remote, 'pending') || str_contains($remote, 'queue') || str_contains($remote, 'wait') => Order::STATUS_SUBMITTED,
+            default => $current,
+        };
+    }
+
+    /** Timestamps for when the supplier actually started work, measured from its status, not from checkout. */
+    private function smmTimeline(Order $order, string $status, array $delivery): array
+    {
+        $remains = $delivery['remains'] ?? null;
+        $delivered = is_numeric($remains) ? max(0, (int) $order->quantity - (int) $remains) : 0;
+        $working = in_array($status, [Order::STATUS_PROCESSING, Order::STATUS_IN_PROGRESS, Order::STATUS_COMPLETED, Order::STATUS_PARTIAL], true) || $delivered > 0;
+        $delivering = in_array($status, [Order::STATUS_IN_PROGRESS, Order::STATUS_COMPLETED, Order::STATUS_PARTIAL], true) || $delivered > 0;
+        $changes = [];
+
+        if ($working && ! $order->processing_started_at) {
+            $changes['processing_started_at'] = now();
+            $minutes = SmmDeliveryEstimate::deliveryMinutes(SmmDeliveryEstimate::forProduct($order->product), (int) $order->quantity);
+            if ($minutes !== null) {
+                $changes['expected_complete_by'] = now()->addMinutes($minutes);
+            }
+        }
+
+        if ($delivering && ! $order->in_progress_at) {
+            $changes['in_progress_at'] = now();
+        }
+
+        return $changes;
+    }
+
+    private function expectedTimes(Order $order, Carbon $acceptedAt): array
+    {
+        $estimate = SmmDeliveryEstimate::forProduct($order->product);
+        $startMax = $estimate['start_max_minutes'] ?? null;
+        $delivery = SmmDeliveryEstimate::deliveryMinutes($estimate, (int) $order->quantity);
+
+        return [
+            'expected_start_by' => $startMax !== null ? $acceptedAt->copy()->addMinutes($startMax) : null,
+            'expected_complete_by' => $delivery !== null ? $acceptedAt->copy()->addMinutes(($startMax ?? 0) + $delivery) : null,
+        ];
+    }
+
+    private function recordSync(Order $order, ?SupplierResult $result, ?string $exception): void
+    {
+        $ok = $result && $result->status === 'success';
+        $order->forceFill([
+            'last_synced_at' => now(),
+            'sync_failures' => $ok ? 0 : min(65535, (int) $order->sync_failures + 1),
+            'sync_error' => $ok ? null : Str::limit($exception ?? $result?->message ?? 'Status check failed.', 490),
+            'supplier_response' => $result?->data['raw'] ?? $order->supplier_response,
+        ])->save();
+    }
+
+    private function describeException(Throwable $e): string
+    {
+        return $e instanceof ConnectionException ? 'supplier timed out or could not be reached' : Str::limit($e->getMessage(), 200);
     }
 
     private function handleMissingSupplierOrder(Order $order): void
@@ -252,6 +366,7 @@ class SupplierFulfillmentService
                 'supplier_status' => 'Not found at supplier',
                 'admin_notes' => trim(($order->admin_notes ? $order->admin_notes."\n" : '').'Supplier no longer recognises this order; wallet refunded.'),
             ])->save();
+            $this->orders->recordStatus($order, Order::STATUS_FAILED, 'The supplier no longer recognises this order. Wallet refunded.');
 
             $this->wallets->credit($order->user, $order->total_price, WalletTransaction::TYPE_REFUND, [
                 'idempotency_key' => 'refund-'.$order->idempotency_key,

@@ -20,14 +20,16 @@
         </form>
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
-                <thead><tr class="text-left text-xs uppercase text-brand-muted"><th class="pb-3">Reference</th><th class="pb-3">Customer</th><th class="pb-3">Amount</th><th class="pb-3">Method</th><th class="pb-3">Status</th><th class="pb-3">Date</th><th class="pb-3"></th></tr></thead>
+                <thead><tr class="text-left text-xs uppercase text-brand-muted"><th class="pb-3">Reference</th><th class="pb-3">Customer</th><th class="pb-3">Deposit</th><th class="pb-3">Fee</th><th class="pb-3">Total paid</th><th class="pb-3">Method</th><th class="pb-3">Status</th><th class="pb-3">Date</th><th class="pb-3"></th></tr></thead>
                 <tbody>
                     @forelse($payments as $payment)
                         <tr class="border-t border-slate-100">
                             <td class="py-3 font-semibold">{{ $payment->reference }}</td>
                             <td class="py-3">{{ $payment->user?->email }}</td>
                             <td class="py-3 font-semibold">{{ number_format((float) $payment->amount, 0) }} {{ $payment->currency }}</td>
-                            <td class="py-3">{{ str_replace('_', ' ', $payment->gateway) }}</td>
+                            <td class="py-3">{{ number_format((float) $payment->fee, 0) }}</td>
+                            <td class="py-3 font-semibold">{{ number_format($payment->totalPaid(), 0) }} {{ $payment->currency }}</td>
+                            <td class="py-3">{{ str_replace('_', ' ', $payment->gateway) }}{{ $payment->method ? ' · '.str_replace('_', ' ', $payment->method) : '' }}</td>
                             <td class="py-3"><span class="rounded-full bg-brand-teal-soft px-2 py-1 text-xs font-bold text-brand-navy">{{ $payment->status }}</span></td>
                             <td class="py-3 text-brand-muted">{{ $payment->created_at->format('M j, Y H:i') }}</td>
                             <td class="py-3">
@@ -43,7 +45,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="py-8 text-center text-brand-muted">No payments found.</td></tr>
+                        <tr><td colspan="9" class="py-8 text-center text-brand-muted">No payments found.</td></tr>
                     @endforelse
                 </tbody>
             </table>

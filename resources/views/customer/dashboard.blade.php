@@ -63,7 +63,7 @@
                                 </div>
                                 <div class="flex shrink-0 flex-col items-end gap-1">
                                     <span class="text-sm font-extrabold text-brand-navy">{{ number_format((float) $order->total_price, 0) }} {{ $order->currency }}</span>
-                                    <span class="rounded-full px-2 py-0.5 text-[11px] font-bold {{ $statusStyles[$order->status] ?? 'bg-slate-100 text-slate-700' }}">{{ ucfirst($order->status) }}</span>
+                                    <span class="rounded-full px-2 py-0.5 text-[11px] font-bold {{ $statusStyles[$order->status] ?? \App\Support\OrderStatus::style($order->status) }}">{{ \App\Support\OrderStatus::label($order->status) }}</span>
                                 </div>
                             </a>
                         </li>

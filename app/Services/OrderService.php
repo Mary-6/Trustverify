@@ -90,7 +90,10 @@ class OrderService
 
         $order = $result['order'];
         if ($result['created'] && $this->shouldSubmitAutomatically($product)) {
-            SubmitOrderToSupplier::dispatch($order->id)->afterCommit();
+            // Submit right after the response is sent so orders reach the supplier even without a queue worker.
+            config('queue.default') === 'sync'
+                ? SubmitOrderToSupplier::dispatch($order->id)->afterCommit()
+                : SubmitOrderToSupplier::dispatchAfterResponse($order->id);
         }
 
         return $order->fresh(['histories', 'product']);

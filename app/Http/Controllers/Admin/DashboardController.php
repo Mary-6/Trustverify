@@ -44,6 +44,7 @@ class DashboardController extends Controller
                 'open_tickets' => SupportTicket::whereIn('status', ['open', 'pending'])->count(),
                 'new_messages' => ContactMessage::where('status', 'new')->count(),
             ],
+            'userStats' => \App\Support\UserStats::overview(),
             'providers' => $suppliers->providers(),
             'recentOrders' => Order::with('user')->latest('id')->limit(8)->get(),
             'recentTransactions' => WalletTransaction::with('user')->latest('id')->limit(8)->get(),

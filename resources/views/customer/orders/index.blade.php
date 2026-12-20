@@ -4,15 +4,7 @@
 
 @section('content')
 @php
-    $statusLabels = [
-        'pending' => 'Pending',
-        'processing' => 'Processing',
-        'submitted' => 'Submitted',
-        'completed' => 'Completed',
-        'failed' => 'Failed',
-        'cancelled' => 'Cancelled',
-        'refunded' => 'Refunded',
-    ];
+    $statusLabels = \App\Support\OrderStatus::LABELS;
 @endphp
 
 <div class="space-y-6">

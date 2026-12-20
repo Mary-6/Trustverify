@@ -43,7 +43,10 @@
         </div>
     @endif
 
+    @php($deliveryEstimate = \App\Support\SmmDeliveryEstimate::forProduct($product))
     <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" data-order-form
+         data-start-label="{{ $deliveryEstimate['start_label'] ?? '' }}"
+         data-speed-per-day="{{ $deliveryEstimate['speed_per_day'] ?? '' }}"
          data-unit-price="{{ (float) $product->price }}"
          data-currency="{{ $product->currency ?: 'XAF' }}"
          data-pricing-unit="{{ $pricingUnit }}"
@@ -123,6 +126,9 @@
                         </div>
                         <p class="max-w-xs text-right text-xs text-brand-muted">Wallet checkout protects your balance and prevents duplicate charges.</p>
                     </div>
+                    @if($deliveryEstimate)
+                        <p class="mt-3 border-t border-slate-200 pt-3 text-xs font-semibold text-brand-muted"><span class="font-extrabold text-brand-navy">Estimated delivery:</span> <span data-delivery-estimate>—</span></p>
+                    @endif
                 </div>
 
                 <div class="flex gap-3">
@@ -138,8 +144,14 @@
                         <div class="flex items-center justify-between gap-4"><dt class="text-brand-muted">Service</dt><dd class="text-right font-bold text-brand-navy">{{ $product->name }}</dd></div>
                         <div class="flex items-center justify-between gap-4"><dt class="text-brand-muted">Quantity</dt><dd id="review-quantity" class="font-bold text-brand-navy">—</dd></div>
                         <div class="flex items-center justify-between gap-4"><dt class="text-brand-muted">Unit price</dt><dd class="font-bold text-brand-navy">{{ number_format((float) $product->price, $decimals) }} {{ $product->currency ?: 'XAF' }}{{ $product->priceSuffix() }}</dd></div>
+                        @if($deliveryEstimate)
+                            <div class="flex items-start justify-between gap-4"><dt class="text-brand-muted">Estimated delivery</dt><dd class="text-right font-bold text-brand-navy" data-delivery-estimate>—</dd></div>
+                        @endif
                         <div class="flex items-center justify-between gap-4 border-t border-slate-200 pt-3"><dt class="font-extrabold text-brand-navy">Estimated total</dt><dd id="order-total-review" class="text-lg font-extrabold text-brand-navy">—</dd></div>
                     </dl>
+                    @if($deliveryEstimate)
+                        <p class="mt-3 text-xs text-brand-muted">Delivery times come from the supplier and are estimates, not guarantees. Tracking starts when the supplier accepts your order.</p>
+                    @endif
                 </div>
                 <div class="flex gap-3">
                     <button type="button" data-prev-step="2" class="flex-1 rounded-xl border border-slate-300 px-5 py-3 text-sm font-extrabold text-brand-navy hover:border-brand-teal">Back</button>
@@ -203,6 +215,23 @@
         total.textContent = label;
         if (totalReview) totalReview.textContent = label;
         if (quantityReview) quantityReview.textContent = qty > 0 ? qty.toLocaleString('en-US') : '—';
+        updateEstimate(qty);
+    }
+
+    function duration(minutes) {
+        if (minutes < 60) return minutes + ' min';
+        if (minutes < 1440) { const h = Math.ceil(minutes / 60); return h + ' hour' + (h === 1 ? '' : 's'); }
+        const d = Math.ceil(minutes / 1440); return d + ' day' + (d === 1 ? '' : 's');
+    }
+
+    function updateEstimate(qty) {
+        const startLabel = form.dataset.startLabel || '';
+        const speed = parseInt(form.dataset.speedPerDay || '0', 10);
+        const parts = [];
+        if (startLabel) parts.push('starts within ' + startLabel);
+        if (speed > 0 && qty > 0) parts.push('about ' + duration(Math.max(1, Math.ceil(qty / speed * 1440))) + ' to deliver ' + qty.toLocaleString('en-US'));
+        const text = parts.length ? parts.join(', ').replace(/^./, (c) => c.toUpperCase()) : '—';
+        form.querySelectorAll('[data-delivery-estimate]').forEach((el) => { el.textContent = text; });
     }
 
     function stepIsValid(step) {

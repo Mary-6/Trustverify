@@ -13,8 +13,8 @@
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Search order/reference" class="min-w-0 flex-1 rounded-xl border-slate-300 px-4 py-2 text-sm sm:flex-none">
             <select name="status" class="min-w-0 rounded-xl border-slate-300 px-4 py-2 text-sm">
                 <option value="">All statuses</option>
-                @foreach(['pending','processing','submitted','completed','failed','cancelled','refunded'] as $status)
-                    <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>
+                @foreach(\App\Support\OrderStatus::ALL as $status)
+                    <option value="{{ $status }}" @selected(request('status') === $status)>{{ \App\Support\OrderStatus::label($status) }} ({{ $status }})</option>
                 @endforeach
             </select>
             <button class="rounded-xl bg-brand-navy px-4 py-2 text-sm font-bold text-white">Filter</button>
@@ -33,7 +33,7 @@
                             <td class="py-3">{{ Str::limit($order->product_name, 35) }}</td>
                             <td class="py-3 font-semibold">{{ number_format((float) $order->total_price, 0) }} {{ $order->currency }}</td>
                             <td class="py-3 text-brand-muted">{{ $order->supplier_reference ?: '—' }}</td>
-                            <td class="py-3"><span class="rounded-full bg-brand-teal-soft px-2 py-1 text-xs font-bold text-brand-navy">{{ $order->status }}</span></td>
+                            <td class="py-3"><span class="whitespace-nowrap rounded-full px-2 py-1 text-xs font-bold {{ \App\Support\OrderStatus::style($order->status) }}">{{ \App\Support\OrderStatus::label($order->status) }}</span></td>
                             <td class="py-3"><a href="{{ route('admin.orders.show', $order) }}" class="text-sm font-bold text-brand-teal">Open</a></td>
                         </tr>
                     @empty

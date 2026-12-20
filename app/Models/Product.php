@@ -133,28 +133,15 @@ class Product extends Model
 
     public function estimatedDelivery(): ?string
     {
-        $meta = $this->meta ?? [];
-        $sources = [
-            (string) ($meta['start_time'] ?? ''),
-            (string) ($meta['supplier_service_name'] ?? ''),
-            (string) ($meta['service_name'] ?? ''),
-            (string) ($this->description ?? ''),
-        ];
-
-        foreach ($sources as $source) {
-            if ($source === '') {
-                continue;
-            }
-
-            if (preg_match('/start\s*time\s*[:\-]?\s*([^\]\[\n,]+)/i', $source, $matches)) {
-                $value = trim((string) $matches[1]);
-                if ($value !== '') {
-                    return Str::limit($value, 60, '');
-                }
-            }
+        $estimate = \App\Support\SmmDeliveryEstimate::forProduct($this);
+        if (! $estimate) {
+            return null;
         }
 
-        return null;
+        return implode(' · ', array_filter([
+            $estimate['start_label'] ? 'Starts within '.$estimate['start_label'] : null,
+            $estimate['speed_label'] ? ucfirst($estimate['speed_label']) : null,
+        ])) ?: null;
     }
 
     public function pricingUnit(): string

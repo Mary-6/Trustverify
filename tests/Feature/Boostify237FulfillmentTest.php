@@ -47,7 +47,8 @@ class Boostify237FulfillmentTest extends TestCase
         app(SupplierFulfillmentService::class)->syncStatus($order->refresh());
 
         $order->refresh();
-        $this->assertSame(Order::STATUS_COMPLETED, $order->status);
+        $this->assertSame(Order::STATUS_PARTIAL, $order->status);
+        $this->assertNotNull($order->completed_at);
         $this->assertSame('400.00', (string) $order->delivery_data['partial_refund']);
         $this->assertSame(400.0, $this->refunded($user));
     }

@@ -303,7 +303,7 @@ class FapshiPaymentTest extends TestCase
                 'idempotency_key' => 'deposit-limit-'.$i,
             ])->assertRedirect('https://fapshi.test/pay/min');
 
-            Http::assertSent(fn ($request) => $request['amount'] === $amount);
+            Http::assertSent(fn ($request) => $request['amount'] === $amount + intdiv($amount, 20));
         }
 
         $this->assertSame(['1000.00', '5000000.00'], Payment::orderBy('id')->pluck('amount')->all());
