@@ -1,14 +1,14 @@
 @extends('layouts.site')
 
 @section('title', 'Blog & Guides | TrustVerifySMS')
-@section('description', 'TrustVerifySMS guides for SMM services, virtual numbers, wallet funding and API automation.')
+@section('description', 'TrustVerifySMS guides for social media services, virtual numbers, wallet funding and API automation.')
 
 @section('content')
 <section class="relative overflow-hidden bg-brand-navy text-white">
     <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(circle at 20% 20%, #2563EB 0, transparent 32%), radial-gradient(circle at 80% 10%, #60A5FA 0, transparent 24%);"></div>
     <div class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Blog & guides</p>
-        <h1 class="mt-3 max-w-3xl text-4xl font-extrabold sm:text-5xl">Practical guides for SMM and virtual numbers.</h1>
+        <h1 class="mt-3 max-w-3xl text-4xl font-extrabold sm:text-5xl">Practical guides for social media services and virtual numbers.</h1>
         <p class="mt-4 max-w-2xl text-lg leading-8 text-slate-300">Short, honest guides for choosing services, funding your wallet, receiving SMS codes and tracking orders.</p>
     </div>
 </section>
@@ -16,10 +16,10 @@
 <section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
     <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
-            <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">SMM</p>
-            <h2 class="mt-3 text-xl font-extrabold text-brand-navy">How to choose an SMM service</h2>
+            <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Social media</p>
+            <h2 class="mt-3 text-xl font-extrabold text-brand-navy">How to choose a social media service</h2>
             <p class="mt-3 text-sm leading-6 text-brand-muted">Pick a platform, choose the service group, compare verified options and check the price before checkout.</p>
-            <p class="mt-5 text-sm font-bold text-brand-teal">Open SMM services →</p>
+            <p class="mt-5 text-sm font-bold text-brand-teal">Open social media services →</p>
         </a>
         <a href="{{ route('services.index', ['service' => 'virtual_number']) }}" class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
             <p class="text-sm font-bold uppercase tracking-wider text-brand-gold">Virtual numbers</p>

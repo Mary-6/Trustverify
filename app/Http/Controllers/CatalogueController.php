@@ -15,8 +15,8 @@ class CatalogueController extends Controller
     public function index(Request $request)
     {
         $serviceTypes = [
-            'smm_service' => 'SMM Services',
-            'virtual_number' => 'Verification Services',
+            'smm_service' => 'Social Media Services',
+            'virtual_number' => 'SMS Verification Numbers',
         ];
 
         $requestedService = $request->filled('service')
@@ -48,7 +48,7 @@ class CatalogueController extends Controller
         }
 
         $selectedOption = collect($serviceOptions)->firstWhere('slug', $selectedService);
-        $selectedServiceLabel = $selectedOption['label'] ?? 'SMM Services';
+        $selectedServiceLabel = $selectedOption['label'] ?? 'Social Media Services';
 
         if ($selectedService === 'smm_service') {
             return $this->smmIndex($request, $serviceOptions, $selectedService, $selectedServiceLabel);
@@ -108,6 +108,9 @@ class CatalogueController extends Controller
                     'delivery' => $product->estimatedDelivery(),
                     'available' => $product->isAvailable(),
                     'quality' => $product->smm_quality ?? null,
+                    'description' => $product->summary ?: \Illuminate\Support\Str::limit(trim(strip_tags((string) $product->description)), 220),
+                    'refill' => $product->refillInfo(),
+                    'requirements' => $requiresLink ? \App\Support\SmmTargetLink::requirements($product) : [],
                     'requires_link' => $requiresLink,
                     'link_placeholder' => $requiresLink ? \App\Support\SmmTargetLink::rules($product)['placeholder'] : null,
                     'check_link_url' => $requiresLink ? route('dashboard.orders.check-link', $product) : null,

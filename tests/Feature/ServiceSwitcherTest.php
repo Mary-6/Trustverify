@@ -17,8 +17,8 @@ class ServiceSwitcherTest extends TestCase
 
         $this->actingAs($user)->get(route('services.index'))
             ->assertOk()
-            ->assertSee('Verification numbers')
-            ->assertSee('SMM services')
+            ->assertSee('SMS Verification Numbers')
+            ->assertSee('Social Media Services')
             ->assertSee(route('services.index', ['service' => 'smm_service']), false);
     }
 
@@ -26,7 +26,7 @@ class ServiceSwitcherTest extends TestCase
     {
         app(SettingsService::class)->set('features.smm_enabled', false, 'boolean', 'features');
 
-        $this->get(route('services.index'))->assertOk()->assertDontSee('Followers, likes, views and more');
+        $this->get(route('services.index'))->assertOk()->assertDontSee('Grow your social media presence');
     }
 
     public function test_smm_explorer_has_elements_its_script_uses(): void

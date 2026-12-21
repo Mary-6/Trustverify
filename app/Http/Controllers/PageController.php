@@ -20,15 +20,7 @@ class PageController extends Controller
 
     public function contact()
     {
-        $settings = app(SettingsService::class);
-
-        return view('pages.contact', [
-            'contact' => [
-                'email' => $settings->get('general.support_email') ?: 'support@trustverifysms.com',
-                'phone' => $settings->get('general.contact_phone'),
-                'address' => $settings->get('general.contact_address'),
-            ],
-        ]);
+        return view('pages.contact', ['contact' => \App\Support\BusinessInfo::get()]);
     }
 
     public function storeContact(Request $request)
@@ -105,7 +97,7 @@ class PageController extends Controller
         return [
             'terms' => [
                 'title' => 'Terms of Service',
-                'description' => 'Terms for using TrustVerifySMS SMM services, virtual numbers, wallet checkout and account tools.',
+                'description' => 'Terms for using TrustVerifySMS social media services, virtual numbers, wallet checkout and account tools.',
                 'updated' => 'November 2026',
                 'intro' => 'These terms govern your use of TrustVerifySMS. By creating an account, funding a wallet or placing an order, you agree to use the marketplace lawfully and follow each platform\'s own rules.',
                 'sections' => [
@@ -148,7 +140,7 @@ class PageController extends Controller
                 'title' => 'Privacy Policy',
                 'description' => 'How TrustVerifySMS collects, uses and protects account, order, payment and support data.',
                 'updated' => 'November 2026',
-                'intro' => 'This policy explains what data TrustVerifySMS handles to operate SMM services, virtual numbers, wallet checkout and support.',
+                'intro' => 'This policy explains what data TrustVerifySMS handles to operate social media services, virtual numbers, wallet checkout and support.',
                 'sections' => [
                     [
                         'heading' => 'Data we collect',
@@ -184,7 +176,7 @@ class PageController extends Controller
             ],
             'refund' => [
                 'title' => 'Refund Policy',
-                'description' => 'How TrustVerifySMS reviews refunds for wallet deposits, SMM orders and virtual-number products.',
+                'description' => 'How TrustVerifySMS reviews refunds for wallet deposits, social media orders and virtual-number products.',
                 'updated' => 'November 2026',
                 'intro' => 'Refunds are reviewed case by case from the order status, supplier result and product terms. Keep your order ID ready when contacting support.',
                 'sections' => [
@@ -193,8 +185,8 @@ class PageController extends Controller
                         'paragraphs' => ['Deposits are credited only after payment verification. Duplicate or unverified deposits are not credited automatically; include the payment reference when asking support to review a deposit.'],
                     ],
                     [
-                        'heading' => 'SMM orders',
-                        'paragraphs' => ['SMM delivery depends on the selected service and supplier. If an order is cancelled before supplier submission, or a supplier reports a failed/undelivered result, support can review eligibility for a wallet credit or other remedy under the product terms.'],
+                        'heading' => 'social media orders',
+                        'paragraphs' => ['Social media delivery depends on the selected service and supplier. If an order is cancelled before supplier submission, or a supplier reports a failed/undelivered result, support can review eligibility for a wallet credit or other remedy under the product terms.'],
                     ],
                     [
                         'heading' => 'Virtual numbers',

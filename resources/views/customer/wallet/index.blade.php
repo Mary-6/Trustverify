@@ -7,7 +7,7 @@
     <div class="rounded-3xl bg-brand-navy p-8 text-white">
         <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Wallet</p>
         <h1 class="mt-2 text-3xl font-extrabold">{{ number_format((float) $wallet->balance, 0) }} {{ $wallet->currency }}</h1>
-        <p class="mt-2 text-slate-300">Available balance for SMM services and verification products.</p>
+        <p class="mt-2 text-slate-300">Available balance for social media services and verification products.</p>
     </div>
 
     <div class="grid gap-6 lg:grid-cols-[420px_1fr]">

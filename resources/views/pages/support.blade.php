@@ -1,7 +1,7 @@
 @extends('layouts.site')
 
 @section('title', 'Support | TrustVerifySMS')
-@section('description', 'Get help with TrustVerifySMS orders, wallet deposits, SMM services and virtual numbers.')
+@section('description', 'Get help with TrustVerifySMS orders, wallet deposits, social media services and virtual numbers.')
 
 @section('content')
 <section class="relative overflow-hidden bg-brand-navy text-white">

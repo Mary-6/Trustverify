@@ -1,7 +1,7 @@
 @extends('layouts.site')
 
-@section('title', 'TrustVerifySMS | Premium SMM & Verification Services')
-@section('description', 'Buy SMM services for Instagram, TikTok, Facebook, YouTube, Telegram and WhatsApp, plus virtual numbers for SMS verification with secure wallet checkout.')
+@section('title', 'TrustVerifySMS | Social Media Growth & SMS Verification')
+@section('description', 'Buy social media services for Instagram, TikTok, Facebook, YouTube, Telegram and WhatsApp, plus virtual numbers for SMS verification with secure wallet checkout.')
 
 @section('content')
 <section class="relative overflow-hidden bg-brand-navy text-white">
@@ -10,7 +10,7 @@
     <div class="relative mx-auto max-w-7xl px-4 pb-20 pt-16 sm:px-6 lg:px-8 lg:pb-28 lg:pt-24">
         <div class="max-w-4xl">
             @if($smmEnabled)
-            <p class="inline-flex rounded-full border border-brand-teal/40 bg-brand-teal/10 px-4 py-1 text-sm font-bold text-brand-teal">Cameroon-focused SMM & verification marketplace</p>
+            <p class="inline-flex rounded-full border border-brand-teal/40 bg-brand-teal/10 px-4 py-1 text-sm font-bold text-brand-teal">Cameroon-focused social media & verification marketplace</p>
             <h1 class="mt-6 text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl">Grow your social media with fast, affordable services.</h1>
             <p class="mt-6 text-lg leading-8 text-slate-300">Buy followers, likes, views, shares, comments and subscribers for Instagram, TikTok, Facebook, YouTube, Telegram and WhatsApp — plus virtual numbers for SMS verification. Prices and availability are shown before you pay.</p>
             @else
@@ -24,7 +24,7 @@
             </div>
             <div class="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 @if($smmEnabled)
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['smm']) }}</p><p class="text-sm text-slate-300">Active SMM services</p></div>
+                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['smm']) }}</p><p class="text-sm text-slate-300">Active social media services</p></div>
                 <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['platforms']) }}</p><p class="text-sm text-slate-300">Platforms covered</p></div>
                 @else
                 <div class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"><p class="text-2xl font-extrabold text-brand-teal">{{ number_format($stats['countries']) }}</p><p class="text-sm text-slate-300">Countries available</p></div>
@@ -38,13 +38,35 @@
 
 <section id="services" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
     @if($smmEnabled)
+    @php
+        $homeServiceOptions = [
+            'smm_service' => ['label' => 'Social Media Services', 'hint' => 'Grow your social media presence with services such as followers, likes, views, subscribers, comments and shares.'],
+            'virtual_number' => ['label' => 'SMS Verification Numbers', 'hint' => 'Get virtual phone numbers to receive SMS verification codes for supported applications.'],
+        ];
+        $liveBrands = $brandStats->pluck('slug')->all();
+    @endphp
+    <div class="mb-10 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" data-home-picker>
+        <div class="grid gap-4 md:grid-cols-[minmax(0,22rem)_1fr] md:items-center md:gap-8">
+            <div>
+                <label for="home-service-picker" class="block text-sm font-extrabold uppercase tracking-wider text-brand-teal">What do you need?</label>
+                <select id="home-service-picker" aria-describedby="home-service-hint" aria-controls="home-panel-smm_service home-panel-virtual_number" class="mt-2 w-full cursor-pointer rounded-xl border-slate-300 bg-white py-3.5 pl-4 pr-10 text-base font-bold text-brand-navy focus:border-brand-teal focus:ring-brand-teal">
+                    @foreach($homeServiceOptions as $slug => $option)
+                        <option value="{{ $slug }}" data-hint="{{ $option['hint'] }}">{{ $option['label'] }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <p id="home-service-hint" class="text-base leading-7 text-brand-muted" aria-live="polite">{{ $homeServiceOptions['smm_service']['hint'] }}</p>
+        </div>
+    </div>
+
+    <div id="home-panel-smm_service" data-home-panel="smm_service">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div class="max-w-3xl">
             <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Social Media Services</p>
             <h2 class="mt-2 text-3xl font-extrabold text-brand-navy sm:text-4xl">Choose a platform and start growing.</h2>
             <p class="mt-3 text-brand-muted">Every card opens the live catalogue for that platform. Compare services, review requirements and check pricing before checkout.</p>
         </div>
-        <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="text-sm font-bold text-brand-teal hover:text-brand-gold">Browse all SMM services →</a>
+        <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="text-sm font-bold text-brand-teal hover:text-brand-gold">Browse all social media services →</a>
     </div>
 
     <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -69,10 +91,67 @@
                 </div>
             </a>
         @empty
-            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-brand-muted sm:col-span-2 lg:col-span-3">No active SMM services are published yet.</div>
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-brand-muted sm:col-span-2 lg:col-span-3">No active social media services are published yet.</div>
         @endforelse
     </div>
 
+        <div class="mt-8">
+            <p class="text-sm font-bold text-brand-navy">Supported platforms</p>
+            <div class="mt-3 flex flex-wrap gap-3">
+                @foreach($allBrands as $slug => $brand)
+                    @php($live = in_array($slug, $liveBrands, true))
+                    <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $slug]) }}" class="flex w-[5.5rem] flex-col items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-2 py-3 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-teal/60" aria-label="{{ $brand['label'] }}{{ $live ? '' : ' (coming soon)' }}">
+                        <img src="https://cdn.simpleicons.org/{{ $brand['logo'] }}/{{ ltrim($brand['color'], '#') }}" alt="" class="h-8 w-8" loading="lazy">
+                        <span class="w-full truncate text-center text-[11px] font-bold text-brand-navy">{{ $slug === 'x-twitter' ? 'X (Twitter)' : $brand['label'] }}</span>
+                        @unless($live)<span class="rounded-full bg-slate-100 px-1.5 text-[10px] font-bold text-brand-muted">Soon</span>@endunless
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    </div>
+
+    <div id="home-panel-virtual_number" data-home-panel="virtual_number" hidden>
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div class="max-w-3xl">
+                <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">SMS Verification Numbers</p>
+                <h2 class="mt-2 text-3xl font-extrabold text-brand-navy sm:text-4xl">Pick an app, choose a country, get your code.</h2>
+                <p class="mt-3 text-brand-muted">Each app and country has its own price, shown before you pay. If no code arrives, the amount goes back to your wallet.</p>
+            </div>
+            <a href="{{ route('verification.index') }}" class="text-sm font-bold text-brand-teal hover:text-brand-gold">See all apps and countries →</a>
+        </div>
+        <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            @forelse($verificationApps as $app)
+                <a href="{{ route('verification.index') }}" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-teal/60">
+                    <img src="https://cdn.simpleicons.org/{{ $app['logo'] }}/{{ ltrim($app['color'] ?? '#0F172A', '#') }}" alt="" class="h-7 w-7 shrink-0" loading="lazy" onerror="this.style.visibility='hidden'">
+                    <span class="min-w-0"><span class="block truncate text-sm font-extrabold text-brand-navy">{{ $app['label'] }}</span><span class="block text-xs text-brand-muted">{{ number_format($app['countries']) }} {{ \Illuminate\Support\Str::plural('country', $app['countries']) }}</span></span>
+                </a>
+            @empty
+                <div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-brand-muted">Verification apps will appear here when numbers are in stock.</div>
+            @endforelse
+        </div>
+        @if(count($virtualCountries))
+            <div class="mt-6 flex flex-wrap gap-2" aria-label="Supported countries">
+                @foreach(collect($virtualCountries)->take(12) as $country)
+                    <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-brand-navy"><img src="https://flagcdn.com/w40/{{ strtolower($country['code']) }}.png" alt="" class="h-3.5 w-5 rounded-sm object-cover" loading="lazy">{{ $country['name'] }}</span>
+                @endforeach
+                <a href="#virtual-countries" class="inline-flex items-center rounded-full px-3 py-1.5 text-xs font-extrabold text-brand-teal">More countries ↓</a>
+            </div>
+        @endif
+    </div>
+
+    <script>
+        (() => {
+            const picker = document.getElementById('home-service-picker');
+            if (! picker) return;
+            const hint = document.getElementById('home-service-hint');
+            const apply = () => {
+                document.querySelectorAll('[data-home-panel]').forEach((panel) => { panel.hidden = panel.dataset.homePanel !== picker.value; });
+                hint.textContent = picker.options[picker.selectedIndex].dataset.hint;
+            };
+            picker.addEventListener('change', apply);
+            apply();
+        })();
+    </script>
     @else
         @include('partials.smm-coming-soon')
     @endif
@@ -152,9 +231,9 @@
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
             <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Fresh from the catalogue</p>
-            <h2 class="mt-2 text-3xl font-extrabold text-brand-navy">Latest active SMM products.</h2>
+            <h2 class="mt-2 text-3xl font-extrabold text-brand-navy">Latest social media services.</h2>
         </div>
-        <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="text-sm font-bold text-brand-teal hover:text-brand-gold">Browse all SMM →</a>
+        <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="text-sm font-bold text-brand-teal hover:text-brand-gold">Browse all social media services →</a>
     </div>
 
     <div class="mt-6 flex flex-wrap gap-3">
@@ -167,7 +246,7 @@
     </div>
 
     @if($featuredProducts->isEmpty())
-        <div class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-brand-muted">No active SMM products are published yet.</div>
+        <div class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-brand-muted">No social media services are published yet.</div>
     @else
         <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             @foreach($featuredProducts as $product)
@@ -175,7 +254,7 @@
                     <div class="flex items-start justify-between gap-3">
                         <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-teal">
                             @if($product->category?->slug)<img src="https://cdn.simpleicons.org/{{ data_get(\App\Support\ServiceCatalogue::brands(), $product->category->slug.'.logo', $product->category->slug) }}" alt="{{ $product->category?->name }} logo" class="h-4 w-4" loading="lazy">@endif
-                            <span>{{ $product->category?->name ?? 'SMM Service' }}</span>
+                            <span>{{ $product->category?->name ?? 'Social media service' }}</span>
                         </p>
                         <span class="rounded-full bg-brand-teal-soft px-2 py-1 text-xs font-bold text-brand-navy">Live</span>
                     </div>
@@ -196,16 +275,16 @@
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="max-w-3xl">
             <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Countries & coverage</p>
-            <h2 class="mt-2 text-3xl font-extrabold text-brand-navy sm:text-4xl">Worldwide SMM, verified virtual numbers.</h2>
-            <p class="mt-3 text-brand-muted">SMM services are available worldwide across supported brands. Virtual-number coverage is expanding across countries, with live stock and pricing confirmed at checkout.</p>
+            <h2 class="mt-2 text-3xl font-extrabold text-brand-navy sm:text-4xl">Worldwide social media services, verified virtual numbers.</h2>
+            <p class="mt-3 text-brand-muted">Social media services are available worldwide across supported brands. Virtual-number coverage is expanding across countries, with live stock and pricing confirmed at checkout.</p>
         </div>
         <div class="mt-8 grid gap-5 lg:grid-cols-3">
             <div class="rounded-3xl border border-slate-200 bg-brand-bg p-7">
-                <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">SMM services</p>
+                <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Social media services</p>
                 @if($smmEnabled)
                 <h3 class="mt-3 text-2xl font-extrabold text-brand-navy">Worldwide coverage</h3>
                 <p class="mt-3 text-sm leading-6 text-brand-muted">Browse the catalogue for current products and pricing. Choose a platform, service group, option and quantity before checkout.</p>
-                <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="mt-5 inline-flex text-sm font-bold text-brand-teal hover:text-brand-gold">Browse SMM services →</a>
+                <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="mt-5 inline-flex text-sm font-bold text-brand-teal hover:text-brand-gold">Browse social media services →</a>
                 @else
                 <h3 class="mt-3 text-2xl font-extrabold text-brand-navy">Coming soon</h3>
                 <p class="mt-3 text-sm leading-6 text-brand-muted">Growth services for Instagram, Facebook, TikTok, YouTube, Telegram, WhatsApp and X are being prepared.</p>
@@ -243,6 +322,50 @@
     </div>
 </section>
 
+<section id="reviews" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div class="max-w-3xl">
+            <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Customer reviews</p>
+            <h2 class="mt-2 text-3xl font-extrabold text-brand-navy sm:text-4xl">What our customers say.</h2>
+            <p class="mt-3 text-brand-muted">Reviews come from customers with a completed order and are checked by our team before they are published.</p>
+        </div>
+        @if($reviewSummary['count'] > 0)
+            <div class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
+                <span class="text-3xl font-extrabold text-brand-navy">{{ number_format($reviewSummary['average'], 1) }}</span>
+                <span><span class="block text-amber-400" aria-hidden="true">★★★★★</span><span class="block text-xs font-semibold text-brand-muted">{{ number_format($reviewSummary['count']) }} {{ \Illuminate\Support\Str::plural('review', $reviewSummary['count']) }}</span></span>
+            </div>
+        @endif
+    </div>
+
+    @if($reviews->isEmpty())
+        <div class="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
+            <p class="font-extrabold text-brand-navy">No reviews published yet.</p>
+            <p class="mx-auto mt-2 max-w-xl text-sm text-brand-muted">Bought something from us? Share your experience from your dashboard after your order is completed.</p>
+            <a href="{{ auth()->check() ? route('dashboard.reviews.index') : route('login') }}" class="mt-4 inline-flex rounded-xl bg-brand-navy px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-navy-light">Leave a review</a>
+        </div>
+    @else
+        <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach($reviews as $review)
+                <figure class="flex flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div class="text-lg text-amber-400" aria-label="Rated {{ $review->rating }} out of 5">{{ str_repeat('★', $review->rating) }}<span class="text-slate-300">{{ str_repeat('★', 5 - $review->rating) }}</span></div>
+                    <blockquote class="mt-3 flex-1 text-sm leading-6 text-brand-text">“{{ $review->body }}”</blockquote>
+                    <figcaption class="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                        <span class="min-w-0"><span class="block truncate text-sm font-extrabold text-brand-navy">{{ $review->display_name }}</span><span class="block text-xs text-brand-muted">{{ $review->service_label }} · {{ $review->created_at->format('M j, Y') }}</span></span>
+                        @if($review->is_sample)
+                            <span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Sample review</span>
+                        @else
+                            <span class="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">Verified order</span>
+                        @endif
+                    </figcaption>
+                </figure>
+            @endforeach
+        </div>
+        @if($reviews->contains('is_sample', true))
+            <p class="mt-4 text-xs text-brand-muted">Reviews marked “Sample review” are examples of how reviews appear. They are not from real customers and will be replaced by genuine customer reviews.</p>
+        @endif
+    @endif
+</section>
+
 <section id="how-it-works" class="bg-brand-navy py-16 text-white">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="max-w-3xl">
@@ -259,7 +382,7 @@
             <div class="rounded-3xl border border-white/10 bg-white/5 p-7 backdrop-blur">
                 <p class="text-sm font-extrabold text-brand-teal">Step 2</p>
                 <h3 class="mt-3 text-xl font-extrabold">Select your service</h3>
-                <p class="mt-3 text-sm leading-6 text-slate-300">Choose SMM or verification, pick the platform/product, then set quantity or details.</p>
+                <p class="mt-3 text-sm leading-6 text-slate-300">Choose social media or SMS verification, pick the platform/product, then set quantity or details.</p>
             </div>
             <div class="rounded-3xl border border-white/10 bg-white/5 p-7 backdrop-blur">
                 <p class="text-sm font-extrabold text-brand-gold">Step 3</p>
@@ -363,9 +486,9 @@
             <div class="rounded-3xl border border-slate-200 bg-brand-bg p-8">
                 <h2 class="text-2xl font-extrabold text-brand-navy">Frequently asked questions</h2>
                 <div class="mt-5 space-y-4">
-                    <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">How do I order SMM services?</summary><p class="mt-2 text-sm text-brand-muted">Choose a platform, pick a service group, select an option, set quantity/link/details and pay from your wallet. Track the order from your dashboard.</p></details>
-                    <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">How are SMM prices shown?</summary><p class="mt-2 text-sm text-brand-muted">Each product page shows the price before checkout. Many services are priced per 1,000 and include minimum/maximum quantities.</p></details>
-                    <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">What if an SMM order is partial or delayed?</summary><p class="mt-2 text-sm text-brand-muted">Order status is visible in your dashboard. If delivery is partial or delayed, contact support with the order ID for review under the product terms.</p></details>
+                    <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">How do I order social media services?</summary><p class="mt-2 text-sm text-brand-muted">Choose a platform, pick a service group, select an option, set quantity/link/details and pay from your wallet. Track the order from your dashboard.</p></details>
+                    <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">How are social media service prices shown?</summary><p class="mt-2 text-sm text-brand-muted">Each product page shows the price before checkout. Many services are priced per 1,000 and include minimum/maximum quantities.</p></details>
+                    <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">What if a social media order is partial or delayed?</summary><p class="mt-2 text-sm text-brand-muted">Order status is visible in your dashboard. If delivery is partial or delayed, contact support with the order ID for review under the product terms.</p></details>
                     <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">How do verification services work?</summary><p class="mt-2 text-sm text-brand-muted">Choose a supported verification product, use the provided number on the platform, then check the order for the incoming code.</p></details>
                     <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">Which verification services are available?</summary><p class="mt-2 text-sm text-brand-muted">Verified US products are currently live for WhatsApp, Facebook, TikTok, Instagram and Snapchat SMS verification. Each product page shows price and availability.</p></details>
                     <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-bold text-brand-navy">What if I do not receive an SMS code?</summary><p class="mt-2 text-sm text-brand-muted">Check the order status and expiry first. If no code arrives, open a support ticket with the order ID so we can review the delivery result.</p></details>

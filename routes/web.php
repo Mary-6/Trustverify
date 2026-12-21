@@ -31,6 +31,8 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\VerificationController;
+use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\Customer\ReviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -78,6 +80,8 @@ Route::middleware(['auth'])->prefix('account')->name('dashboard.')->group(functi
     Route::get('/orders/{product}/create', [OrderController::class, 'create'])->name('orders.create');
     Route::post('/orders/{product}/check-link', [OrderController::class, 'checkLink'])->middleware('throttle:60,1')->name('orders.check-link');
     Route::post('/orders/{product}', [OrderController::class, 'store'])->name('orders.store');
+    Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
+    Route::post('/reviews', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('reviews.store');
 });
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -100,6 +104,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/smm-orders', [AdminSmmOrderController::class, 'index'])->name('smm-orders.index');
     Route::post('/smm-orders/sync', [AdminSmmOrderController::class, 'syncAll'])->name('smm-orders.sync');
     Route::post('/smm-orders/{order}/refresh', [AdminSmmOrderController::class, 'refresh'])->name('smm-orders.refresh');
+    Route::post('/smm-orders/{order}/retry', [AdminSmmOrderController::class, 'retry'])->name('smm-orders.retry');
+    Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
+    Route::patch('/reviews/{review}', [AdminReviewController::class, 'update'])->name('reviews.update');
+    Route::delete('/reviews/{review}', [AdminReviewController::class, 'destroy'])->name('reviews.destroy');
     Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
     Route::patch('/orders/{order}', [AdminOrderController::class, 'update'])->name('orders.update');

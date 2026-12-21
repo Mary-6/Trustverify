@@ -221,10 +221,21 @@ class SupplierFulfillmentService
 
         $wasOpen = in_array($previousStatus, Order::OPEN_STATUSES, true);
         $refundCancelled = $wasOpen && $order->supplier_reference
-            && ($status === Order::STATUS_CANCELLED || ($status === Order::STATUS_FAILED && $order->type !== 'virtual_number'));
+            && ($status === Order::STATUS_CANCELLED || ($isSmm && $status === Order::STATUS_REFUNDED) || ($status === Order::STATUS_FAILED && $order->type !== 'virtual_number'));
         $partialRefund = $partial && $wasOpen ? $this->partialRefundAmount($order, $deliveryData) : null;
+        $cancelRefund = null;
+        if ($refundCancelled && $isSmm && $this->deliveredQuantity($order, $deliveryData) > 0) {
+            // Some units were delivered before the supplier stopped: refund only the undelivered share.
+            $partialRefund = $this->partialRefundAmount($order, $deliveryData);
+            $refundCancelled = false;
+        }
+        if ($refundCancelled) {
+            $cancelRefund = (string) $order->total_price;
+            $deliveryData['refund_amount'] = $cancelRefund;
+        }
         if ($partialRefund !== null) {
             $deliveryData['partial_refund'] = $partialRefund;
+            $deliveryData['refund_amount'] = $partialRefund;
         }
 
         DB::transaction(function () use ($order, $status, $supplierStatus, $deliveryData, $refundCancelled, $partialRefund, $timeline, $previousStatus, $isSmm) {
@@ -272,14 +283,15 @@ class SupplierFulfillmentService
         return $result;
     }
 
-    /** Maps the supplier's own status text (Pending, Processing, In progress, Completed, Partial, Canceled, Failed). */
+    /** Maps the supplier's own status text (Pending, Processing, In progress, Completed, Partial, Canceled, Refunded, Failed). */
     private function smmStatus(string $remote, string $current): string
     {
         return match (true) {
             $remote === '' => $current,
             str_contains($remote, 'partial') => Order::STATUS_PARTIAL,
             str_contains($remote, 'complet') || str_contains($remote, 'finish') || str_contains($remote, 'deliver') => Order::STATUS_COMPLETED,
-            str_contains($remote, 'cancel') || str_contains($remote, 'refund') => Order::STATUS_CANCELLED,
+            str_contains($remote, 'refund') => Order::STATUS_REFUNDED,
+            str_contains($remote, 'cancel') => Order::STATUS_CANCELLED,
             str_contains($remote, 'fail') || str_contains($remote, 'error') || str_contains($remote, 'reject') => Order::STATUS_FAILED,
             str_contains($remote, 'progress') || str_contains($remote, 'active') || str_contains($remote, 'running') => Order::STATUS_IN_PROGRESS,
             str_contains($remote, 'process') => Order::STATUS_PROCESSING,
@@ -376,6 +388,14 @@ class SupplierFulfillmentService
         });
     }
 
+    private function deliveredQuantity(Order $order, array $delivery): int
+    {
+        $remains = $delivery['remains'] ?? null;
+        $quantity = (int) $order->quantity;
+
+        return is_numeric($remains) && $quantity > 0 ? max(0, $quantity - min($quantity, max(0, (int) $remains))) : 0;
+    }
+
     private function partialRefundAmount(Order $order, array $delivery): ?string
     {
         $remains = $delivery['remains'] ?? null;
@@ -467,11 +487,25 @@ class SupplierFulfillmentService
 
     private function notifyStatus(Order $order, string $status): void
     {
+        $delivery = $order->delivery_data ?? [];
+        $refund = $delivery['refund_amount'] ?? null;
+        $money = fn ($amount) => number_format((float) $amount, 2).' '.$order->currency;
+        $quantity = (int) $order->quantity;
+        $delivered = $this->deliveredQuantity($order, $delivery);
+
+        [$title, $message] = match (true) {
+            $status === Order::STATUS_COMPLETED => ['Order completed', 'Order '.$order->order_number.' has been fully delivered.'],
+            $refund !== null && $delivered > 0 => ['Order partially delivered', 'Order '.$order->order_number.' was partially delivered: '.number_format($delivered).' of '.number_format($quantity).' units. '.$money($refund).' was refunded to your wallet for the '.number_format($quantity - $delivered).' undelivered units.'],
+            $status === Order::STATUS_PARTIAL => ['Order partially delivered', 'Order '.$order->order_number.' was partially delivered.'],
+            in_array($status, [Order::STATUS_CANCELLED, Order::STATUS_REFUNDED, Order::STATUS_FAILED], true) && $refund !== null => ['Order '.strtolower(\App\Support\OrderStatus::label($status)), 'Order '.$order->order_number.' was '.strtolower(\App\Support\OrderStatus::label($status)).'. '.$money($refund).' was refunded to your wallet.'],
+            default => ['Order status updated', 'Order '.$order->order_number.' is now '.strtolower(\App\Support\OrderStatus::label($status)).'.'],
+        };
+
         $order->user?->notify(new MarketplaceNotification(
-            'Order status updated',
-            'Order '.$order->order_number.' is now '.str_replace('_', ' ', $status).'.',
+            $title,
+            $message,
             route('dashboard.orders.show', $order),
-            ['order_id' => $order->id, 'order_number' => $order->order_number, 'status' => $status],
+            ['order_id' => $order->id, 'order_number' => $order->order_number, 'status' => $status, 'refund_amount' => $refund],
         ));
     }
 

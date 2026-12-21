@@ -134,4 +134,14 @@ class Order extends Model
 
         return null;
     }
+
+    /** SMM orders that were paid but never received a supplier order ID. */
+    public function scopeRetryableSubmission(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query->where('type', 'smm_service')
+            ->whereIn('status', [self::STATUS_PENDING, self::STATUS_PROCESSING])
+            ->where(fn ($q) => $q->whereNull('supplier_reference')->orWhere('supplier_reference', ''))
+            ->whereNotNull('submitted_at')
+            ->whereNotNull('sync_error');
+    }
 }

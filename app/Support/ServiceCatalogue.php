@@ -19,6 +19,7 @@ class ServiceCatalogue
             'telegram' => ['label' => 'Telegram', 'sort_order' => 5, 'logo' => 'telegram', 'color' => '#229ED9', 'gradient' => 'linear-gradient(135deg,#229ED9 0%,#1E96D4 100%)'],
             'whatsapp' => ['label' => 'WhatsApp', 'sort_order' => 6, 'logo' => 'whatsapp', 'color' => '#25D366', 'gradient' => 'linear-gradient(135deg,#128C7E 0%,#25D366 100%)'],
             'x-twitter' => ['label' => 'X (formerly Twitter)', 'sort_order' => 7, 'logo' => 'x', 'color' => '#000000', 'gradient' => 'linear-gradient(135deg,#1F2937 0%,#000000 100%)'],
+            'snapchat' => ['label' => 'Snapchat', 'sort_order' => 8, 'logo' => 'snapchat', 'color' => '#E6C700', 'gradient' => 'linear-gradient(135deg,#FFFC00 0%,#F7E600 100%)'],
         ];
     }
 
@@ -324,6 +325,7 @@ class ServiceCatalogue
             'telegram' => 'telegram',
             'whatsapp' => 'whatsapp',
             'x-twitter' => 'twitter',
+            'snapchat' => 'snapchat',
         ];
 
         foreach ($needles as $other => $needle) {
@@ -387,6 +389,11 @@ class ServiceCatalogue
                 'views' => ['label' => 'Views', 'description' => 'Increase views on X posts.', 'needles' => ['view', 'impression']],
                 'retweets' => ['label' => 'Reposts (Retweets)', 'description' => 'Increase reposts and retweets on X.', 'needles' => ['retweet', 'repost']],
                 'comments' => ['label' => 'Comments (Replies)', 'description' => 'Add comments and replies on X posts.', 'needles' => ['comment', 'reply']],
+            ],
+            'snapchat' => [
+                'followers' => ['label' => 'Followers', 'description' => 'Grow followers on your Snapchat public profile.', 'needles' => ['follower', 'subscriber', 'friend']],
+                'views' => ['label' => 'Views', 'description' => 'Increase views on Snapchat stories and Spotlight.', 'needles' => ['view', 'spotlight', 'story']],
+                'likes' => ['label' => 'Likes', 'description' => 'Boost likes on Snapchat Spotlight posts.', 'needles' => ['like']],
             ],
         ];
     }

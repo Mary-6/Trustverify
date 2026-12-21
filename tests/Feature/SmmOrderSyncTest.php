@@ -180,6 +180,59 @@ class SmmOrderSyncTest extends TestCase
         $this->actingAs($user)->get(route('dashboard.orders.show', $order))->assertOk()->assertSee('Partially completed');
     }
 
+    public function test_cancelled_order_with_partial_delivery_refunds_only_undelivered_share(): void
+    {
+        [$user, $order] = $this->openOrder();
+        $this->fakeStatus(['status' => 'Canceled', 'remains' => '40', 'start_count' => '10']);
+
+        app(SupplierFulfillmentService::class)->syncStatus($order);
+        app(SupplierFulfillmentService::class)->syncStatus($order->refresh());
+
+        $order->refresh();
+        $this->assertSame(Order::STATUS_CANCELLED, $order->status);
+        $this->assertSame(400.0, $this->refunded($user));
+        $this->assertSame('400.00', (string) $order->delivery_data['refund_amount']);
+        $notification = $user->notifications()->latest()->first();
+        $this->assertSame('Order partially delivered', $notification->data['title']);
+        $this->assertStringContainsString('60 of 100 units', $notification->data['message']);
+    }
+
+    public function test_partial_order_refunds_undelivered_value_once_and_never_more_than_paid(): void
+    {
+        [$user, $order] = $this->openOrder();
+        $this->fakeStatus(['status' => 'Partial', 'remains' => '250', 'start_count' => '10']);
+
+        app(SupplierFulfillmentService::class)->syncStatus($order);
+        app(SupplierFulfillmentService::class)->syncStatus($order->refresh());
+
+        $this->assertSame(Order::STATUS_PARTIAL, $order->refresh()->status);
+        $this->assertSame(1000.0, $this->refunded($user));
+    }
+
+    public function test_refunded_supplier_status_maps_to_refunded_and_refunds_full_amount(): void
+    {
+        [$user, $order] = $this->openOrder();
+        $this->fakeStatus(['status' => 'Refunded', 'remains' => '100']);
+
+        app(SupplierFulfillmentService::class)->syncStatus($order);
+
+        $this->assertSame(Order::STATUS_REFUNDED, $order->refresh()->status);
+        $this->assertSame(1000.0, $this->refunded($user));
+        $this->assertSame('Order refunded', $user->notifications()->latest()->first()->data['title']);
+    }
+
+    public function test_completed_order_is_never_refunded(): void
+    {
+        [$user, $order] = $this->openOrder();
+        $this->fakeStatus(['status' => 'Completed', 'remains' => '0']);
+
+        app(SupplierFulfillmentService::class)->syncStatus($order);
+
+        $this->assertSame(Order::STATUS_COMPLETED, $order->refresh()->status);
+        $this->assertSame(0.0, $this->refunded($user));
+        $this->assertSame('Order completed', $user->notifications()->latest()->first()->data['title']);
+    }
+
     private function openOrder(array $overrides = []): array
     {
         $user = User::factory()->create(['role' => User::ROLE_CUSTOMER]);

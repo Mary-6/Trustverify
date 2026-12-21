@@ -100,7 +100,7 @@ class AdminRedesignTest extends TestCase
         ]);
 
         $this->get(route('services.index', ['service' => 'smm_service']))->assertOk()
-            ->assertSee('SMM Services are coming soon')->assertDontSee('Hidden SMM Followers');
+            ->assertSee('Social Media Services are coming soon')->assertDontSee('Hidden SMM Followers');
         $this->get(route('home'))->assertOk()->assertSee('coming soon')->assertDontSee('Hidden SMM Followers');
         $this->get(route('services.show', $product))->assertRedirect(route('services.index', ['service' => 'smm_service']));
 

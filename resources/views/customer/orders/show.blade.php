@@ -100,11 +100,31 @@
                 <h2 class="font-extrabold text-brand-navy">Summary</h2>
                 <dl class="mt-4 grid gap-4 sm:grid-cols-2">
                     <div><dt class="text-xs font-bold uppercase text-brand-muted">Product</dt><dd class="mt-1 font-semibold">{{ $order->product_name }}</dd></div>
-                    <div><dt class="text-xs font-bold uppercase text-brand-muted">Type</dt><dd class="mt-1 font-semibold">{{ str_replace('_', ' ', $order->type) }}</dd></div>
+                    <div><dt class="text-xs font-bold uppercase text-brand-muted">Type</dt><dd class="mt-1 font-semibold">{{ $order->type === 'smm_service' ? 'Social media service' : ($order->type === 'virtual_number' ? 'SMS verification number' : str_replace('_', ' ', $order->type)) }}</dd></div>
                     <div><dt class="text-xs font-bold uppercase text-brand-muted">Quantity</dt><dd class="mt-1 font-semibold">{{ number_format((float) $order->quantity) }}</dd></div>
                     <div><dt class="text-xs font-bold uppercase text-brand-muted">Total</dt><dd class="mt-1 font-semibold">{{ number_format((float) $order->total_price, 0) }} {{ $order->currency }}</dd></div>
                 </dl>
             </div>
+
+            @php($refundAmount = $delivery['refund_amount'] ?? $delivery['partial_refund'] ?? null)
+            @if($order->type === 'smm_service' && $refundAmount !== null)
+                @php($qty = (int) $order->quantity)
+                @php($left = is_numeric($delivery['remains'] ?? null) ? min($qty, max(0, (int) $delivery['remains'])) : $qty)
+                @php($done = $qty - $left)
+                <div class="rounded-2xl border border-purple-200 bg-purple-50 p-6 dark:border-purple-400/30 dark:bg-purple-500/10" data-refund-summary>
+                    <h2 class="font-extrabold text-brand-navy">{{ $done > 0 ? 'Partially delivered' : 'Refunded' }}</h2>
+                    @if($done > 0)
+                        <p class="mt-2 text-sm leading-6 text-brand-text">Your order was partially delivered. {{ number_format($done) }} of {{ number_format($qty) }} units were delivered successfully. The remaining {{ number_format($left) }} units have been refunded to your wallet.</p>
+                    @else
+                        <p class="mt-2 text-sm leading-6 text-brand-text">This order could not be delivered, so the full amount was refunded to your wallet.</p>
+                    @endif
+                    <dl class="mt-4 grid gap-4 sm:grid-cols-3">
+                        <div><dt class="text-xs font-bold uppercase text-brand-muted">Delivered</dt><dd class="mt-1 text-lg font-extrabold text-brand-navy">{{ number_format($done) }}</dd></div>
+                        <div><dt class="text-xs font-bold uppercase text-brand-muted">Not delivered</dt><dd class="mt-1 text-lg font-extrabold text-brand-navy">{{ number_format($left) }}</dd></div>
+                        <div><dt class="text-xs font-bold uppercase text-brand-muted">Refunded to wallet</dt><dd class="mt-1 text-lg font-extrabold text-purple-700 dark:text-purple-300">{{ number_format((float) $refundAmount, 2) }} {{ $order->currency }}</dd></div>
+                    </dl>
+                </div>
+            @endif
 
             @if($order->type === 'smm_service' && $progress)
                 <div class="rounded-2xl border border-brand-teal/30 bg-brand-teal-soft p-6">

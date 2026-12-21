@@ -39,6 +39,21 @@
         @include('admin.partials.stat', ['label' => 'Failed orders', 'value' => number_format($stats['failed_orders']), 'hint' => 'Failed, cancelled or refunded', 'tone' => 'text-red-600', 'href' => route('admin.orders.index', ['status' => 'failed'])])
     </section>
 
+    <section class="space-y-3" aria-label="Social media orders">
+        <div class="flex items-center justify-between gap-3">
+            <h2 class="text-lg font-extrabold text-brand-navy">Social media orders</h2>
+            <a href="{{ route('admin.smm-orders.index') }}" class="text-sm font-bold text-brand-teal">Open monitor →</a>
+        </div>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            @include('admin.partials.stat', ['label' => 'Total', 'value' => number_format($social['orders']), 'href' => route('admin.smm-orders.index')])
+            @include('admin.partials.stat', ['label' => 'Completed', 'value' => number_format($social['completed']), 'tone' => 'text-emerald-700', 'href' => route('admin.smm-orders.index', ['view' => 'completed'])])
+            @include('admin.partials.stat', ['label' => 'Processing', 'value' => number_format($social['processing']), 'hint' => 'Pending to in progress', 'tone' => 'text-blue-700', 'href' => route('admin.smm-orders.index', ['view' => 'processing'])])
+            @include('admin.partials.stat', ['label' => 'Partially completed', 'value' => number_format($social['partial']), 'tone' => 'text-teal-700', 'href' => route('admin.smm-orders.index', ['view' => 'partial'])])
+            @include('admin.partials.stat', ['label' => 'Failed / cancelled', 'value' => number_format($social['failed']), 'tone' => 'text-red-600', 'href' => route('admin.smm-orders.index', ['view' => 'failed'])])
+            @include('admin.partials.stat', ['label' => 'Total refunded', 'value' => $money($social['refunded']), 'hint' => 'All order refunds to wallets', 'tone' => 'text-purple-700', 'href' => route('admin.transactions.index')])
+        </div>
+    </section>
+
     @include('admin.partials.user-stats')
 
     <section class="min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm">

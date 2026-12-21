@@ -1,7 +1,7 @@
 @extends('layouts.site')
 
 @section('title', 'Pricing | TrustVerifySMS')
-@section('description', 'Transparent pricing, wallet funding and marketplace fee information for TrustVerifySMS SMM services and virtual numbers.')
+@section('description', 'Transparent pricing, wallet funding and marketplace fee information for TrustVerifySMS social media services and virtual numbers.')
 
 @section('content')
 <section class="relative overflow-hidden bg-brand-navy text-white">
@@ -18,7 +18,7 @@
         <div class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
             <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-teal-soft text-brand-navy"><span class="text-lg font-extrabold">1</span></div>
             <h2 class="mt-5 text-xl font-extrabold text-brand-navy">Product pricing</h2>
-            <p class="mt-3 text-sm leading-6 text-brand-muted">SMM prices are shown in XAF, including per-1,000 pricing where applicable. Virtual-number products show their configured XAF price before purchase.</p>
+            <p class="mt-3 text-sm leading-6 text-brand-muted">Social media service prices are shown in XAF, including per-1,000 pricing where applicable. Virtual-number products show their configured XAF price before purchase.</p>
         </div>
         <div class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
             <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-teal-soft text-brand-navy"><span class="text-lg font-extrabold">2</span></div>

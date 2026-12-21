@@ -15,6 +15,7 @@
         ['cancelled', 'Cancelled / refunded', $stats['cancelled'], 'text-slate-600'],
         ['delayed', 'Past estimate', $stats['delayed'], 'text-amber-700'],
         ['errors', 'Sync errors', $stats['errors'], 'text-red-600'],
+        ['retry', 'Needs resubmission', $stats['retry'], 'text-red-600'],
     ];
     $schedulerStale = ! $lastRun || $lastRun->lt(now()->subMinutes(5));
 @endphp
@@ -38,7 +39,12 @@
         @endif
     </div>
 
-    <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-2">
+        <div class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p class="truncate text-xs font-bold uppercase tracking-wider text-brand-muted">Social media revenue (kept)</p><p class="mt-2 text-xl font-extrabold text-emerald-700 sm:text-2xl">{{ number_format($stats['revenue'] - $stats['refunded'], 0) }} XAF</p><p class="text-xs text-brand-muted">Paid orders minus refunds</p></div>
+        <div class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p class="truncate text-xs font-bold uppercase tracking-wider text-brand-muted">Total refunded</p><p class="mt-2 text-xl font-extrabold text-purple-700 sm:text-2xl">{{ number_format($stats['refunded'], 0) }} XAF</p><p class="text-xs text-brand-muted">Full and partial refunds to wallets</p></div>
+    </section>
+
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         @foreach($cards as [$key, $label, $value, $tone])
             <a href="{{ route('admin.smm-orders.index', array_filter(['view' => $key, 'q' => $search])) }}" class="block min-w-0 rounded-2xl border bg-white p-4 shadow-sm transition hover:border-brand-teal/60 {{ $view === $key ? 'border-brand-teal ring-2 ring-brand-teal/30' : 'border-slate-200' }}">
                 <p class="truncate text-xs font-bold uppercase tracking-wider text-brand-muted">{{ $label }}</p>
@@ -90,6 +96,8 @@
                             <td class="px-3 py-3 text-right">
                                 @if($order->supplier_reference && ! $order->isTerminal())
                                     <form method="POST" action="{{ route('admin.smm-orders.refresh', $order) }}">@csrf<button class="whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-brand-navy hover:border-brand-teal">Refresh</button></form>
+                                @elseif(! $order->supplier_reference && $order->submitted_at && $order->sync_error && in_array($order->status, ['pending', 'processing'], true))
+                                    <form method="POST" action="{{ route('admin.smm-orders.retry', $order) }}" onsubmit="return confirm('Check the Boostify237 Orders page first. Resend {{ $order->order_number }} only if it is NOT there, or the customer will be served twice. Resend now?');">@csrf<input type="hidden" name="confirmed" value="1"><button class="whitespace-nowrap rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-navy-light">Retry submission</button></form>
                                 @endif
                             </td>
                         </tr>

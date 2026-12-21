@@ -42,7 +42,7 @@
     $adminLinks = [
         ['route' => 'admin.dashboard', 'match' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'dashboard'],
         ['route' => 'admin.orders.index', 'match' => 'admin.orders.*', 'label' => 'Orders', 'icon' => 'orders'],
-        ['route' => 'admin.smm-orders.index', 'match' => 'admin.smm-orders.*', 'label' => 'SMM monitor', 'icon' => 'monitor'],
+        ['route' => 'admin.smm-orders.index', 'match' => 'admin.smm-orders.*', 'label' => 'Social media orders', 'icon' => 'monitor'],
         ['route' => 'admin.customers.index', 'match' => 'admin.customers.*', 'label' => 'Customers', 'icon' => 'customers'],
         ['route' => 'admin.products.index', 'match' => 'admin.products.*', 'label' => 'Products', 'icon' => 'products'],
         ['route' => 'admin.suppliers.index', 'match' => 'admin.suppliers.*', 'label' => 'Suppliers', 'icon' => 'suppliers'],
@@ -58,6 +58,7 @@
         ['route' => 'admin.categories.index', 'match' => 'admin.categories.*', 'label' => 'Categories'],
         ['route' => 'admin.countries.index', 'match' => 'admin.countries.*', 'label' => 'Countries'],
         ['route' => 'admin.tickets.index', 'match' => 'admin.tickets.*', 'label' => 'Support tickets'],
+        ['route' => 'admin.reviews.index', 'match' => 'admin.reviews.*', 'label' => 'Customer reviews'],
         ['route' => 'admin.contact-messages.index', 'match' => 'admin.contact-messages.*', 'label' => 'Contact messages'],
         ['route' => 'admin.supplier-logs.index', 'match' => 'admin.supplier-logs.*', 'label' => 'Supplier logs'],
     ];

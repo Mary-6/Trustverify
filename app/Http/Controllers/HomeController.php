@@ -78,7 +78,17 @@ class HomeController extends Controller
                 ->filter()->unique()->count(),
         ];
 
+        $verificationApps = \Illuminate\Support\Facades\Cache::remember('home.verification-apps', 600, fn () => collect(\App\Support\VerificationCatalogue::catalog()['apps'] ?? [])
+            ->map(fn ($app) => ['slug' => $app['slug'], 'label' => $app['label'], 'logo' => $app['logo'], 'color' => $app['color'], 'countries' => $app['country_count']])
+            ->sortByDesc('countries')->take(12)->values()->all());
+
+        $approvedReviews = \App\Models\Review::approved();
+
         return view('pages.home', [
+            'verificationApps' => $verificationApps,
+            'reviews' => (clone $approvedReviews)->orderBy('is_sample')->latest()->limit(6)->get(),
+            'reviewSummary' => ['count' => (clone $approvedReviews)->genuine()->count(), 'average' => round((float) (clone $approvedReviews)->genuine()->avg('rating'), 1)],
+            'allBrands' => \App\Support\ServiceCatalogue::brands(),
             'featuredProducts' => $featuredProducts,
             'virtualCountries' => VirtualNumberCoverage::featured(),
             'brandStats' => $brandStats,

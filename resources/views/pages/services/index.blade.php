@@ -2,8 +2,8 @@
 
 @php
     $isSmm = $selectedService === 'smm_service';
-    $pageTitle = $isSmm ? 'SMM Services | TrustVerifySMS' : 'Verification Services | TrustVerifySMS';
-    $pageDescription = $isSmm ? 'Choose a platform and start growing with SMM services.' : 'Choose a verification service and check availability before checkout.';
+    $pageTitle = $isSmm ? 'Social Media Services | TrustVerifySMS' : 'SMS Verification Numbers | TrustVerifySMS';
+    $pageDescription = $isSmm ? 'Choose a platform and start growing with social media services.' : 'Choose a verification service and check availability before checkout.';
     $heading = $isSmm ? 'Choose a platform and start growing.' : 'Choose a verification service.';
     $subheading = $isSmm ? '' : 'Pick a verification product, review price and availability, then complete checkout from your wallet.';
 @endphp
@@ -15,7 +15,7 @@
 <section class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-            <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">{{ $isSmm ? 'SMM Services' : 'Verification Services' }}</p>
+            <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">{{ $isSmm ? 'Social Media Services' : 'SMS Verification Numbers' }}</p>
             <h1 class="mt-2 text-4xl font-extrabold text-brand-navy">{{ $heading }}</h1>
             @if($subheading)<p class="mt-3 max-w-2xl text-brand-muted">{{ $subheading }}</p>@endif
         </div>
@@ -47,7 +47,7 @@
                                 <span class="w-full truncate text-center text-[10px] font-bold leading-none text-brand-navy">{{ $brand['label'] }}</span>
                             </a>
                         @empty
-                            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-brand-muted">No SMM platforms are available yet.</div>
+                            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-brand-muted">No social media platforms are available yet.</div>
                         @endforelse
                     </div>
                 </div>
@@ -188,18 +188,19 @@
                     empty.classList.toggle('hidden', currentProducts.length > 0);
 
                     grid.innerHTML = currentProducts.map((product, index) => {
-                        const delivery = product.delivery ? `<div class="col-span-2"><span class="block text-brand-muted">Est. delivery</span><span class="font-semibold text-brand-text">${esc(product.delivery)}</span></div>` : '';
+                        const delivery = product.delivery ? `<div class="col-span-2"><span class="block text-brand-muted">Estimated delivery (supplier estimate)</span><span class="font-semibold text-brand-text">${esc(product.delivery)}</span></div>` : '';
+                        const refill = product.refill ? `<div class="col-span-2"><span class="block text-brand-muted">Refill / guarantee</span><span class="font-semibold text-brand-text">${esc(product.refill)}</span></div>` : '';
                         return `<button type="button" data-smm-product-index="${index}" class="w-full rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="flex items-center gap-2"><p class="text-xs font-bold uppercase tracking-wider text-brand-teal">${esc(currentBrand.label)}</p>${qualityBadge(product.quality)}</div>
                                 <span class="rounded-full px-2 py-1 text-xs font-bold ${product.available ? 'bg-brand-teal-soft text-brand-navy' : 'bg-slate-100 text-brand-muted'}">${product.available ? 'Available' : 'Unavailable'}</span>
                             </div>
                             <h3 class="mt-3 line-clamp-2 text-lg font-extrabold text-brand-navy">${esc(product.name)}</h3>
-                            <p class="mt-2 line-clamp-3 text-sm text-brand-muted">${esc(product.summary || '')}</p>
+                            <p class="mt-2 line-clamp-3 text-sm text-brand-muted">${esc(product.description || product.summary || '')}</p>
                             <div class="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 text-sm">
                                 <div><span class="block text-brand-muted">Price</span><span class="font-extrabold text-brand-navy">${esc(priceText(product))}</span></div>
                                 <div><span class="block text-brand-muted">Min order</span><span class="font-semibold text-brand-text">${Number(product.min_order || 1).toLocaleString('en-US')}</span></div>
-                                <div><span class="block text-brand-muted">Max order</span><span class="font-semibold text-brand-text">${product.max_order ? Number(product.max_order).toLocaleString('en-US') : 'Unlimited'}</span></div>${delivery}
+                                <div><span class="block text-brand-muted">Max order</span><span class="font-semibold text-brand-text">${product.max_order ? Number(product.max_order).toLocaleString('en-US') : 'Unlimited'}</span></div>${delivery}${refill}
                             </div>
                             <p class="mt-4 text-sm font-bold text-brand-teal">Select service →</p>
                         </button>`;
@@ -217,12 +218,15 @@
                 }
 
                 function factsHtml(product) {
-                    const delivery = product.delivery ? `<div><dt class="text-xs font-bold uppercase text-brand-muted">Est. delivery</dt><dd class="mt-1 text-sm font-semibold text-brand-text">${esc(product.delivery)}</dd></div>` : '';
+                    const delivery = product.delivery ? `<div class="col-span-2"><dt class="text-xs font-bold uppercase text-brand-muted">Estimated delivery</dt><dd class="mt-1 text-sm font-semibold text-brand-text">${esc(product.delivery)}</dd></div>` : '';
+                    const refill = `<div class="col-span-2"><dt class="text-xs font-bold uppercase text-brand-muted">Refill / guarantee</dt><dd class="mt-1 text-sm font-semibold text-brand-text">${esc(product.refill || 'Not stated by the supplier')}</dd></div>`;
+                    const requirements = (product.requirements || []).length ? `<div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-400/30 dark:bg-amber-500/10"><p class="text-xs font-bold uppercase text-amber-800 dark:text-amber-300">Important before you order</p><ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-brand-text">${product.requirements.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></div>` : '';
+                    const note = product.delivery ? '<p class="mt-3 text-xs text-brand-muted">Delivery times are estimates from our supplier and may vary.</p>' : '';
                     return `<dl class="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
                         <div><dt class="text-xs font-bold uppercase text-brand-muted">Price</dt><dd class="mt-1 font-extrabold text-brand-navy">${esc(priceText(product))}</dd></div>
                         <div><dt class="text-xs font-bold uppercase text-brand-muted">Min order</dt><dd class="mt-1 font-semibold text-brand-text">${Number(product.min_order || 1).toLocaleString('en-US')}</dd></div>
-                        <div><dt class="text-xs font-bold uppercase text-brand-muted">Max order</dt><dd class="mt-1 font-semibold text-brand-text">${product.max_order ? Number(product.max_order).toLocaleString('en-US') : 'Unlimited'}</dd></div>${delivery}
-                    </dl>`;
+                        <div><dt class="text-xs font-bold uppercase text-brand-muted">Max order</dt><dd class="mt-1 font-semibold text-brand-text">${product.max_order ? Number(product.max_order).toLocaleString('en-US') : 'Unlimited'}</dd></div>${delivery}${refill}
+                    </dl>${note}${requirements}`;
                 }
 
                 function fieldsHtml(product) {
@@ -255,13 +259,13 @@
                     const details = `<div class="max-w-2xl">
                         <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">${esc(currentBrand.label)} · ${esc(currentGroup ? currentGroup.label : '')}</p>
                         <h3 class="mt-1 text-2xl font-extrabold text-brand-navy">${esc(product.name)}</h3>
-                        <p class="mt-2 text-sm text-brand-muted">${esc(product.summary || '')}</p>
+                        <p class="mt-2 text-sm text-brand-muted">${esc(product.description || product.summary || '')}</p>
                         ${product.quality ? `<div class="mt-2">${qualityBadge(product.quality)}</div>` : ''}
                         ${factsHtml(product)}
                     </div>`;
 
                     if (authenticated) {
-                        panel.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">${details}<form id="smm-order-form" method="POST" action="${esc(product.order_url)}" data-check-url="${esc(product.check_link_url || '')}" novalidate class="w-full max-w-xl space-y-5">${fieldsHtml(product)}<input type="hidden" name="_token" value="${esc(csrf)}"><input type="hidden" name="idempotency_key" value="${uuid()}"><button id="smm-order-submit" type="submit" class="w-full rounded-xl bg-brand-navy px-5 py-3 text-sm font-extrabold text-white hover:bg-brand-navy-light">Order Now</button></form></div></div>`;
+                        panel.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">${details}<form id="smm-order-form" method="POST" action="${esc(product.order_url)}" data-check-url="${esc(product.check_link_url || '')}" novalidate class="w-full max-w-xl space-y-5"><div id="smm-fields">${fieldsHtml(product)}</div><div id="smm-review" class="hidden" aria-live="polite"></div><input type="hidden" name="_token" value="${esc(csrf)}"><input type="hidden" name="idempotency_key" value="${uuid()}"><button id="smm-order-submit" type="submit" class="w-full rounded-xl bg-brand-navy px-5 py-3 text-sm font-extrabold text-white hover:bg-brand-navy-light">Review order</button></form></div></div>`;
                     } else {
                         panel.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">${details}<div class="w-full max-w-xl">${fieldsHtml(product)}<a href="${esc(loginUrl)}" class="mt-5 block w-full rounded-xl bg-brand-navy px-5 py-3 text-center text-sm font-extrabold text-white hover:bg-brand-navy-light">Sign in to order</a><p class="mt-2 text-center text-xs text-brand-muted">Sign in to place this order from your wallet.</p></div></div></div>`;
                     }
@@ -297,13 +301,53 @@
                     };
                     link.addEventListener('input', () => showLinkError(''));
 
+                    const fields = document.getElementById('smm-fields');
+                    const review = document.getElementById('smm-review');
+                    const resetSubmit = () => { submit.disabled = false; submit.textContent = 'Review order'; };
+                    const showReview = () => {
+                        const qty = Number(quantity.value || 0);
+                        const value = product.is_per_1000 ? product.price * qty / 1000 : product.price * qty;
+                        const row = (label, content) => `<div class="flex flex-col gap-0.5 py-2 sm:flex-row sm:justify-between sm:gap-4"><dt class="text-sm text-brand-muted">${label}</dt><dd class="min-w-0 break-all text-sm font-bold text-brand-navy sm:text-right">${content}</dd></div>`;
+                        review.innerHTML = `<div class="rounded-2xl border border-brand-teal/40 bg-brand-teal-soft/40 p-5">
+                            <h4 class="text-lg font-extrabold text-brand-navy">Review your order</h4>
+                            <dl class="mt-3 divide-y divide-slate-200">
+                                ${row('Platform', esc(currentBrand.label))}
+                                ${row('Service', esc(product.name))}
+                                ${row('Link', esc(link.value))}
+                                ${row('Quantity', qty.toLocaleString('en-US'))}
+                                ${product.delivery ? row('Estimated delivery', esc(product.delivery)) : ''}
+                                ${row('Total to pay', `<span class="text-xl">${money(value, product.decimals)} ${esc(product.currency)}</span>`)}
+                            </dl>
+                            <p class="mt-3 text-xs text-brand-muted">The total is taken from your wallet balance. Your order is sent automatically and you can follow it step by step in My Orders. Delivery times are supplier estimates and may vary.</p>
+                            <div class="mt-4 grid gap-2 sm:grid-cols-2">
+                                <button type="button" data-review-edit class="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-extrabold text-brand-navy hover:border-brand-teal">Edit order</button>
+                                <button type="button" data-review-confirm class="rounded-xl bg-brand-navy px-4 py-3 text-sm font-extrabold text-white hover:bg-brand-navy-light">Confirm and pay</button>
+                            </div>
+                        </div>`;
+                        fields.classList.add('hidden');
+                        submit.classList.add('hidden');
+                        review.classList.remove('hidden');
+                        review.querySelector('[data-review-edit]').addEventListener('click', () => {
+                            review.classList.add('hidden');
+                            fields.classList.remove('hidden');
+                            submit.classList.remove('hidden');
+                            resetSubmit();
+                        });
+                        review.querySelector('[data-review-confirm]').addEventListener('click', (event) => {
+                            event.currentTarget.disabled = true;
+                            event.currentTarget.textContent = 'Placing order…';
+                            form.submit();
+                        });
+                        review.querySelector('[data-review-confirm]').focus();
+                    };
+
                     if (form) form.addEventListener('submit', (event) => {
                         event.preventDefault();
                         const qty = Number(quantity.value || 0);
                         if (! (qty >= min && qty <= max)) { update(); quantity.focus(); return; }
                         const value = link.value.trim();
                         if (! value) { showLinkError('Enter the target link or username for this service.'); link.focus(); return; }
-                        if (! form.dataset.checkUrl) { form.submit(); return; }
+                        if (! form.dataset.checkUrl) { showReview(); return; }
 
                         submit.disabled = true;
                         submit.textContent = 'Checking link…';
@@ -317,18 +361,15 @@
                                 if (! data.valid) {
                                     showLinkError(data.error);
                                     link.focus();
-                                    submit.disabled = false;
-                                    submit.textContent = 'Order Now';
+                                    resetSubmit();
                                     return;
                                 }
                                 link.value = data.link;
-                                submit.textContent = 'Placing order…';
-                                form.submit();
+                                showReview();
                             })
                             .catch(() => {
                                 showLinkError('Could not check the link. Please try again.');
-                                submit.disabled = false;
-                                submit.textContent = 'Order Now';
+                                resetSubmit();
                             });
                     });
 
@@ -393,7 +434,7 @@
             <div class="mt-8">
                 <div class="flex flex-wrap items-center gap-3">
                     <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="text-sm font-bold text-brand-teal hover:text-brand-gold">← Platforms</a>
-                    <div class="flex flex-wrap gap-2" aria-label="SMM platforms">
+                    <div class="flex flex-wrap gap-2" aria-label="Social media platforms">
                         @foreach($brandOptions as $platform)
                             <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $platform['slug']]) }}" title="{{ $platform['label'] }}" aria-label="{{ $platform['label'] }}{{ $platform['slug'] === $selectedBrandSlug ? ' (selected)' : '' }}" class="flex h-[4.25rem] w-[4.75rem] flex-col items-center justify-center gap-1 rounded-xl border bg-white px-1 py-1.5 transition {{ $platform['slug'] === $selectedBrandSlug ? 'border-brand-teal ring-2 ring-brand-teal/30' : 'border-slate-200 hover:border-brand-teal/60 hover:shadow-sm' }}">
                                 <img src="https://cdn.simpleicons.org/{{ $platform['logo'] }}/{{ ltrim($platform['color'] ?? '071C1A', '#') }}" alt="" class="h-6 w-6" loading="lazy">
@@ -422,7 +463,7 @@
             <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Coming soon</p>
             <h2 class="mt-3 text-3xl font-extrabold text-brand-navy">{{ $selectedServiceLabel }}</h2>
             <p class="mx-auto mt-3 max-w-2xl text-brand-muted">This service is not available yet. We are preparing verified inventory and pricing, and it will appear here as soon as it is ready.</p>
-            <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="mt-6 inline-flex rounded-xl bg-brand-navy px-5 py-3 text-sm font-bold text-white hover:bg-brand-navy-light">Browse SMM services</a>
+            <a href="{{ route('services.index', ['service' => 'smm_service']) }}" class="mt-6 inline-flex rounded-xl bg-brand-navy px-5 py-3 text-sm font-bold text-white hover:bg-brand-navy-light">Browse social media services</a>
         </div>
     @else
         <div class="mt-8 grid gap-8 lg:grid-cols-[240px_1fr]">

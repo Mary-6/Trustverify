@@ -23,6 +23,7 @@
                 <a href="{{ route('dashboard.wallet.index') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold text-brand-text hover:bg-slate-100">Wallet</a>
                 <a href="{{ route('dashboard.orders.index') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold text-brand-text hover:bg-slate-100">My Orders</a>
                 <a href="{{ route('dashboard.numbers.index') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold text-brand-text hover:bg-slate-100">Verification History</a>
+                <a href="{{ route('dashboard.reviews.index') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold text-brand-text hover:bg-slate-100">My Reviews</a>
                 <a href="{{ route('profile') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold text-brand-text hover:bg-slate-100">Settings</a>
                 @if($menuUser->isAdmin())
                     <a href="{{ route('admin.dashboard') }}" class="block rounded-lg px-3 py-2 text-sm font-semibold text-brand-text hover:bg-slate-100">Admin</a>

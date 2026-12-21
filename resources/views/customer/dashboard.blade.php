@@ -95,7 +95,10 @@
         </div>
     </section>
 
-    <section class="grid gap-3 sm:grid-cols-3">
+    <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <a href="{{ route('dashboard.reviews.index') }}" class="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm hover:border-brand-teal/60">
+            <span class="text-sm font-extrabold text-brand-navy">Leave a review</span><span class="text-brand-teal">→</span>
+        </a>
         <a href="{{ route('profile') }}" class="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm hover:border-brand-teal/60">
             <span class="text-sm font-extrabold text-brand-navy">Profile settings</span><span class="text-brand-teal">→</span>
         </a>

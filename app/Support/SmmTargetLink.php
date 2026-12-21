@@ -14,6 +14,7 @@ class SmmTargetLink
         'telegram' => ['t.me', 'telegram.me', 'telegram.dog'],
         'whatsapp' => ['whatsapp.com', 'wa.me'],
         'x-twitter' => ['x.com', 'twitter.com'],
+        'snapchat' => ['snapchat.com'],
     ];
 
     private const PROFILE_URLS = [
@@ -23,6 +24,7 @@ class SmmTargetLink
         'tiktok' => 'https://www.tiktok.com/@%s',
         'telegram' => 'https://t.me/%s',
         'x-twitter' => 'https://x.com/%s',
+        'snapchat' => 'https://www.snapchat.com/add/%s',
     ];
 
     private const PROFILE_GROUPS = [
@@ -32,6 +34,7 @@ class SmmTargetLink
         'tiktok' => ['followers'],
         'telegram' => ['channel_members', 'group_members'],
         'x-twitter' => ['followers'],
+        'snapchat' => ['followers'],
     ];
 
     private const POST_PATTERNS = [
@@ -41,6 +44,7 @@ class SmmTargetLink
         'telegram' => '#^/(c/)?[^/]+/\d+#i',
         'x-twitter' => '#^/[^/]+/status(es)?/\d+#i',
         'whatsapp' => '#^/channel/[^/]+#i',
+        'snapchat' => '#^/(spotlight|p|t|discover)/[^/]+#i',
     ];
 
     public static function rules(Product $product): array
@@ -136,6 +140,23 @@ class SmmTargetLink
         return [$url, null];
     }
 
+    /** Plain-language requirements shown to the customer before ordering. */
+    public static function requirements(Product $product): array
+    {
+        $rules = self::rules($product);
+
+        $items = match ($rules['kind']) {
+            'profile' => ['Your account, page or channel must be public.', 'Do not change your username until the order is completed.'],
+            'post' => ['The post, video or reel must be public.', 'Do not delete or archive it until the order is completed.'],
+            'channel' => ['The channel must be public. Use the channel link (whatsapp.com/channel/…).'],
+            'group' => ['Use a valid group invite link (chat.whatsapp.com/…) that has not expired.'],
+            default => ['The link must be public and correct.'],
+        };
+        $items[] = 'Do not place a second order for the same link until this one is completed.';
+
+        return $items;
+    }
+
     private static function kind(?string $brand, ?string $group): string
     {
         if (! $brand || ! $group) {
@@ -160,6 +181,8 @@ class SmmTargetLink
             $kind === 'profile' && $brand === 'x-twitter' => '@username or https://x.com/username',
             $kind === 'profile' && $brand === 'instagram' => '@username or https://www.instagram.com/username',
             $kind === 'profile' && $brand === 'facebook' => 'https://www.facebook.com/yourpage',
+            $kind === 'profile' && $brand === 'snapchat' => '@username or https://www.snapchat.com/add/username',
+            $kind === 'post' && $brand === 'snapchat' => 'https://www.snapchat.com/spotlight/...',
             $kind === 'post' && $brand === 'tiktok' => 'https://www.tiktok.com/@user/video/...',
             $kind === 'post' && $brand === 'instagram' => 'https://www.instagram.com/p/...',
             $kind === 'post' && $brand === 'youtube' => 'https://www.youtube.com/watch?v=...',

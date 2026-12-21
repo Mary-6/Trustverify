@@ -12,13 +12,15 @@
     <form method="POST" action="{{ route('admin.settings.update') }}" class="space-y-6">
         @csrf @method('PATCH')
         <div class="rounded-2xl border border-slate-200 bg-white p-6">
-            <h2 class="font-extrabold text-brand-navy">General</h2>
+            <h2 class="font-extrabold text-brand-navy">Business information</h2>
             <div class="mt-4 grid gap-4 sm:grid-cols-3">
                 <div><label class="text-sm font-bold text-brand-text">Site name</label><input name="site_name" value="{{ old('site_name', $settings['general']['site_name']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
                 <div><label class="text-sm font-bold text-brand-text">Support email</label><input name="support_email" type="email" value="{{ old('support_email', $settings['general']['support_email']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
                 <div><label class="text-sm font-bold text-brand-text">Primary currency</label><input name="primary_currency" value="{{ old('primary_currency', $settings['general']['primary_currency']) }}" maxlength="3" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3"></div>
                 <div><label class="text-sm font-bold text-brand-text">Contact phone</label><input name="contact_phone" value="{{ old('contact_phone', $settings['general']['contact_phone']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" placeholder="Official business phone"></div>
-                <div class="sm:col-span-2"><label class="text-sm font-bold text-brand-text">Business address</label><textarea name="contact_address" rows="3" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3">{{ old('contact_address', $settings['general']['contact_address']) }}</textarea></div>
+                <div><label class="text-sm font-bold text-brand-text">WhatsApp number</label><input name="contact_whatsapp" value="{{ old('contact_whatsapp', $settings['general']['contact_whatsapp']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" placeholder="+237 6XX XXX XXX"></div>
+                <div class="sm:col-span-2"><label class="text-sm font-bold text-brand-text">Operating hours</label><input name="business_hours" value="{{ old('business_hours', $settings['general']['business_hours']) }}" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" placeholder="e.g. Mon–Sat, 8:00–20:00 (WAT)"></div>
+                <div class="sm:col-span-3"><label class="text-sm font-bold text-brand-text">Business address</label><textarea name="contact_address" rows="3" class="mt-2 w-full rounded-xl border-slate-300 px-4 py-3" placeholder="Leave empty if you operate online only">{{ old('contact_address', $settings['general']['contact_address']) }}</textarea><p class="mt-1 text-xs text-brand-muted">Shown in the footer and on the Contact page. When empty, the site shows: “{{ \App\Support\BusinessInfo::ONLINE_ADDRESS }}”</p></div>
             </div>
         </div>
 

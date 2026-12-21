@@ -44,6 +44,7 @@ class DashboardController extends Controller
                 'open_tickets' => SupportTicket::whereIn('status', ['open', 'pending'])->count(),
                 'new_messages' => ContactMessage::where('status', 'new')->count(),
             ],
+            'social' => $this->socialStats(),
             'userStats' => \App\Support\UserStats::overview(),
             'providers' => $suppliers->providers(),
             'recentOrders' => Order::with('user')->latest('id')->limit(8)->get(),
@@ -51,6 +52,20 @@ class DashboardController extends Controller
             'recentCustomers' => User::where('role', User::ROLE_CUSTOMER)->with('wallet')->latest('id')->limit(6)->get(),
             'performance' => AdminMetrics::productPerformance(Order::where('currency', $currency), 6),
         ]);
+    }
+
+    private function socialStats(): array
+    {
+        $smm = fn () => Order::where('type', 'smm_service');
+
+        return [
+            'orders' => $smm()->count(),
+            'completed' => $smm()->where('status', Order::STATUS_COMPLETED)->count(),
+            'processing' => $smm()->whereIn('status', Order::OPEN_STATUSES)->count(),
+            'partial' => $smm()->where('status', Order::STATUS_PARTIAL)->count(),
+            'failed' => $smm()->whereIn('status', [Order::STATUS_FAILED, Order::STATUS_CANCELLED, Order::STATUS_REFUNDED])->count(),
+            'refunded' => (float) WalletTransaction::where('type', WalletTransaction::TYPE_REFUND)->sum('amount'),
+        ];
     }
 
     public function toggleProvider(Request $request, string $provider, SettingsService $settings)

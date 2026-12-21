@@ -144,6 +144,27 @@ class Product extends Model
         ])) ?: null;
     }
 
+    /** Refill / guarantee wording read from the supplier service name, e.g. "[Refill: 30D]" or "No Refill". */
+    public function refillInfo(): ?string
+    {
+        $name = (string) $this->name;
+
+        if (preg_match('/\b(no|without)[\s-]*refill\b|\brefill\s*:\s*no\b/i', $name)) {
+            return 'No refill guarantee';
+        }
+        if (preg_match('/refill\s*:?\s*lifetime|lifetime\s*(refill|guarantee)/i', $name)) {
+            return 'Lifetime refill guarantee';
+        }
+        if (preg_match('/(?:refill|guarantee)\s*:?\s*(\d{1,4})\s*(d|days?|day)\b/i', $name, $m) || preg_match('/(\d{1,4})\s*(d|days?)\s*(?:refill|guarantee)/i', $name, $m)) {
+            return (int) $m[1].'-day refill guarantee';
+        }
+        if (preg_match('/(?:refill|guarantee)\s*:?\s*(\d{1,3})\s*(m|months?)\b/i', $name, $m)) {
+            return (int) $m[1].'-month refill guarantee';
+        }
+
+        return null;
+    }
+
     public function pricingUnit(): string
     {
         return (string) (($this->meta['pricing_unit'] ?? null) ?: 'per_unit');

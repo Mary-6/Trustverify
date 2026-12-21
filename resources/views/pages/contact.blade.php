@@ -13,20 +13,32 @@
 </section>
 
 <section class="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
-    <div class="grid gap-5 md:grid-cols-3">
-        <a href="mailto:{{ $contact['email'] }}" class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-2xl">
-            <h2 class="text-lg font-extrabold text-brand-navy">Email</h2>
-            <p class="mt-3 break-all text-sm leading-6 text-brand-muted">{{ $contact['email'] }}</p>
-            <p class="mt-4 text-sm font-extrabold text-brand-teal">Email support →</p>
-        </a>
-        <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 class="text-lg font-extrabold text-brand-navy">Phone</h2>
-            <p class="mt-3 text-sm leading-6 text-brand-muted">{{ $contact['phone'] ?: 'Not publicly listed — email us for business contact details.' }}</p>
-        </div>
-        <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 class="text-lg font-extrabold text-brand-navy">Address</h2>
-            <p class="mt-3 text-sm leading-6 text-brand-muted">{{ $contact['address'] ?: 'Not publicly listed — email us for business contact details.' }}</p>
-        </div>
+    @php($whatsappUrl = \App\Support\BusinessInfo::whatsappUrl($contact['whatsapp']))
+    <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <h2 class="text-2xl font-extrabold text-brand-navy">Business information</h2>
+        <p class="mt-2 text-sm leading-6 text-brand-muted">{{ \App\Support\BusinessInfo::DESCRIPTION }}</p>
+        <dl class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div><dt class="text-xs font-bold uppercase tracking-wider text-brand-muted">Business name</dt><dd class="mt-1 font-semibold text-brand-navy">{{ $contact['name'] }}</dd></div>
+            <div><dt class="text-xs font-bold uppercase tracking-wider text-brand-muted">Country</dt><dd class="mt-1 font-semibold text-brand-navy">{{ $contact['country'] }}</dd></div>
+            <div><dt class="text-xs font-bold uppercase tracking-wider text-brand-muted">Business location</dt><dd class="mt-1 whitespace-pre-line font-semibold text-brand-navy">{{ $contact['address_display'] }}</dd></div>
+            <div><dt class="text-xs font-bold uppercase tracking-wider text-brand-muted">Support email</dt><dd class="mt-1 break-all font-semibold"><a href="mailto:{{ $contact['email'] }}" class="text-brand-teal hover:text-brand-gold">{{ $contact['email'] }}</a></dd></div>
+            <div><dt class="text-xs font-bold uppercase tracking-wider text-brand-muted">Official website</dt><dd class="mt-1 font-semibold"><a href="{{ $contact['website'] }}" class="text-brand-teal hover:text-brand-gold">{{ $contact['website_label'] }}</a></dd></div>
+            @if($contact['phone'])
+                <div><dt class="text-xs font-bold uppercase tracking-wider text-brand-muted">Support phone</dt><dd class="mt-1 font-semibold"><a href="tel:{{ preg_replace('/[^0-9+]/', '', $contact['phone']) }}" class="text-brand-teal hover:text-brand-gold">{{ $contact['phone'] }}</a></dd></div>
+            @endif
+            @if($whatsappUrl)
+                <div><dt class="text-xs font-bold uppercase tracking-wider text-brand-muted">WhatsApp</dt><dd class="mt-1 font-semibold"><a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="text-brand-teal hover:text-brand-gold">{{ $contact['whatsapp'] }}</a></dd></div>
+            @endif
+            <div><dt class="text-xs font-bold uppercase tracking-wider text-brand-muted">Operating hours</dt><dd class="mt-1 font-semibold text-brand-navy">{{ $contact['hours'] ?: 'Orders and deposits work 24/7. Support replies by email and live chat.' }}</dd></div>
+        </dl>
+    </div>
+
+    <div class="mt-6 rounded-3xl border border-brand-teal/40 bg-brand-teal-soft p-6 shadow-sm">
+        <h2 class="text-lg font-extrabold text-brand-navy">Customer support</h2>
+        <p class="mt-2 text-sm leading-6 text-brand-muted">For inquiries, technical assistance or help with our services, please contact our support team{{ $whatsappUrl ? ' on WhatsApp at '.$contact['whatsapp'].',' : '' }} through live chat, by email at {{ $contact['email'] }} or with the form below.</p>
+        @if($whatsappUrl)
+            <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#128C4A] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0E7A3F]"><img src="https://cdn.simpleicons.org/whatsapp/ffffff" alt="" class="h-4 w-4">Chat on WhatsApp</a>
+        @endif
     </div>
 
     <div class="mt-8 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">

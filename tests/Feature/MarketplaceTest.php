@@ -118,12 +118,12 @@ class MarketplaceTest extends TestCase
 
         $this->get('/services?service=seo_service')
             ->assertOk()
-            ->assertSee('SMM Services')
+            ->assertSee('Social Media Services')
             ->assertDontSee('SEO Services');
 
         $this->get('/services?service=virtual_number')
             ->assertOk()
-            ->assertSee('SMM Services')
+            ->assertSee('Social Media Services')
             ->assertSee('Choose a platform')
             ->assertDontSee('This service is not available yet')
             ->assertDontSee('Coming soon');
@@ -135,7 +135,7 @@ class MarketplaceTest extends TestCase
 
         $this->get('/services')
             ->assertOk()
-            ->assertSee('SMM Services')
+            ->assertSee('Social Media Services')
             ->assertDontSee('value="virtual_number"', false)
             ->assertDontSee('SEO Services')
             ->assertDontSee('Social Media Accounts')
