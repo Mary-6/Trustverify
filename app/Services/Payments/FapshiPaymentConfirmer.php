@@ -17,6 +17,10 @@ class FapshiPaymentConfirmer
     public const PENDING = 'pending';
     public const MISMATCH = 'mismatch';
     public const UNAVAILABLE = 'unavailable';
+    public const EXPIRED = 'expired';
+
+    /** Unpaid Fapshi links older than this are closed so a late payment can never arrive unnoticed. */
+    public const EXPIRE_AFTER_HOURS = 24;
 
     public function __construct(
         private FapshiGateway $fapshi,
@@ -24,7 +28,7 @@ class FapshiPaymentConfirmer
         private ReferralService $referrals,
     ) {}
 
-    public function confirm(Payment $payment, ?array $verified = null, ?int $actorId = null): string
+    public function confirm(Payment $payment, ?array $verified = null, ?int $actorId = null, bool $allowExpire = true): string
     {
         if ($payment->gateway !== 'fapshi' || ! $payment->reference) {
             return self::UNAVAILABLE;
@@ -48,13 +52,30 @@ class FapshiPaymentConfirmer
 
         $status = strtoupper((string) ($verified['status'] ?? ''));
 
-        if (in_array($status, ['FAILED', 'EXPIRED'], true)) {
-            $payment->forceFill(['status' => Payment::STATUS_FAILED])->save();
+        if ($status === 'EXPIRED') {
+            $this->close($payment, Payment::STATUS_EXPIRED, $verified);
+
+            return self::EXPIRED;
+        }
+
+        if ($status === 'FAILED') {
+            $this->close($payment, Payment::STATUS_FAILED, $verified);
 
             return self::FAILED;
         }
 
         if ($status !== 'SUCCESSFUL') {
+            if ($allowExpire && $payment->created_at?->lt(now()->subHours(self::EXPIRE_AFTER_HOURS))) {
+                try {
+                    $this->fapshi->expirePay($payment->reference);
+                    $recheck = $this->fapshi->paymentStatus($payment->reference);
+                } catch (Throwable) {
+                    return self::PENDING;
+                }
+
+                return $this->confirm($payment, $recheck, $actorId, false);
+            }
+
             return self::PENDING;
         }
 
@@ -92,6 +113,16 @@ class FapshiPaymentConfirmer
 
             return self::CREDITED;
         });
+    }
+
+    private function close(Payment $payment, string $status, array $verified): void
+    {
+        Payment::whereKey($payment->id)->where('status', Payment::STATUS_PENDING)->update([
+            'status' => $status,
+            'payload' => json_encode(array_merge($payment->payload ?? [], ['verified_transaction' => $verified])),
+            'updated_at' => now(),
+        ]);
+        $payment->refresh();
     }
 
     public function syncPending(?User $user = null, int $days = 7, int $limit = 50): array

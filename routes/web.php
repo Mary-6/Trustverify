@@ -133,8 +133,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('/countries/{country}', [AdminCountryController::class, 'update'])->name('countries.update');
     Route::delete('/countries/{country}', [AdminCountryController::class, 'destroy'])->name('countries.destroy');
     Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index');
-    Route::post('/payments/{payment}/verify', [AdminPaymentController::class, 'verify'])->name('payments.verify');
-    Route::post('/payments/{payment}/reject', [AdminPaymentController::class, 'reject'])->name('payments.reject');
     Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
     Route::get('/customers/stats', [CustomerController::class, 'stats'])->name('customers.stats');
     Route::get('/customers/{user}', [CustomerController::class, 'show'])->whereNumber('user')->name('customers.show');

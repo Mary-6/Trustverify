@@ -11,6 +11,33 @@ class Payment extends Model
     public const STATUS_SUCCESS = 'success';
     public const STATUS_FAILED = 'failed';
     public const STATUS_CANCELLED = 'cancelled';
+    public const STATUS_EXPIRED = 'expired';
+
+    public const LABELS = [
+        self::STATUS_PENDING => 'Pending',
+        self::STATUS_SUCCESS => 'Successful',
+        self::STATUS_FAILED => 'Failed',
+        self::STATUS_EXPIRED => 'Expired',
+        self::STATUS_CANCELLED => 'Cancelled',
+    ];
+
+    public const STYLES = [
+        self::STATUS_PENDING => 'bg-amber-100 text-amber-800',
+        self::STATUS_SUCCESS => 'bg-emerald-100 text-emerald-800',
+        self::STATUS_FAILED => 'bg-red-100 text-red-700',
+        self::STATUS_EXPIRED => 'bg-slate-200 text-slate-700',
+        self::STATUS_CANCELLED => 'bg-slate-200 text-slate-700',
+    ];
+
+    public static function statusLabel(?string $status): string
+    {
+        return self::LABELS[$status] ?? ucfirst((string) $status);
+    }
+
+    public static function statusStyle(?string $status): string
+    {
+        return self::STYLES[$status] ?? 'bg-slate-100 text-slate-700';
+    }
 
     protected $fillable = [
         'user_id',

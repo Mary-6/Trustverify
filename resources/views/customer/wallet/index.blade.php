@@ -10,10 +10,39 @@
         <p class="mt-2 text-slate-300">Available balance for social media services and verification products.</p>
     </div>
 
+    @php($awaiting = $payments->filter(fn ($p) => $p->status === \App\Models\Payment::STATUS_PENDING && $p->created_at?->gt(now()->subDay()))->count())
+    @if($awaiting > 0)
+        <div class="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-200" data-payment-waiting data-balance-url="{{ route('dashboard.wallet.balance') }}">
+            <span class="mt-1 h-3 w-3 shrink-0 animate-pulse rounded-full bg-amber-500"></span>
+            <div>
+                <p class="font-extrabold">Waiting for payment confirmation</p>
+                <p class="mt-1">We are checking your deposit with Fapshi. This page updates automatically and your wallet is credited as soon as the payment is confirmed. Approve the payment prompt on your phone if you have not done so yet.</p>
+            </div>
+        </div>
+        <script>
+            (() => {
+                const box = document.querySelector('[data-payment-waiting]');
+                let tries = 0;
+                const poll = async () => {
+                    tries++;
+                    try {
+                        const res = await fetch(box.dataset.balanceUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (data.credited > 0 || data.pending === 0) { window.location.reload(); return; }
+                        }
+                    } catch (e) {}
+                    if (tries < 90) setTimeout(poll, 10000);
+                };
+                setTimeout(poll, 5000);
+            })();
+        </script>
+    @endif
+
     <div class="grid gap-6 lg:grid-cols-[420px_1fr]">
         <div id="add-funds" class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 class="text-xl font-extrabold text-brand-navy">Deposit</h2>
-            <p class="mt-2 text-sm text-brand-muted">Submit a deposit request. MTN MoMo deposits are credited automatically after payment confirmation.</p>
+            <p class="mt-2 text-sm text-brand-muted">Submit a deposit request. Mobile Money deposits are credited automatically as soon as Fapshi confirms the payment.</p>
             @if(! empty($returnTo))
                 <div class="mt-4 rounded-xl border border-brand-teal/30 bg-brand-teal-soft p-3 text-sm">
                     <p class="font-extrabold text-brand-navy">Deposit to continue your order.</p>
@@ -137,7 +166,7 @@
                                         <td class="py-3">{{ number_format((float) $payment->fee, 0) }}</td>
                                         <td class="py-3 font-semibold">{{ number_format($payment->totalPaid(), 0) }} {{ $payment->currency }}</td>
                                         <td class="py-3">{{ $payment->method ? (\App\Support\DepositFees::METHODS[$payment->method] ?? str_replace('_', ' ', $payment->method)) : str_replace('_', ' ', $payment->gateway) }}</td>
-                                        <td class="py-3"><span class="rounded-full bg-brand-teal-soft px-2 py-1 text-xs font-bold text-brand-navy">{{ $payment->status }}</span></td>
+                                        <td class="py-3"><span class="rounded-full px-2 py-1 text-xs font-bold {{ \App\Models\Payment::statusStyle($payment->status) }}">{{ \App\Models\Payment::statusLabel($payment->status) }}</span></td>
                                     </tr>
                                 @endforeach
                             </tbody>

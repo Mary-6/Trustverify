@@ -150,7 +150,7 @@
                         <div class="flex items-center justify-between gap-4 border-t border-slate-200 pt-3"><dt class="font-extrabold text-brand-navy">Estimated total</dt><dd id="order-total-review" class="text-lg font-extrabold text-brand-navy">—</dd></div>
                     </dl>
                     @if($deliveryEstimate)
-                        <p class="mt-3 text-xs text-brand-muted">Delivery times come from the supplier and are estimates, not guarantees. Tracking starts when the supplier accepts your order.</p>
+                        <p class="mt-3 text-xs text-brand-muted">Delivery times are estimates, not guarantees. You can follow your order step by step in My Orders.</p>
                     @endif
                 </div>
                 <div class="flex gap-3">

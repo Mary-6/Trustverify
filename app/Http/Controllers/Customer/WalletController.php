@@ -42,8 +42,13 @@ class WalletController extends Controller
 
     public function balance(Request $request, WalletService $wallets, FapshiPaymentConfirmer $confirmer)
     {
-        if (Cache::add('fapshi-sync-user-'.$request->user()->id, true, now()->addSeconds(20))) {
-            $confirmer->syncPending($request->user(), 7, 5);
+        $credited = 0;
+        if (Cache::add('fapshi-sync-user-'.$request->user()->id, true, now()->addSeconds(8))) {
+            $credited = (int) ($confirmer->syncPending($request->user(), 7, 5)[FapshiPaymentConfirmer::CREDITED] ?? 0);
+        }
+
+        if ($credited > 0) {
+            $request->session()->flash('status', 'Payment confirmed by Fapshi. Your deposit has been added to your wallet.');
         }
 
         $wallet = $wallets->walletFor($request->user())->refresh();
@@ -54,6 +59,9 @@ class WalletController extends Controller
             'balance' => $wallet->balance,
             'currency' => $currency,
             'formatted' => $amount.' '.$currency,
+            'credited' => $credited,
+            'pending' => $request->user()->payments()->where('status', \App\Models\Payment::STATUS_PENDING)
+                ->where('created_at', '>=', now()->subDay())->count(),
         ])->header('Cache-Control', 'no-store');
     }
 

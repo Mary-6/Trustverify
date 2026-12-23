@@ -62,6 +62,19 @@ class FapshiGateway
         return $response->json();
     }
 
+    public function expirePay(string $transId): array
+    {
+        $response = Http::withHeaders($this->headers())
+            ->timeout((int) config('fapshi.timeout', 20))
+            ->post($this->url('/expire-pay'), ['transId' => $transId]);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Fapshi expire-pay failed: '.($response->json('message') ?? $response->body()));
+        }
+
+        return $response->json() ?? [];
+    }
+
     public function payoutConfigured(): bool
     {
         return (bool) config('fapshi.enabled')

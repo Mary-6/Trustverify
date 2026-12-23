@@ -63,14 +63,31 @@
                         <div><p class="text-xs font-bold uppercase text-brand-muted">Quantity</p><p class="font-extrabold text-brand-navy">{{ number_format((float) $order->quantity) }}</p></div>
                         <div><p class="text-xs font-bold uppercase text-brand-muted">Total</p><p class="font-extrabold text-brand-navy">{{ number_format((float) $order->total_price, 0) }} {{ $order->currency }}</p></div>
                     </div>
+                    @php($listRemains = $order->delivery_data['remains'] ?? null)
+                    @if($order->type === 'smm_service' && is_numeric($listRemains) && (float) $order->quantity > 0)
+                        @php($listDone = max(0, (float) $order->quantity - (float) $listRemains))
+                        @php($listPct = min(100, (int) round($listDone / (float) $order->quantity * 100)))
+                        <div class="mt-4" data-list-progress>
+                            <div class="flex items-center justify-between text-xs font-bold text-brand-muted"><span>{{ number_format($listDone) }} of {{ number_format((float) $order->quantity) }} delivered</span><span>{{ $listPct }}%</span></div>
+                            <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"><div class="h-full rounded-full bg-brand-teal" style="width: {{ $listPct }}%"></div></div>
+                        </div>
+                    @endif
                     <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-brand-muted">
-                        <span>{{ $order->created_at->format('M j, Y H:i') }}</span>
+                        <span>{{ $order->created_at->format('M j, Y H:i') }}@if($order->type === 'smm_service' && $order->last_synced_at && ! $order->isTerminal()) · updated {{ $order->last_synced_at->diffForHumans() }}@endif</span>
                         <span class="font-extrabold text-brand-teal">View details →</span>
                     </div>
                 </a>
             @endforeach
         </div>
         <div>{{ $orders->links() }}</div>
+        @if($orders->contains(fn ($o) => $o->type === 'smm_service' && ! $o->isTerminal()))
+            <script>
+                (() => {
+                    const tick = () => document.hidden ? setTimeout(tick, 15000) : window.location.reload();
+                    setTimeout(tick, 60000);
+                })();
+            </script>
+        @endif
     @endif
 </div>
 @endsection

@@ -112,8 +112,8 @@ class OrderOperationsService
         };
 
         $pendingDetail = match (true) {
-            $rank > 1 => 'The supplier accepted your order.',
-            $order->expected_start_by !== null => 'Waiting for the supplier to start. Expected to start by '.$order->expected_start_by->format('M j, H:i').' (estimate).',
+            $rank > 1 => 'Your order was accepted and queued for delivery.',
+            $order->expected_start_by !== null => 'Waiting to start. Expected to start by '.$order->expected_start_by->format('M j, H:i').' (estimate).',
             default => 'Your order is in the queue.',
         };
 
@@ -123,7 +123,7 @@ class OrderOperationsService
             ['key' => 'pending', 'label' => 'Pending', 'at' => $order->submitted_at,
                 'detail' => $pendingDetail],
             ['key' => 'processing', 'label' => 'Processing', 'at' => $order->processing_started_at,
-                'detail' => $rank > 2 ? 'The supplier started working on your order.' : 'The supplier is preparing your order.'],
+                'detail' => $rank > 2 ? 'Work on your order has started.' : 'Your order is being prepared.'],
             ['key' => 'in_progress', 'label' => 'In progress', 'at' => $order->in_progress_at,
                 'detail' => isset($progress['delivered'])
                     ? number_format((float) $progress['delivered']).' of '.$quantity.' delivered.'
@@ -131,10 +131,10 @@ class OrderOperationsService
             ['key' => 'completed', 'label' => $partial ? 'Partially completed' : 'Completed', 'at' => $order->completed_at,
                 'detail' => match (true) {
                     $partialRefund !== null => number_format($partialRefund, 0).' '.$order->currency.' refunded to your wallet for the part not delivered.',
-                    $partial => 'The supplier delivered part of this order.',
+                    $partial => 'Part of this order was delivered.',
                     $completed => $quantity.' delivered.',
-                    $order->expected_complete_by !== null => 'Estimated by '.$order->expected_complete_by->format('M j, H:i').' (supplier estimate, not guaranteed).',
-                    default => 'Marked complete once the supplier confirms delivery.',
+                    $order->expected_complete_by !== null => 'Estimated by '.$order->expected_complete_by->format('M j, H:i').' (estimate, not guaranteed).',
+                    default => 'Marked complete once delivery is confirmed.',
                 }],
         ];
 

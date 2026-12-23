@@ -12,7 +12,7 @@ class OrderStatus
         Order::STATUS_PROCESSING => 'Processing',
         Order::STATUS_IN_PROGRESS => 'In progress',
         Order::STATUS_COMPLETED => 'Completed',
-        Order::STATUS_PARTIAL => 'Partial',
+        Order::STATUS_PARTIAL => 'Partially completed',
         Order::STATUS_CANCELLED => 'Cancelled',
         Order::STATUS_FAILED => 'Failed',
         Order::STATUS_REFUNDED => 'Refunded',

@@ -12,16 +12,22 @@ class OrderActionsController extends Controller
     public function status(Request $request, Order $order, OrderOperationsService $operations)
     {
         $this->authorizeOrder($request, $order);
-        $operations->refresh($order);
-        $order->refresh();
+        if (! $order->last_synced_at || $order->last_synced_at->lt(now()->subSeconds(45))) {
+            $operations->refresh($order);
+        }
+        $order->refresh()->load('product', 'histories');
+        $progress = $operations->progress($order);
+        $tracker = $operations->tracker($order);
 
         return response()->json([
             'order_number' => $order->order_number,
             'status' => $order->status,
             'status_label' => \App\Support\OrderStatus::label($order->status),
-            'supplier_status' => $order->supplier_status,
-            'last_synced_at' => $order->last_synced_at?->toIso8601String(),
-            'progress' => $operations->progress($order),
+            'last_updated_at' => ($order->last_synced_at ?? $order->updated_at)?->toIso8601String(),
+            'progress' => collect($progress ?? [])->only(['start_count', 'remains', 'delivered', 'percent'])->all(),
+            'html' => $order->type === 'smm_service'
+                ? view('customer.orders.partials.live-tracking', ['order' => $order, 'progress' => $progress, 'tracker' => $tracker])->render()
+                : null,
             'can_request_refill' => $operations->canRequestRefill($order),
             'can_request_cancel' => $operations->canRequestCancel($order),
             'terminal' => $order->isTerminal(),

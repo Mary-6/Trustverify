@@ -12,7 +12,8 @@
         ['completed', 'Completed', $stats['completed'], 'text-emerald-700'],
         ['partial', 'Partial', $stats['partial'], 'text-teal-700'],
         ['failed', 'Failed', $stats['failed'], 'text-red-600'],
-        ['cancelled', 'Cancelled / refunded', $stats['cancelled'], 'text-slate-600'],
+        ['cancelled', 'Cancelled', $stats['cancelled'], 'text-slate-600'],
+        ['refunded', 'Refunded', $stats['refunded_orders'], 'text-purple-700'],
         ['delayed', 'Past estimate', $stats['delayed'], 'text-amber-700'],
         ['errors', 'Sync errors', $stats['errors'], 'text-red-600'],
         ['retry', 'Needs resubmission', $stats['retry'], 'text-red-600'],
@@ -34,6 +35,7 @@
         @else
             Automatic status sync has not run yet.
         @endif
+        <span class="block font-normal">Last successful supplier status update: {{ $lastSuccess ? $lastSuccess->diffForHumans().' ('.$lastSuccess->format('M j, H:i:s').')' : 'none yet' }}.</span>
         @if($schedulerStale)
             Statuses only update automatically when the server cron runs <code class="font-mono">php artisan schedule:run</code> every minute.
         @endif

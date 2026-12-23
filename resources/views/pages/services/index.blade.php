@@ -188,7 +188,7 @@
                     empty.classList.toggle('hidden', currentProducts.length > 0);
 
                     grid.innerHTML = currentProducts.map((product, index) => {
-                        const delivery = product.delivery ? `<div class="col-span-2"><span class="block text-brand-muted">Estimated delivery (supplier estimate)</span><span class="font-semibold text-brand-text">${esc(product.delivery)}</span></div>` : '';
+                        const delivery = product.delivery ? `<div class="col-span-2"><span class="block text-brand-muted">Estimated delivery</span><span class="font-semibold text-brand-text">${esc(product.delivery)}</span></div>` : '';
                         const refill = product.refill ? `<div class="col-span-2"><span class="block text-brand-muted">Refill / guarantee</span><span class="font-semibold text-brand-text">${esc(product.refill)}</span></div>` : '';
                         return `<button type="button" data-smm-product-index="${index}" class="w-full rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
                             <div class="flex items-start justify-between gap-3">
@@ -221,7 +221,7 @@
                     const delivery = product.delivery ? `<div class="col-span-2"><dt class="text-xs font-bold uppercase text-brand-muted">Estimated delivery</dt><dd class="mt-1 text-sm font-semibold text-brand-text">${esc(product.delivery)}</dd></div>` : '';
                     const refill = `<div class="col-span-2"><dt class="text-xs font-bold uppercase text-brand-muted">Refill / guarantee</dt><dd class="mt-1 text-sm font-semibold text-brand-text">${esc(product.refill || 'Not stated by the supplier')}</dd></div>`;
                     const requirements = (product.requirements || []).length ? `<div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-400/30 dark:bg-amber-500/10"><p class="text-xs font-bold uppercase text-amber-800 dark:text-amber-300">Important before you order</p><ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-brand-text">${product.requirements.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></div>` : '';
-                    const note = product.delivery ? '<p class="mt-3 text-xs text-brand-muted">Delivery times are estimates from our supplier and may vary.</p>' : '';
+                    const note = product.delivery ? '<p class="mt-3 text-xs text-brand-muted">Delivery times are estimates and may vary.</p>' : '';
                     return `<dl class="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
                         <div><dt class="text-xs font-bold uppercase text-brand-muted">Price</dt><dd class="mt-1 font-extrabold text-brand-navy">${esc(priceText(product))}</dd></div>
                         <div><dt class="text-xs font-bold uppercase text-brand-muted">Min order</dt><dd class="mt-1 font-semibold text-brand-text">${Number(product.min_order || 1).toLocaleString('en-US')}</dd></div>

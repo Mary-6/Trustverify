@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
 
 class SmmOrderController extends Controller
 {
-    public const VIEWS = ['pending', 'processing', 'in_progress', 'completed', 'partial', 'failed', 'cancelled', 'delayed', 'errors', 'retry'];
+    public const VIEWS = ['pending', 'processing', 'in_progress', 'completed', 'partial', 'failed', 'cancelled', 'refunded', 'delayed', 'errors', 'retry'];
 
     public function index(Request $request)
     {
@@ -30,7 +30,8 @@ class SmmOrderController extends Controller
             'completed' => $base()->where('status', Order::STATUS_COMPLETED)->count(),
             'partial' => $base()->where('status', Order::STATUS_PARTIAL)->count(),
             'failed' => $base()->where('status', Order::STATUS_FAILED)->count(),
-            'cancelled' => $base()->whereIn('status', [Order::STATUS_CANCELLED, Order::STATUS_REFUNDED])->count(),
+            'cancelled' => $base()->where('status', Order::STATUS_CANCELLED)->count(),
+            'refunded_orders' => $base()->where('status', Order::STATUS_REFUNDED)->count(),
             'delayed' => $base()->delayed()->count(),
             'errors' => $base()->whereIn('status', Order::OPEN_STATUSES)->whereNotNull('sync_error')->count(),
             'retry' => $base()->retryableSubmission()->count(),
@@ -42,7 +43,8 @@ class SmmOrderController extends Controller
         $orders = $base()->with(['user', 'product'])
             ->when($view === 'pending', fn ($q) => $q->whereIn('status', [Order::STATUS_PENDING, Order::STATUS_SUBMITTED]))
             ->when(in_array($view, ['processing', 'in_progress', 'completed', 'partial', 'failed'], true), fn ($q) => $q->where('status', $view))
-            ->when($view === 'cancelled', fn ($q) => $q->whereIn('status', [Order::STATUS_CANCELLED, Order::STATUS_REFUNDED]))
+            ->when($view === 'cancelled', fn ($q) => $q->where('status', Order::STATUS_CANCELLED))
+            ->when($view === 'refunded', fn ($q) => $q->where('status', Order::STATUS_REFUNDED))
             ->when($view === 'delayed', fn ($q) => $q->delayed())
             ->when($view === 'errors', fn ($q) => $q->whereIn('status', Order::OPEN_STATUSES)->whereNotNull('sync_error'))
             ->when($view === 'retry', fn ($q) => $q->retryableSubmission())
@@ -63,6 +65,7 @@ class SmmOrderController extends Controller
             'view' => $view,
             'search' => $search,
             'lastRun' => $lastRun ? Carbon::parse($lastRun) : null,
+            'lastSuccess' => ($success = $base()->whereNotNull('supplier_reference')->whereNull('sync_error')->max('last_synced_at')) ? Carbon::parse($success) : null,
         ]);
     }
 
