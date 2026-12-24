@@ -26,6 +26,7 @@ class FapshiPaymentConfirmer
         private FapshiGateway $fapshi,
         private WalletService $wallets,
         private ReferralService $referrals,
+        private DepositAlert $depositAlert,
     ) {}
 
     public function confirm(Payment $payment, ?array $verified = null, ?int $actorId = null, bool $allowExpire = true): string
@@ -87,7 +88,7 @@ class FapshiPaymentConfirmer
             return self::MISMATCH;
         }
 
-        return DB::transaction(function () use ($payment, $verified, $actorId) {
+        $result = DB::transaction(function () use ($payment, $verified, $actorId) {
             $locked = Payment::whereKey($payment->id)->lockForUpdate()->first();
 
             if (! $locked || $locked->status !== Payment::STATUS_PENDING) {
@@ -113,6 +114,12 @@ class FapshiPaymentConfirmer
 
             return self::CREDITED;
         });
+
+        if ($result === self::CREDITED) {
+            $this->depositAlert->send($payment->fresh());
+        }
+
+        return $result;
     }
 
     private function close(Payment $payment, string $status, array $verified): void

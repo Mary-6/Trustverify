@@ -7,7 +7,10 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Notifications\DepositReceivedNotification;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class FapshiPaymentTest extends TestCase
@@ -126,6 +129,40 @@ class FapshiPaymentTest extends TestCase
 
         $this->assertSame('1000.00', (string) $wallet->fresh()->balance);
         $this->assertSame(1, WalletTransaction::where('wallet_id', $wallet->id)->where('type', 'deposit')->count());
+    }
+
+    public function test_admin_is_emailed_once_for_every_confirmed_deposit(): void
+    {
+        $this->configureFapshi();
+        Notification::fake();
+        User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'email' => 'owner@example.com']);
+        $user = User::factory()->create();
+        $payment = $this->pendingPayment($user, 'TRXMAIL');
+
+        Http::fake([
+            'https://fapshi.test/payment-status/TRXMAIL' => Http::response(['transId' => 'TRXMAIL', 'status' => 'SUCCESSFUL', 'amount' => 1500, 'externalId' => 'FAP-TRXMAIL'], 200),
+        ]);
+        $payload = ['transId' => 'TRXMAIL', 'status' => 'SUCCESSFUL', 'amount' => 1500, 'externalId' => 'FAP-TRXMAIL'];
+
+        $this->postJson('/api/webhooks/fapshi', $payload, ['x-wh-secret' => 'webhook-secret'])->assertOk();
+        $this->postJson('/api/webhooks/fapshi', $payload, ['x-wh-secret' => 'webhook-secret'])->assertOk();
+
+        Notification::assertSentOnDemandTimes(DepositReceivedNotification::class, 1);
+        Notification::assertSentOnDemand(DepositReceivedNotification::class, function ($notification, $channels, AnonymousNotifiable $notifiable) use ($payment) {
+            $mail = $notification->toMail($notifiable);
+
+            return $notifiable->routes['mail'] === ['owner@example.com']
+                && $notification->payment->is($payment)
+                && str_contains($mail->subject, '1,500 XAF');
+        });
+    }
+
+    public function test_deposit_alert_uses_configured_emails(): void
+    {
+        app(\App\Services\SettingsService::class)->set('notifications.deposit_alert_emails', 'a@example.com, b@example.com', 'string', 'notifications');
+        User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'email' => 'owner@example.com']);
+
+        $this->assertSame(['a@example.com', 'b@example.com'], app(\App\Services\Payments\DepositAlert::class)->recipients());
     }
 
     private function pendingPayment(User $user, string $transId): Payment

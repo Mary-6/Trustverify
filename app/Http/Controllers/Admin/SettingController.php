@@ -15,6 +15,7 @@ class SettingController extends Controller
                 'general' => [
                     'site_name' => $settings->get('general.site_name', config('app.name')),
                     'support_email' => $settings->get('general.support_email'),
+                    'deposit_alert_emails' => $settings->get('notifications.deposit_alert_emails'),
                     'contact_phone' => $settings->get('general.contact_phone'),
                     'contact_address' => $settings->get('general.contact_address'),
                     'contact_whatsapp' => $settings->get('general.contact_whatsapp'),
@@ -55,6 +56,13 @@ class SettingController extends Controller
         $data = $request->validate([
             'site_name' => ['nullable', 'string', 'max:120'],
             'support_email' => ['nullable', 'email', 'max:120'],
+            'deposit_alert_emails' => ['nullable', 'string', 'max:500', function ($attribute, $value, $fail) {
+                foreach (preg_split('/[\s,;]+/', (string) $value, -1, PREG_SPLIT_NO_EMPTY) as $email) {
+                    if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        $fail('"'.$email.'" is not a valid email address.');
+                    }
+                }
+            }],
             'contact_phone' => ['nullable', 'string', 'max:80'],
             'contact_address' => ['nullable', 'string', 'max:500'],
             'contact_whatsapp' => ['nullable', 'string', 'max:40', 'regex:/^\+?[0-9 ()-]{6,40}$/'],
@@ -83,6 +91,7 @@ class SettingController extends Controller
 
         $settings->set('general.site_name', $data['site_name'] ?? config('app.name'), 'string', 'general');
         $settings->set('general.support_email', $data['support_email'] ?? null, 'string', 'general');
+        $settings->set('notifications.deposit_alert_emails', $data['deposit_alert_emails'] ?? null, 'string', 'notifications');
         $settings->set('general.contact_phone', $data['contact_phone'] ?? null, 'string', 'general');
         $settings->set('general.contact_address', $data['contact_address'] ?? null, 'string', 'general');
         $settings->set('general.contact_whatsapp', $data['contact_whatsapp'] ?? null, 'string', 'general');
