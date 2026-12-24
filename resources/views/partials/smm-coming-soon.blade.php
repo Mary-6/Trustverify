@@ -21,7 +21,7 @@
                 @php $iconColor = ltrim($brand['color'] ?? '0B1F3A', '#'); @endphp
                 <div class="flex flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-center sm:p-4">
                     <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-sm sm:h-12 sm:w-12">
-                        <img src="https://cdn.simpleicons.org/{{ $brand['logo'] ?? $slug }}/{{ $iconColor === '000000' ? '0B1F3A' : $iconColor }}" alt="{{ $brand['label'] }} logo" class="h-6 w-6" loading="lazy">
+                        <img src="{{ \App\Support\ServiceCatalogue::logoUrl($brand['logo'] ?? $slug, $iconColor === '000000' ? '0B1F3A' : $iconColor) }}" alt="{{ $brand['label'] }} logo" class="h-6 w-6" loading="lazy">
                     </span>
                     <span class="w-full truncate text-[11px] font-bold text-brand-navy sm:text-xs">{{ \Illuminate\Support\Str::before($brand['label'], ' (') }}</span>
                 </div>

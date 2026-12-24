@@ -107,6 +107,7 @@ class SmmCatalogueController extends Controller
                 'usd_xaf_rate' => 597.85,
                 'status' => 'active',
                 'limit' => 0,
+                'reactivate' => true,
             ]);
             $this->rememberDecision($settings, $panel, $ids, 'approved');
 

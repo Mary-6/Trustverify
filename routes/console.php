@@ -21,6 +21,8 @@ Artisan::command('suppliers:sync-smm', function () {
     $exit = 0;
     foreach (\App\Support\SmmPanel::ADAPTERS as $panel) {
         if ($panel !== \App\Support\SmmPanel::active() && ! \App\Support\SmmPanel::adapter($panel)->isConfigured()) {
+            $this->warn(\App\Support\SmmPanel::label($panel).' skipped: its API key is not set in .env.');
+
             continue;
         }
 

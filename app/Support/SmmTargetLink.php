@@ -15,6 +15,7 @@ class SmmTargetLink
         'whatsapp' => ['whatsapp.com', 'wa.me'],
         'x-twitter' => ['x.com', 'twitter.com'],
         'snapchat' => ['snapchat.com'],
+        'linkedin' => ['linkedin.com', 'lnkd.in'],
     ];
 
     private const PROFILE_URLS = [
@@ -25,6 +26,7 @@ class SmmTargetLink
         'telegram' => 'https://t.me/%s',
         'x-twitter' => 'https://x.com/%s',
         'snapchat' => 'https://www.snapchat.com/add/%s',
+        'linkedin' => 'https://www.linkedin.com/in/%s',
     ];
 
     private const PROFILE_GROUPS = [
@@ -35,6 +37,7 @@ class SmmTargetLink
         'telegram' => ['channel_members', 'group_members'],
         'x-twitter' => ['followers'],
         'snapchat' => ['followers'],
+        'linkedin' => ['followers'],
     ];
 
     private const POST_PATTERNS = [
@@ -45,6 +48,7 @@ class SmmTargetLink
         'x-twitter' => '#^/[^/]+/status(es)?/\d+#i',
         'whatsapp' => '#^/channel/[^/]+#i',
         'snapchat' => '#^/(spotlight|p|t|discover)/[^/]+#i',
+        'linkedin' => '#^/(posts|feed/update|pulse)/[^/]+#i',
     ];
 
     public static function rules(Product $product): array
@@ -183,6 +187,8 @@ class SmmTargetLink
             $kind === 'profile' && $brand === 'facebook' => 'https://www.facebook.com/yourpage',
             $kind === 'profile' && $brand === 'snapchat' => '@username or https://www.snapchat.com/add/username',
             $kind === 'post' && $brand === 'snapchat' => 'https://www.snapchat.com/spotlight/...',
+            $kind === 'profile' && $brand === 'linkedin' => 'https://www.linkedin.com/in/username or /company/name',
+            $kind === 'post' && $brand === 'linkedin' => 'https://www.linkedin.com/posts/...',
             $kind === 'post' && $brand === 'tiktok' => 'https://www.tiktok.com/@user/video/...',
             $kind === 'post' && $brand === 'instagram' => 'https://www.instagram.com/p/...',
             $kind === 'post' && $brand === 'youtube' => 'https://www.youtube.com/watch?v=...',

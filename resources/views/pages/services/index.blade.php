@@ -42,8 +42,8 @@
                 <div data-smm-level="platforms">
                     <div class="flex flex-wrap gap-3">
                         @forelse($brandOptions as $brand)
-                            <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $brand['slug']]) }}" data-smm-brand="{{ $brand['slug'] }}" data-smm-brand-label="{{ $brand['label'] }}" data-smm-brand-logo="{{ $brand['logo'] }}" data-smm-brand-color="{{ ltrim($brand['color'] ?? '071C1A', '#') }}" title="{{ $brand['label'] }} · {{ number_format($brand['product_count']) }} services" aria-label="Choose {{ $brand['label'] }} services" class="group flex h-[4.5rem] w-[4.75rem] flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white px-1.5 py-2 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-teal/60 hover:shadow-md">
-                                <img src="https://cdn.simpleicons.org/{{ $brand['logo'] }}/{{ ltrim($brand['color'] ?? '071C1A', '#') }}" alt="{{ $brand['label'] }} logo" class="h-8 w-8" loading="lazy">
+                            <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $brand['slug']]) }}" data-smm-brand="{{ $brand['slug'] }}" data-smm-brand-label="{{ $brand['label'] }}" data-smm-brand-logo="{{ $brand['logo'] }}" data-smm-brand-logo-url="{{ \App\Support\ServiceCatalogue::logoUrl($brand['logo'], 'ffffff') }}" data-smm-brand-color="{{ ltrim($brand['color'] ?? '071C1A', '#') }}" title="{{ $brand['label'] }} · {{ number_format($brand['product_count']) }} services" aria-label="Choose {{ $brand['label'] }} services" class="group flex h-[4.5rem] w-[4.75rem] flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white px-1.5 py-2 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-teal/60 hover:shadow-md">
+                                <img src="{{ \App\Support\ServiceCatalogue::logoUrl($brand['logo'], $brand['color'] ?? '071C1A') }}" alt="{{ $brand['label'] }} logo" class="h-8 w-8" loading="lazy">
                                 <span class="w-full truncate text-center text-[10px] font-bold leading-none text-brand-navy">{{ $brand['label'] }}</span>
                             </a>
                         @empty
@@ -133,13 +133,13 @@
                 });
 
                 function selectBrand(link) {
-                    currentBrand = { slug: link.dataset.smmBrand, label: link.dataset.smmBrandLabel, logo: link.dataset.smmBrandLogo, color: link.dataset.smmBrandColor };
+                    currentBrand = { slug: link.dataset.smmBrand, label: link.dataset.smmBrandLabel, logo: link.dataset.smmBrandLogo, logoUrl: link.dataset.smmBrandLogoUrl, color: link.dataset.smmBrandColor };
                     currentGroup = null;
                     currentProducts = [];
                     currentProduct = null;
 
                     const brandBox = explorer.querySelector('[data-smm-category-brand]');
-                    brandBox.innerHTML = `<span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 p-1.5"><img src="https://cdn.simpleicons.org/${esc(currentBrand.logo)}/${esc(currentBrand.color)}" alt="" class="h-6 w-6"></span><h2 class="text-2xl font-extrabold text-brand-navy">${esc(currentBrand.label)} services</h2>`;
+                    brandBox.innerHTML = `<span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 p-1.5"><img src="${esc(currentBrand.logoUrl)}" alt="" class="h-6 w-6"></span><h2 class="text-2xl font-extrabold text-brand-navy">${esc(currentBrand.label)} services</h2>`;
 
                     const wrap = explorer.querySelector('[data-smm-categories]');
                     const items = Object.values(summaries[currentBrand.slug] || {});
@@ -437,7 +437,7 @@
                     <div class="flex flex-wrap gap-2" aria-label="Social media platforms">
                         @foreach($brandOptions as $platform)
                             <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $platform['slug']]) }}" title="{{ $platform['label'] }}" aria-label="{{ $platform['label'] }}{{ $platform['slug'] === $selectedBrandSlug ? ' (selected)' : '' }}" class="flex h-[4.25rem] w-[4.75rem] flex-col items-center justify-center gap-1 rounded-xl border bg-white px-1 py-1.5 transition {{ $platform['slug'] === $selectedBrandSlug ? 'border-brand-teal ring-2 ring-brand-teal/30' : 'border-slate-200 hover:border-brand-teal/60 hover:shadow-sm' }}">
-                                <img src="https://cdn.simpleicons.org/{{ $platform['logo'] }}/{{ ltrim($platform['color'] ?? '071C1A', '#') }}" alt="" class="h-6 w-6" loading="lazy">
+                                <img src="{{ \App\Support\ServiceCatalogue::logoUrl($platform['logo'], $platform['color'] ?? '071C1A') }}" alt="" class="h-6 w-6" loading="lazy">
                                 <span class="w-full truncate text-center text-[10px] font-bold leading-none text-brand-navy">{{ $platform['label'] }}</span>
                             </a>
                         @endforeach

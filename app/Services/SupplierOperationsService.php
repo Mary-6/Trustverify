@@ -126,7 +126,7 @@ class SupplierOperationsService
         $imported = ['imported' => 0];
         if ($approved !== []) {
             $imported = $importer->import([
-                'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp', 'snapchat'],
+                'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'linkedin', 'whatsapp'],
                 'types' => 'Default',
                 'service_ids' => $approved,
                 'catalog' => $catalog,

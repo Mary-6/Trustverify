@@ -20,7 +20,21 @@ class ServiceCatalogue
             'whatsapp' => ['label' => 'WhatsApp', 'sort_order' => 6, 'logo' => 'whatsapp', 'color' => '#25D366', 'gradient' => 'linear-gradient(135deg,#128C7E 0%,#25D366 100%)'],
             'x-twitter' => ['label' => 'X (formerly Twitter)', 'sort_order' => 7, 'logo' => 'x', 'color' => '#000000', 'gradient' => 'linear-gradient(135deg,#1F2937 0%,#000000 100%)'],
             'snapchat' => ['label' => 'Snapchat', 'sort_order' => 8, 'logo' => 'snapchat', 'color' => '#E6C700', 'gradient' => 'linear-gradient(135deg,#FFFC00 0%,#F7E600 100%)'],
+            'linkedin' => ['label' => 'LinkedIn', 'sort_order' => 9, 'logo' => 'linkedin', 'color' => '#0A66C2', 'gradient' => 'linear-gradient(135deg,#0A66C2 0%,#004182 100%)'],
         ];
+    }
+
+    /** Simple Icons no longer serves the LinkedIn logo, so it is drawn inline. */
+    public static function logoUrl(string $logo, ?string $color = null): string
+    {
+        $color = ltrim((string) $color, '#');
+        if ($logo === 'linkedin') {
+            $path = 'M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z';
+
+            return 'data:image/svg+xml,'.rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#'.($color ?: '0A66C2').'" d="'.$path.'"/></svg>');
+        }
+
+        return 'https://cdn.simpleicons.org/'.$logo.($color !== '' ? '/'.$color : '');
     }
 
     public static function groups(string $brand): array
@@ -326,6 +340,7 @@ class ServiceCatalogue
             'whatsapp' => 'whatsapp',
             'x-twitter' => 'twitter',
             'snapchat' => 'snapchat',
+            'linkedin' => 'linkedin',
         ];
 
         foreach ($needles as $other => $needle) {
@@ -394,6 +409,12 @@ class ServiceCatalogue
                 'followers' => ['label' => 'Followers', 'description' => 'Grow followers on your Snapchat public profile.', 'needles' => ['follower', 'subscriber', 'friend']],
                 'views' => ['label' => 'Views', 'description' => 'Increase views on Snapchat stories and Spotlight.', 'needles' => ['view', 'spotlight', 'story']],
                 'likes' => ['label' => 'Likes', 'description' => 'Boost likes on Snapchat Spotlight posts.', 'needles' => ['like']],
+            ],
+            'linkedin' => [
+                'followers' => ['label' => 'Followers', 'description' => 'Grow followers on your LinkedIn profile or company page.', 'needles' => ['follower', 'connection']],
+                'likes' => ['label' => 'Post Likes', 'description' => 'Boost likes and reactions on LinkedIn posts.', 'needles' => ['like', 'reaction']],
+                'comments' => ['label' => 'Comments', 'description' => 'Add comments to LinkedIn posts.', 'needles' => ['comment']],
+                'reposts' => ['label' => 'Reposts', 'description' => 'Increase reposts and reshares of LinkedIn posts.', 'needles' => ['repost', 'reshare', 'share']],
             ],
         ];
     }

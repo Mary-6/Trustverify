@@ -150,6 +150,35 @@ class JustAnotherPanelSupplierTest extends TestCase
         $this->assertTrue($boostify->fresh()->isActiveForPurchase());
     }
 
+    public function test_legacy_disabled_jap_youtube_products_go_back_on_sale_after_migration_and_sync(): void
+    {
+        $legacy = $this->product('6682', false);
+        $legacy->forceFill(['status' => 'inactive', 'meta' => ['admin_disabled' => true, 'price_locked' => true]])->save();
+        app(SettingsService::class)->set('smm.justanotherpanel.approved_service_ids', ['101'], 'json', 'supplier');
+        app(SettingsService::class)->set('smm.justanotherpanel.rejected_service_ids', ['8620', '999'], 'json', 'supplier');
+
+        (include database_path('migrations/2026_12_24_000200_reactivate_justanotherpanel_youtube_services.php'))->up();
+
+        $approved = app(SettingsService::class)->get('smm.justanotherpanel.approved_service_ids');
+        $this->assertCount(32, $approved);
+        foreach (['101', '6682', '10484', '8236', '10232', '8620', '3389', '9351', '10429'] as $id) {
+            $this->assertContains($id, $approved);
+        }
+        $this->assertSame(['999'], app(SettingsService::class)->get('smm.justanotherpanel.rejected_service_ids'));
+
+        $youtube = fn (int $id, string $name) => ['service' => $id, 'name' => $name, 'rate' => '0.50', 'category' => 'YouTube', 'type' => 'Default', 'min' => 10, 'max' => 10000];
+        Http::fake(['jap.test/*' => Http::response([
+            $youtube(6682, 'Youtube Views [Refill: 90 Days]'), $youtube(10484, 'Youtube Likes [Refill: 30D]'),
+            $youtube(8236, 'Youtube HQ Subscribers [Refill: 30D]'), $youtube(10232, 'Youtube Comments [Refill: 30D]'),
+            $youtube(8620, 'YouTube Social Shares'), $youtube(3389, 'Youtube Watch Time [60+ Mins Video]'),
+        ])]);
+
+        $result = app(SupplierOperationsService::class)->sync('justanotherpanel');
+        $this->assertSame(6, $result['imported']);
+        $this->assertTrue($legacy->fresh()->isActiveForPurchase());
+        $this->assertSame(6, Product::forSale()->where('supplier_adapter', 'justanotherpanel')->count());
+    }
+
     private function product(string $serviceId, bool $active): Product
     {
         return Product::create([

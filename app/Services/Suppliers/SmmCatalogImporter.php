@@ -25,6 +25,7 @@ class SmmCatalogImporter
         $status = in_array($statusOption, ['active', 'draft', 'inactive', 'archived'], true) ? $statusOption : 'draft';
         $limit = max(0, (int) ($options['limit'] ?? 0));
         $dryRun = (bool) ($options['dry_run'] ?? false);
+        $reactivate = (bool) ($options['reactivate'] ?? false);
         $allowedServiceIds = array_key_exists('service_ids', $options)
             ? array_values(array_unique(array_filter(array_map('strval', (array) $options['service_ids']))))
             : null;
@@ -126,8 +127,8 @@ class SmmCatalogImporter
                 ->first();
 
             $existingMeta = $existing?->meta ?? [];
-            $adminDisabled = (bool) ($existingMeta['admin_disabled'] ?? false);
-            $preserveDisabled = $adminDisabled || ($existing !== null && $existing->status !== 'archived' && (! $existing->is_active || $existing->status !== 'active'));
+            $adminDisabled = ! $reactivate && (bool) ($existingMeta['admin_disabled'] ?? false);
+            $preserveDisabled = ! $reactivate && ($adminDisabled || ($existing !== null && $existing->status !== 'archived' && (! $existing->is_active || $existing->status !== 'active')));
 
             Product::updateOrCreate(
                 [
@@ -709,6 +710,7 @@ class SmmCatalogImporter
             'x-twitter' => ['label' => 'X / Twitter', 'category_slug' => 'x-twitter', 'sort_order' => 6, 'needles' => ['twitter', 'x - twitter']],
             'snapchat' => ['label' => 'Snapchat', 'category_slug' => 'snapchat', 'sort_order' => 7, 'needles' => ['snapchat']],
             'whatsapp' => ['label' => 'WhatsApp', 'category_slug' => 'whatsapp', 'sort_order' => 8, 'needles' => ['whatsapp']],
+            'linkedin' => ['label' => 'LinkedIn', 'category_slug' => 'linkedin', 'sort_order' => 9, 'needles' => ['linkedin']],
         ];
     }
 

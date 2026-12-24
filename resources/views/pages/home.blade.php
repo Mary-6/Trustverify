@@ -75,7 +75,7 @@
                 <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-teal to-brand-gold opacity-80"></div>
                 <div class="flex items-start justify-between gap-4">
                     <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-navy text-white shadow-sm">
-                        <img src="https://cdn.simpleicons.org/{{ $brand['logo'] ?? $brand['slug'] }}" alt="{{ $brand['name'] }} logo" class="h-6 w-6" loading="lazy">
+                        <img src="{{ \App\Support\ServiceCatalogue::logoUrl($brand['logo'] ?? $brand['slug']) }}" alt="{{ $brand['name'] }} logo" class="h-6 w-6" loading="lazy">
                     </span>
                     <span class="rounded-full bg-brand-teal-soft px-3 py-1 text-xs font-bold text-brand-navy">Live</span>
                 </div>
@@ -101,7 +101,7 @@
                 @foreach($allBrands as $slug => $brand)
                     @php($live = in_array($slug, $liveBrands, true))
                     <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $slug]) }}" class="flex w-[5.5rem] flex-col items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-2 py-3 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-teal/60" aria-label="{{ $brand['label'] }}{{ $live ? '' : ' (coming soon)' }}">
-                        <img src="https://cdn.simpleicons.org/{{ $brand['logo'] }}/{{ ltrim($brand['color'], '#') }}" alt="" class="h-8 w-8" loading="lazy">
+                        <img src="{{ \App\Support\ServiceCatalogue::logoUrl($brand['logo'], $brand['color']) }}" alt="" class="h-8 w-8" loading="lazy">
                         <span class="w-full truncate text-center text-[11px] font-bold text-brand-navy">{{ $slug === 'x-twitter' ? 'X (Twitter)' : $brand['label'] }}</span>
                         @unless($live)<span class="rounded-full bg-slate-100 px-1.5 text-[10px] font-bold text-brand-muted">Soon</span>@endunless
                     </a>
@@ -239,7 +239,7 @@
     <div class="mt-6 flex flex-wrap gap-3">
         @foreach($brandStats as $brand)
             <a href="{{ route('services.index', ['service' => 'smm_service', 'brand' => $brand['slug']]) }}" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-brand-navy shadow-sm hover:border-brand-teal/60 hover:text-brand-teal">
-                <img src="https://cdn.simpleicons.org/{{ $brand['logo'] ?? $brand['slug'] }}" alt="{{ $brand['name'] }} logo" class="h-4 w-4" loading="lazy">
+                <img src="{{ \App\Support\ServiceCatalogue::logoUrl($brand['logo'] ?? $brand['slug']) }}" alt="{{ $brand['name'] }} logo" class="h-4 w-4" loading="lazy">
                 {{ $brand['name'] }}
             </a>
         @endforeach
@@ -253,7 +253,7 @@
                 <a href="{{ route('services.show', $product) }}" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
                     <div class="flex items-start justify-between gap-3">
                         <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-teal">
-                            @if($product->category?->slug)<img src="https://cdn.simpleicons.org/{{ data_get(\App\Support\ServiceCatalogue::brands(), $product->category->slug.'.logo', $product->category->slug) }}" alt="{{ $product->category?->name }} logo" class="h-4 w-4" loading="lazy">@endif
+                            @if($product->category?->slug)<img src="{{ \App\Support\ServiceCatalogue::logoUrl(data_get(\App\Support\ServiceCatalogue::brands(), $product->category->slug.'.logo', $product->category->slug)) }}" alt="{{ $product->category?->name }} logo" class="h-4 w-4" loading="lazy">@endif
                             <span>{{ $product->category?->name ?? 'Social media service' }}</span>
                         </p>
                         <span class="rounded-full bg-brand-teal-soft px-2 py-1 text-xs font-bold text-brand-navy">Live</span>
