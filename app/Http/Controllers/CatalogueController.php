@@ -31,7 +31,7 @@ class CatalogueController extends Controller
             return app(VerificationController::class)->index($request);
         }
 
-        $availableServiceTypes = array_filter($serviceTypes, fn ($slug) => Product::active()->where('type', $slug)->exists(), ARRAY_FILTER_USE_KEY);
+        $availableServiceTypes = array_filter($serviceTypes, fn ($slug) => Product::forSale()->where('type', $slug)->exists(), ARRAY_FILTER_USE_KEY);
 
         $selectedService = array_key_exists($requestedService, $serviceTypes) ? $requestedService : 'smm_service';
         if (! array_key_exists($selectedService, $availableServiceTypes)) {
@@ -60,6 +60,7 @@ class CatalogueController extends Controller
     public function show(Product $product)
     {
         abort_unless($product->is_active && $product->status === 'active', 404);
+        abort_if($product->type === 'smm_service' && in_array($product->supplier_adapter, \App\Support\SmmPanel::disabled(), true), 404);
         abort_if($product->isCountrySpecificSmm(), 404);
 
         if ($product->type === 'smm_service' && ! Features::smmEnabled()) {
@@ -71,7 +72,7 @@ class CatalogueController extends Controller
         return view('pages.services.show', [
             'product' => $product,
             'backUrl' => route('services.index', $this->catalogueQuery($product)),
-            'related' => Product::active()->where('id', '!=', $product->id)
+            'related' => Product::forSale()->where('id', '!=', $product->id)
                 ->where('type', $product->type)
                 ->latest('id')
                 ->limit(30)
@@ -248,7 +249,7 @@ class CatalogueController extends Controller
 
     private function catalogIndex(Request $request, array $serviceTypes, array $serviceOptions, string $selectedService, string $selectedServiceLabel)
     {
-        $query = Product::active()->with('category')->latest('id')->where('type', $selectedService);
+        $query = Product::forSale()->with('category')->latest('id')->where('type', $selectedService);
 
         if ($request->filled('q')) {
             $query->where(function ($q) use ($request) {

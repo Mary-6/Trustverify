@@ -7,6 +7,8 @@ use App\Services\Suppliers\HeroSmsCatalogImporter;
 use App\Services\Suppliers\SmmCatalogImporter;
 use App\Services\Suppliers\SupplierManager;
 use App\Services\Suppliers\TextVerifiedCatalogImporter;
+use App\Support\SmmPanel;
+use App\Support\SmmWhitelist;
 use Throwable;
 
 class SupplierOperationsService
@@ -69,7 +71,7 @@ class SupplierOperationsService
 
         try {
             $result = match ($provider) {
-                'boostify237' => $this->syncSmmPanel(),
+                'boostify237', 'justanotherpanel' => $this->syncSmmPanel($provider),
                 'textverified' => $this->syncTextVerified(),
                 'herosms' => $this->syncHeroSms(),
                 default => ['error' => 'unsupported_supplier'],
@@ -86,8 +88,12 @@ class SupplierOperationsService
         return ['provider' => $provider] + $result + ['status' => $ok ? 'success' : 'failed'];
     }
 
-    private function syncSmmPanel(): array
+    private function syncSmmPanel(string $panel): array
     {
+        if ($panel !== SmmPanel::active()) {
+            return $this->syncSecondaryPanel($panel);
+        }
+
         return app(SmmCatalogImporter::class)->syncCurated([
             'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp'],
             'types' => 'Default',
@@ -99,6 +105,45 @@ class SupplierOperationsService
             'rejected_ids' => (array) $this->settings->get('smm.rejected_service_ids', []),
             'whitelist_only' => (bool) $this->settings->get('smm.whitelist_only', false),
         ]);
+    }
+
+    /**
+     * Secondary panels never auto-select services: only the IDs the admin approved are imported and
+     * repriced, and products whose service disappeared from the panel are archived.
+     */
+    private function syncSecondaryPanel(string $panel): array
+    {
+        $importer = SmmPanel::importer($panel);
+        $approved = array_values(array_diff(
+            SmmWhitelist::normalize($this->settings->get(SmmPanel::settingKey($panel, 'approved_service_ids'), [])),
+            SmmWhitelist::normalize($this->settings->get(SmmPanel::settingKey($panel, 'rejected_service_ids'), []))
+        ));
+        $catalog = SmmPanel::adapter($panel)->catalog();
+        if ($catalog === []) {
+            return ['error' => 'catalog_unavailable', 'catalog_count' => 0, 'selected' => 0, 'imported' => 0, 'archived' => 0];
+        }
+
+        $imported = ['imported' => 0];
+        if ($approved !== []) {
+            $imported = $importer->import([
+                'brands' => ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram', 'x-twitter', 'whatsapp', 'snapchat'],
+                'types' => 'Default',
+                'service_ids' => $approved,
+                'catalog' => $catalog,
+                'markup' => (float) $this->settings->get('pricing.smm_markup_percent', 50),
+                'usd_xaf_rate' => 597.85,
+                'status' => 'active',
+                'limit' => 0,
+            ]);
+        }
+        $cleanup = $importer->sync();
+
+        return [
+            'catalog_count' => count($catalog),
+            'selected' => count($approved),
+            'imported' => (int) ($imported['imported'] ?? 0),
+            'archived' => (int) ($cleanup['archived'] ?? 0),
+        ];
     }
 
     private function syncTextVerified(): array

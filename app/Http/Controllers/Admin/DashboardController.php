@@ -70,12 +70,14 @@ class DashboardController extends Controller
 
     public function toggleProvider(Request $request, string $provider, SettingsService $settings)
     {
-        $providers = ['manual', 'textverified', 'herosms', 'boostify237'];
+        $providers = ['manual', 'textverified', 'herosms', 'boostify237', 'justanotherpanel'];
         abort_unless(in_array($provider, $providers, true), 404);
 
         $current = (bool) $settings->get('supplier.'.$provider.'_enabled', true);
         $settings->set('supplier.'.$provider.'_enabled', ! $current, 'boolean', 'supplier');
 
-        return back()->with('status', ucfirst($provider).' '.($current ? 'deactivated' : 'activated').'.');
+        $label = \App\Support\SmmPanel::isPanel($provider) ? \App\Support\SmmPanel::label($provider) : ucfirst($provider);
+
+        return back()->with('status', $label.' '.($current ? 'switched off' : 'switched on').'.');
     }
 }

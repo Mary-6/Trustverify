@@ -94,7 +94,7 @@ class SmmOrderController extends Controller
             return back()->with('error', $order->order_number.' cannot be resubmitted: it already has a supplier order ID or is closed.');
         }
         if (! $request->boolean('confirmed')) {
-            return back()->with('error', 'Confirm that the order is not in the Boostify237 panel before resubmitting.');
+            return back()->with('error', 'Confirm that the order is not in the '.$this->panelLabel($order).' panel before resubmitting.');
         }
 
         $order->forceFill(['status' => Order::STATUS_PENDING, 'submitted_at' => null, 'sync_error' => null])->save();
@@ -103,7 +103,7 @@ class SmmOrderController extends Controller
         $order->refresh();
 
         return $order->supplier_reference
-            ? back()->with('status', $order->order_number.' resubmitted. Boostify237 order ID: '.$order->supplier_reference.'.')
+            ? back()->with('status', $order->order_number.' resubmitted. '.$this->panelLabel($order).' order ID: '.$order->supplier_reference.'.')
             : back()->with('error', $order->order_number.' was not accepted: '.($order->sync_error ?: OrderStatus::label($order->status)));
     }
 
@@ -112,5 +112,12 @@ class SmmOrderController extends Controller
         Artisan::call('orders:sync-supplier-status', ['--limit' => 100]);
 
         return back()->with('status', trim(Artisan::output()) ?: 'Supplier statuses synced.');
+    }
+
+    private function panelLabel(Order $order): string
+    {
+        $order->loadMissing('product');
+
+        return \App\Support\SmmPanel::label($order->product?->supplier_adapter ?: $order->product?->supplier ?: \App\Support\SmmPanel::active());
     }
 }

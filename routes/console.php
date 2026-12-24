@@ -18,17 +18,27 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Artisan::command('suppliers:sync-smm', function () {
-    $panel = \App\Support\SmmPanel::active();
-    $result = app(\App\Services\SupplierOperationsService::class)->sync($panel);
+    $exit = 0;
+    foreach (\App\Support\SmmPanel::ADAPTERS as $panel) {
+        if ($panel !== \App\Support\SmmPanel::active() && ! \App\Support\SmmPanel::adapter($panel)->isConfigured()) {
+            continue;
+        }
 
-    if (($result['status'] ?? null) !== 'success') {
-        $this->error('SMM sync failed ('.($result['error'] ?? $result['message'] ?? 'unknown').'); no products were changed.');
+        $label = \App\Support\SmmPanel::label($panel);
+        $result = app(\App\Services\SupplierOperationsService::class)->sync($panel);
 
-        return 1;
+        if (($result['status'] ?? null) !== 'success') {
+            $this->error($label.' sync failed ('.($result['error'] ?? $result['message'] ?? 'unknown').'); no products were changed.');
+            $exit = 1;
+
+            continue;
+        }
+
+        $this->info('Synced '.$label.': '.($result['selected'] ?? 0).' services selected from '.($result['catalog_count'] ?? 0).', '.($result['imported'] ?? 0).' imported, '.($result['archived'] ?? 0).' archived.');
     }
 
-    $this->info('Synced '.\App\Support\SmmPanel::adapter()->label().': '.($result['selected'] ?? 0).' services selected from '.($result['catalog_count'] ?? 0).', '.($result['imported'] ?? 0).' imported, '.($result['archived'] ?? 0).' archived.');
-})->purpose('Import and reprice services from the active SMM panel');
+    return $exit;
+})->purpose('Import and reprice services from the SMM panels');
 
 Artisan::command('catalogue:sync-smm-caps {--dry-run : Report without writing}', function () {
     $allowedIds = collect();

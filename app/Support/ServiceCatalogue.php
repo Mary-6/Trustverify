@@ -116,7 +116,7 @@ class ServiceCatalogue
 
     public static function catalogueRows(string $brand): Collection
     {
-        return Product::active()
+        return Product::forSale()
             ->where('type', 'smm_service')
             ->whereHas('category', fn ($query) => $query->where('slug', $brand))
             ->with('category')

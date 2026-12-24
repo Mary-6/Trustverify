@@ -75,7 +75,8 @@
                         <tr class="align-top hover:bg-slate-50">
                             <td class="px-3 py-3"><a href="{{ route('admin.orders.show', $order) }}" class="font-bold text-brand-navy hover:text-brand-teal">{{ $order->order_number }}</a><p class="max-w-[220px] truncate text-xs text-brand-muted" title="{{ $order->product_name }}">{{ $order->product_name }}</p><p class="text-xs text-brand-muted">Qty {{ number_format((float) $order->quantity) }} · {{ number_format((float) $order->total_price, 0) }} {{ $order->currency }}</p></td>
                             <td class="px-3 py-3">@if($order->user)<a href="{{ route('admin.customers.show', $order->user) }}" class="font-semibold text-brand-navy hover:text-brand-teal">{{ $order->user->name }}</a><p class="text-xs text-brand-muted">{{ $order->user->email }}</p>@else — @endif</td>
-                            <td class="px-3 py-3 font-mono text-xs">{{ $order->supplier_reference ?: '—' }}</td>
+                            @php($panelLabel = \App\Support\SmmPanel::label($order->product?->supplier_adapter ?: $order->product?->supplier))
+                            <td class="px-3 py-3 font-mono text-xs">{{ $order->supplier_reference ?: '—' }}<p class="font-sans text-brand-muted">{{ $panelLabel }}</p></td>
                             <td class="px-3 py-3"><span class="whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold {{ \App\Support\OrderStatus::style($order->status) }}">{{ \App\Support\OrderStatus::label($order->status) }}</span><p class="mt-1 text-xs text-brand-muted">Supplier: {{ $order->supplier_status ?: '—' }}</p></td>
                             <td class="px-3 py-3 text-xs">
                                 @if($delivered !== null)
@@ -99,7 +100,7 @@
                                 @if($order->supplier_reference && ! $order->isTerminal())
                                     <form method="POST" action="{{ route('admin.smm-orders.refresh', $order) }}">@csrf<button class="whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-brand-navy hover:border-brand-teal">Refresh</button></form>
                                 @elseif(! $order->supplier_reference && $order->submitted_at && $order->sync_error && in_array($order->status, ['pending', 'processing'], true))
-                                    <form method="POST" action="{{ route('admin.smm-orders.retry', $order) }}" onsubmit="return confirm('Check the Boostify237 Orders page first. Resend {{ $order->order_number }} only if it is NOT there, or the customer will be served twice. Resend now?');">@csrf<input type="hidden" name="confirmed" value="1"><button class="whitespace-nowrap rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-navy-light">Retry submission</button></form>
+                                    <form method="POST" action="{{ route('admin.smm-orders.retry', $order) }}" onsubmit="return confirm('Check the {{ $panelLabel }} Orders page first. Resend {{ $order->order_number }} only if it is NOT there, or the customer will be served twice. Resend now?');">@csrf<input type="hidden" name="confirmed" value="1"><button class="whitespace-nowrap rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-navy-light">Retry submission</button></form>
                                 @endif
                             </td>
                         </tr>

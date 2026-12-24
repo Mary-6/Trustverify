@@ -10,7 +10,7 @@ class SupplierManager
     public function adapterFor(?Product $product = null): SupplierAdapter
     {
         $supplier = $product?->supplier;
-        $name = $product?->supplier_adapter ?: (in_array($supplier, ['textverified', 'herosms', 'boostify237'], true) ? $supplier : 'manual');
+        $name = $product?->supplier_adapter ?: (in_array($supplier, ['textverified', 'herosms', 'boostify237', 'justanotherpanel'], true) ? $supplier : 'manual');
 
         return $this->adapter($name);
     }
@@ -22,6 +22,7 @@ class SupplierManager
             'textverified' => app(TextVerifiedSupplierAdapter::class),
             'herosms' => app(HeroSmsSupplierAdapter::class),
             'boostify237' => app(Boostify237SupplierAdapter::class),
+            'justanotherpanel' => app(JustAnotherPanelSupplierAdapter::class),
             default => throw new InvalidArgumentException("Unsupported supplier adapter [{$name}]."),
         };
     }

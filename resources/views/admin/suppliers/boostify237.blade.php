@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Boostify237 | TrustVerifySMS')
+@section('title', $panelLabel.' | TrustVerifySMS')
 
 @section('content')
 @php
@@ -14,18 +14,19 @@
         <div class="min-w-0">
             <a href="{{ route('admin.suppliers.index') }}" class="text-sm font-bold text-brand-teal">← Suppliers</a>
             <div class="mt-2 flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl font-extrabold text-brand-navy sm:text-3xl">Boostify237</h1>
+                <h1 class="text-2xl font-extrabold text-brand-navy sm:text-3xl">{{ $panelLabel }}</h1>
                 <span class="rounded-full px-2.5 py-1 text-xs font-extrabold {{ $connectionStyles[$connection] ?? 'bg-amber-100 text-amber-800' }}">{{ str_replace('_', ' ', ucfirst($connection)) }}</span>
             </div>
             <p class="mt-1 text-sm text-brand-muted">SMM supplier: services, orders, spend and errors.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <form method="POST" action="{{ route('admin.suppliers.test', 'boostify237') }}">@csrf<button class="rounded-xl bg-brand-navy px-3 py-2 text-xs font-extrabold text-white">Test connection</button></form>
-            <form method="POST" action="{{ route('admin.suppliers.sync', 'boostify237') }}">@csrf<button class="rounded-xl bg-brand-teal px-3 py-2 text-xs font-extrabold text-brand-navy">Sync services</button></form>
-            <form method="POST" action="{{ route('admin.suppliers.boostify237.sync-orders') }}">@csrf<button class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-brand-navy">Sync order statuses</button></form>
-            <a href="{{ route('admin.service-management.smm-catalogue.index') }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-brand-navy">Choose services</a>
+            <form method="POST" action="{{ route('admin.providers.toggle', $panel) }}" onsubmit="return confirm('{{ $provider['enabled'] ? 'Switch off '.$panelLabel.'? Its services will be hidden from customers and no new orders will be sent to it. Open orders keep updating.' : 'Switch on '.$panelLabel.'?' }}')">@csrf<button class="rounded-xl px-3 py-2 text-xs font-extrabold {{ $provider['enabled'] ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100' }}">{{ $provider['enabled'] ? 'On · switch off' : 'Off · switch on' }}</button></form>
+            <form method="POST" action="{{ route('admin.suppliers.test', $panel) }}">@csrf<button class="rounded-xl bg-brand-navy px-3 py-2 text-xs font-extrabold text-white">Test connection</button></form>
+            <form method="POST" action="{{ route('admin.suppliers.sync', $panel) }}">@csrf<button class="rounded-xl bg-brand-teal px-3 py-2 text-xs font-extrabold text-brand-navy">Sync services</button></form>
+            <form method="POST" action="{{ route('admin.suppliers.panel.sync-orders', $panel) }}">@csrf<button class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-brand-navy">Sync order statuses</button></form>
+            <a href="{{ route('admin.service-management.smm-catalogue.index', ['panel' => $panel]) }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-brand-navy">Choose services</a>
             <a href="{{ route('admin.smm-orders.index') }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-brand-navy">Order monitor</a>
-            <a href="{{ route('admin.products.index', ['supplier' => 'boostify237']) }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-brand-navy">Prices</a>
+            <a href="{{ route('admin.products.index', ['supplier' => $panel]) }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-brand-navy">Prices</a>
         </div>
     </div>
 
@@ -66,7 +67,7 @@
                                 <td class="px-5 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-bold {{ \App\Support\OrderStatus::style($order->status) }}">{{ \App\Support\OrderStatus::label($order->status) }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="px-5 py-10 text-center text-brand-muted">No Boostify237 orders yet.</td></tr>
+                            <tr><td colspan="4" class="px-5 py-10 text-center text-brand-muted">No {{ $panelLabel }} orders yet.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -76,7 +77,7 @@
         <div class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                 <h2 class="font-extrabold text-brand-navy">Recent errors</h2>
-                <a href="{{ route('admin.supplier-logs.index', ['supplier' => 'boostify237']) }}" class="text-sm font-bold text-brand-teal">All logs</a>
+                <a href="{{ route('admin.supplier-logs.index', ['supplier' => $panel]) }}" class="text-sm font-bold text-brand-teal">All logs</a>
             </div>
             <ul class="divide-y divide-slate-100">
                 @forelse($supplierErrors as $log)

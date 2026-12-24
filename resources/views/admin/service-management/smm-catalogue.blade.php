@@ -6,7 +6,7 @@
 <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">Boostify237</p>
+            <p class="text-sm font-bold uppercase tracking-wider text-brand-teal">{{ $panelLabel }}</p>
             <h1 class="mt-2 text-3xl font-extrabold text-brand-navy">SMM catalogue selector</h1>
             @if($whitelistOnly)
             <p class="mt-2 text-sm text-brand-muted">Whitelist mode is on: SMM sync imports and updates only the {{ count($approvedIds) }} approved services. New SMM services are never imported unless you approve or import them here. Rejecting deletes the product (kept archived only if orders reference it).</p>
@@ -15,6 +15,9 @@
             @endif
         </div>
         <div class="flex flex-wrap gap-2">
+            @foreach($panels as $key => $label)
+                <a href="{{ route('admin.service-management.smm-catalogue.index', ['panel' => $key]) }}" class="rounded-xl px-4 py-2 text-sm font-bold {{ $panel === $key ? 'bg-brand-teal text-white' : 'border border-slate-300 text-brand-navy hover:bg-slate-50' }}">{{ $label }}</a>
+            @endforeach
             <a href="{{ route('admin.service-management.index') }}" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-brand-navy hover:bg-slate-50">Service management</a>
             <a href="{{ route('admin.dashboard') }}" class="rounded-xl bg-brand-navy px-4 py-2 text-sm font-extrabold text-white hover:bg-brand-teal">Suppliers</a>
         </div>
@@ -28,6 +31,7 @@
     </div>
 
     <form method="GET" action="{{ route('admin.service-management.smm-catalogue.index') }}" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-6">
+        <input type="hidden" name="panel" value="{{ $panel }}">
         <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search name, ID or category" class="rounded-xl border-slate-300 px-4 py-3 text-sm md:col-span-2">
         <select name="brand" class="rounded-xl border-slate-300 px-4 py-3 text-sm">
             <option value="">All platforms</option>
@@ -51,6 +55,7 @@
 
     <form method="POST" action="{{ route('admin.service-management.smm-catalogue.actions') }}" class="rounded-2xl border border-slate-200 bg-white p-5">
         @csrf
+        <input type="hidden" name="panel" value="{{ $panel }}">
         <input type="hidden" name="action" id="smm-action" value="import">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -75,9 +80,8 @@
                         <th class="px-2 py-3">Platform</th>
                         <th class="px-2 py-3">Category</th>
                         <th class="px-2 py-3">Service</th>
-                        <th class="px-2 py-3">Supplier USD</th>
-                        <th class="px-2 py-3">Cost XAF/1k</th>
-                        <th class="px-2 py-3">Suggested XAF/1k</th>
+                        <th class="px-2 py-3">Our cost XAF/1k</th>
+                        <th class="px-2 py-3">Customer price XAF/1k</th>
                         <th class="px-2 py-3">Min/Max</th>
                         <th class="px-2 py-3">Speed</th>
                         <th class="px-2 py-3">Score</th>
@@ -96,7 +100,6 @@
                                 <p class="font-bold text-brand-navy">{{ $row['name'] }}</p>
                                 <p class="text-[11px] text-brand-muted">{{ $row['supplier_name'] }}</p>
                             </td>
-                            <td class="px-2 py-3 font-mono">{{ number_format($row['rate_usd'], 4) }}</td>
                             <td class="px-2 py-3 font-mono">{{ number_format((float) $row['cost_xaf'], 2) }}</td>
                             <td class="px-2 py-3 font-mono font-bold">{{ number_format((float) $row['price_xaf'], 2) }}</td>
                             <td class="px-2 py-3 text-brand-muted">{{ number_format($row['min']) }} / {{ $row['max'] ? number_format($row['max']) : '∞' }}</td>

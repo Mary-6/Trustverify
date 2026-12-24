@@ -90,6 +90,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/suppliers', [AdminSupplierController::class, 'index'])->name('suppliers.index');
     Route::get('/suppliers/boostify237', [AdminBoostify237Controller::class, 'show'])->name('suppliers.boostify237');
     Route::post('/suppliers/boostify237/sync-orders', [AdminBoostify237Controller::class, 'syncOrders'])->name('suppliers.boostify237.sync-orders');
+    Route::get('/suppliers/panel/{panel}', [AdminBoostify237Controller::class, 'show'])->whereIn('panel', \App\Support\SmmPanel::ADAPTERS)->name('suppliers.panel');
+    Route::post('/suppliers/panel/{panel}/sync-orders', [AdminBoostify237Controller::class, 'syncOrders'])->whereIn('panel', \App\Support\SmmPanel::ADAPTERS)->name('suppliers.panel.sync-orders');
     Route::get('/deposits', [AdminFinanceController::class, 'deposits'])->name('deposits.index');
     Route::get('/transactions', [AdminFinanceController::class, 'transactions'])->name('transactions.index');
     Route::get('/reports', [AdminFinanceController::class, 'reports'])->name('reports.index');

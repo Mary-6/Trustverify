@@ -78,7 +78,7 @@ class SmmCatalogueTest extends TestCase
             ->get(route('admin.service-management.smm-catalogue.index', ['brand' => 'instagram']))
             ->assertOk()
             ->assertSee('Instagram Followers HQ No Drop')
-            ->assertSee('Suggested XAF/1k');
+            ->assertSee('Customer price XAF/1k')->assertDontSee('Supplier USD');
 
         $this->actingAs($admin)->post(route('admin.service-management.smm-catalogue.actions'), [
             'action' => 'import',

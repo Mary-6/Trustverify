@@ -80,8 +80,8 @@
                     <button class="rounded-xl bg-brand-teal px-3 py-2 text-xs font-extrabold text-brand-navy transition hover:bg-brand-gold">Sync services</button>
                 </form>
             @endif
-            @if($provider['key'] === 'boostify237')
-                <a href="{{ route('admin.suppliers.boostify237') }}" class="rounded-xl bg-brand-navy px-3 py-2 text-xs font-extrabold text-white transition hover:bg-brand-teal">Open dashboard</a>
+            @if(\App\Support\SmmPanel::isPanel($provider['key']))
+                <a href="{{ route('admin.suppliers.panel', $provider['key']) }}" class="rounded-xl bg-brand-navy px-3 py-2 text-xs font-extrabold text-white transition hover:bg-brand-teal">Open dashboard</a>
             @endif
             <a href="{{ route('admin.service-management.index', ['supplier' => $provider['key']]) }}" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-extrabold text-brand-navy transition hover:border-brand-teal hover:text-brand-teal dark:border-slate-700 dark:text-white">Manage services</a>
             <a href="{{ $provider['key'] === 'herosms' ? route('admin.suppliers.settings', 'herosms') : route('admin.settings.index') }}" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-extrabold text-brand-navy transition hover:border-brand-teal hover:text-brand-teal dark:border-slate-700 dark:text-white">Configure</a>

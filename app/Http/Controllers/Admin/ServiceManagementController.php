@@ -17,7 +17,7 @@ class ServiceManagementController extends Controller
         $suppliers = [
             'manual' => 'Manual',
             'boostify237' => 'Boostify237',
-            'justanotherpanel' => 'Retired (JAP)',
+            'justanotherpanel' => 'JustAnotherPanel',
             'textverified' => 'TextVerified',
             'herosms' => 'HeroSMS',
         ];

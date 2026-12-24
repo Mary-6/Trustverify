@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Services\SettingsService;
-use App\Services\Suppliers\SmmCatalogImporter;
+use App\Support\SmmPanel;
 use App\Support\SmmWhitelist;
 use App\Support\ServiceCatalogue;
 use Illuminate\Http\Request;
@@ -14,10 +14,12 @@ use Illuminate\Support\Str;
 
 class SmmCatalogueController extends Controller
 {
-    public function index(Request $request, SmmCatalogImporter $importer, SettingsService $settings)
+    public function index(Request $request, SettingsService $settings)
     {
-        $approved = $this->decisionIds($settings, 'smm.approved_service_ids');
-        $rejected = $this->decisionIds($settings, 'smm.rejected_service_ids');
+        $panel = SmmPanel::normalize($request->query('panel'));
+        $importer = SmmPanel::importer($panel);
+        $approved = $this->decisionIds($settings, SmmPanel::settingKey($panel, 'approved_service_ids'));
+        $rejected = $this->decisionIds($settings, SmmPanel::settingKey($panel, 'rejected_service_ids'));
         $markup = (float) $settings->get('pricing.smm_markup_percent', 50);
 
         $candidates = $importer->candidates([
@@ -73,19 +75,25 @@ class SmmCatalogueController extends Controller
             'approvedIds' => $approved,
             'rejectedIds' => $rejected,
             'perGroup' => max(1, (int) $settings->get('smm.catalogue_per_group', 2)),
-            'whitelistOnly' => SmmWhitelist::enabled(),
+            'whitelistOnly' => $panel === SmmPanel::active() && SmmWhitelist::enabled(),
+            'panel' => $panel,
+            'panelLabel' => SmmPanel::label($panel),
+            'panels' => SmmPanel::LABELS,
             'filters' => $request->only(['q', 'brand', 'group', 'decision', 'sort']),
         ]);
     }
 
-    public function actions(Request $request, SmmCatalogImporter $importer, SettingsService $settings)
+    public function actions(Request $request, SettingsService $settings)
     {
         $data = $request->validate([
+            'panel' => ['nullable', 'in:'.implode(',', SmmPanel::ADAPTERS)],
             'action' => ['required', 'in:import,approve,reject'],
             'service_ids' => ['required', 'array', 'min:1', 'max:500'],
             'service_ids.*' => ['string', 'max:40'],
         ]);
 
+        $panel = SmmPanel::normalize($data['panel'] ?? null);
+        $importer = SmmPanel::importer($panel);
         $ids = array_values(array_unique(array_filter(array_map('strval', $data['service_ids']))));
         $action = (string) $data['action'];
         $markup = (float) $settings->get('pricing.smm_markup_percent', 50);
@@ -100,24 +108,24 @@ class SmmCatalogueController extends Controller
                 'status' => 'active',
                 'limit' => 0,
             ]);
-            $this->rememberDecision($settings, $ids, 'approved');
+            $this->rememberDecision($settings, $panel, $ids, 'approved');
 
             return back()->with('status', 'Imported '.($result['imported'] ?? 0).' SMM service'.(($result['imported'] ?? 0) === 1 ? '' : 's').'.');
         }
 
         if ($action === 'approve') {
-            $this->rememberDecision($settings, $ids, 'approved');
+            $this->rememberDecision($settings, $panel, $ids, 'approved');
 
             return back()->with('status', 'Approved '.count($ids).' SMM service'.(count($ids) === 1 ? '' : 's').'.');
         }
 
-        $this->rememberDecision($settings, $ids, 'rejected');
-        if (SmmWhitelist::enabled()) {
+        $this->rememberDecision($settings, $panel, $ids, 'rejected');
+        if ($panel === SmmPanel::active() && SmmWhitelist::enabled()) {
             $removed = $importer->removeServiceIds($ids);
 
             return back()->with('status', 'Rejected '.count($ids).' SMM service'.(count($ids) === 1 ? '' : 's').'; deleted '.$removed['deleted'].' product'.($removed['deleted'] === 1 ? '' : 's').', kept '.$removed['retained_with_orders'].' archived for order history.');
         }
-        $archived = Product::where('supplier_adapter', \App\Support\SmmPanel::active())
+        $archived = Product::where('supplier_adapter', $panel)
             ->whereIn('supplier_product_id', $ids)
             ->where(fn ($query) => $query->where('is_active', true)->orWhere('status', '!=', 'archived'))
             ->update(['is_active' => false, 'status' => 'archived']);
@@ -144,10 +152,10 @@ class SmmCatalogueController extends Controller
         return is_array($value) ? array_values(array_unique(array_filter(array_map('strval', $value)))) : [];
     }
 
-    private function rememberDecision(SettingsService $settings, array $ids, string $decision): void
+    private function rememberDecision(SettingsService $settings, string $panel, array $ids, string $decision): void
     {
-        $approved = $this->decisionIds($settings, 'smm.approved_service_ids');
-        $rejected = $this->decisionIds($settings, 'smm.rejected_service_ids');
+        $approved = $this->decisionIds($settings, SmmPanel::settingKey($panel, 'approved_service_ids'));
+        $rejected = $this->decisionIds($settings, SmmPanel::settingKey($panel, 'rejected_service_ids'));
 
         if ($decision === 'approved') {
             $approved = array_values(array_unique(array_merge($approved, $ids)));
@@ -157,7 +165,7 @@ class SmmCatalogueController extends Controller
             $approved = array_values(array_diff($approved, $ids));
         }
 
-        $settings->set('smm.approved_service_ids', $approved, 'json', 'supplier');
-        $settings->set('smm.rejected_service_ids', $rejected, 'json', 'supplier');
+        $settings->set(SmmPanel::settingKey($panel, 'approved_service_ids'), $approved, 'json', 'supplier');
+        $settings->set(SmmPanel::settingKey($panel, 'rejected_service_ids'), $rejected, 'json', 'supplier');
     }
 }

@@ -16,7 +16,7 @@ class SitemapController extends Controller
             ['loc' => route('support'), 'priority' => '0.6', 'changefreq' => 'monthly'],
         ];
 
-        $products = Product::active()
+        $products = Product::forSale()
             ->latest('updated_at')
             ->get(['id', 'type', 'name', 'summary', 'description', 'meta', 'updated_at'])
             ->reject(fn (Product $product) => $product->isCountrySpecificSmm()

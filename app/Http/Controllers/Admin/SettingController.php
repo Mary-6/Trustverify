@@ -44,6 +44,7 @@ class SettingController extends Controller
                     'textverified_enabled' => $settings->get('supplier.textverified_enabled', true),
                     'herosms_enabled' => $settings->get('supplier.herosms_enabled', true),
                     'boostify237_enabled' => $settings->get('supplier.boostify237_enabled', true),
+                    'justanotherpanel_enabled' => $settings->get('supplier.justanotherpanel_enabled', true),
                 ],
             ],
         ]);
@@ -77,6 +78,7 @@ class SettingController extends Controller
             'textverified_enabled' => ['nullable', 'boolean'],
             'herosms_enabled' => ['nullable', 'boolean'],
             'boostify237_enabled' => ['nullable', 'boolean'],
+            'justanotherpanel_enabled' => ['nullable', 'boolean'],
         ]);
 
         $settings->set('general.site_name', $data['site_name'] ?? config('app.name'), 'string', 'general');
@@ -116,6 +118,7 @@ class SettingController extends Controller
         $settings->set('supplier.textverified_enabled', $request->boolean('textverified_enabled'), 'boolean', 'supplier');
         $settings->set('supplier.herosms_enabled', $request->boolean('herosms_enabled'), 'boolean', 'supplier');
         $settings->set('supplier.boostify237_enabled', $request->boolean('boostify237_enabled'), 'boolean', 'supplier');
+        $settings->set('supplier.justanotherpanel_enabled', $request->boolean('justanotherpanel_enabled'), 'boolean', 'supplier');
 
         return back()->with('status', 'Settings saved.');
     }

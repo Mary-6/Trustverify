@@ -77,7 +77,8 @@ class Product extends Model
     {
         return $this->isAvailable()
             && ! $this->isCountrySpecificSmm()
-            && ($this->type !== 'smm_service' || \App\Support\Features::smmEnabled());
+            && ($this->type !== 'smm_service' || \App\Support\Features::smmEnabled())
+            && ! ($this->type === 'smm_service' && in_array($this->supplier_adapter, \App\Support\SmmPanel::disabled(), true));
     }
 
     public function isCountrySpecificSmm(): bool
@@ -188,6 +189,16 @@ class Product extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true)->where('status', 'active');
+    }
+
+    /** Active products customers can buy: excludes SMM services whose supplier is switched off. */
+    public function scopeForSale(Builder $query): Builder
+    {
+        $disabled = \App\Support\SmmPanel::disabled();
+
+        return $query->active()->when($disabled !== [], fn (Builder $query) => $query->where(
+            fn (Builder $query) => $query->where('type', '!=', 'smm_service')->orWhereNull('supplier_adapter')->orWhereNotIn('supplier_adapter', $disabled)
+        ));
     }
 
     public function scopeOfType(Builder $query, string $type): Builder

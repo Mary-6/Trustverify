@@ -14,7 +14,7 @@ class ProductController extends Controller
     {
         $this->authorizeAbility($request, 'products:read');
 
-        $products = Product::active()->with('category')
+        $products = Product::forSale()->with('category')
             ->when(! \App\Support\Features::smmEnabled(), fn ($q) => $q->where('type', '!=', 'smm_service'))
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->string('type')))
             ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%'))
